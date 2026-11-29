@@ -56,6 +56,8 @@ const config = defineConfig(({ mode }) => {
 			tailwindcss(),
 		],
 		test: {
+			// In config, not the npm script: `TZ=x cmd` doesn't run in Windows' shell
+			env: { TZ: 'Europe/Paris' },
 			projects: [
 				{
 					// Pure-TS tests run in node.

@@ -4,7 +4,7 @@ const getConfig = (
 	isCI: any | undefined,
 	config: { webServer_port: number; webServer_timeout?: number },
 ): PlaywrightTestConfig => {
-	const reporter: ReporterDescription[] = [['list'], ['html', { open: 'on-failure' }]]
+	const reporter: ReporterDescription[] = [['list'], ['html', { open: 'never' }]]
 	if (isCI) {
 		reporter.push(['github'])
 	}
