@@ -5,6 +5,8 @@ import base from './vite.config.js'
 // Node project only: Stryker can't drive the browser project
 export default defineConfig(async (env) => {
 	const config = (await base(env)) as ViteUserConfig
+	// Stryker workers inherit this process env, not vitest `test.env`
+	process.env.TZ = config.test?.env?.TZ
 	return {
 		...config,
 		// Parallel workers would race on the same devtools inspect file

@@ -30,7 +30,7 @@ jobs:
      run: pnpm -F firstly test:mutation
 
    - name: 📊 summary
-     if: ${{ !cancelled() }}
+     if: ${{ !cancelled() && hashFiles('packages/firstly/reports/mutation/mutation.json') != '' }}
      working-directory: packages/firstly
      run: node scripts/mutation-summary.js
 

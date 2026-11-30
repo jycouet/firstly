@@ -35,11 +35,13 @@ const md = [
 	'',
 	'| File | Covered score | Survived | No coverage |',
 	'|---|---|---|---|',
-	...top.map((r) => `| \`${r.file}\` | ${pct(r.killed, r.killed + r.survived)} | ${r.survived} | ${r.noCov} |`),
+	...top.map(
+		(r) => `| \`${r.file}\` | ${pct(r.killed, r.killed + r.survived)} | ${r.survived} | ${r.noCov} |`,
+	),
 	'',
 	'</details>',
 	'',
 ].join('\n')
 
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md)
-else console.log(md)
+else console.info(md)
