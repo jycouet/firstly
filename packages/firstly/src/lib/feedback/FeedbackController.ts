@@ -1,6 +1,13 @@
 import { Allow, BackendMethod, EntityError, remult } from 'remult'
 import { stry } from '@kitql/helpers'
 
+import {
+	ATTACHMENT_MAX_MB,
+	ATTACHMENT_TYPES,
+	withAttachments,
+	type FeedbackAttachment,
+} from './attachments'
+
 async function getGitHub(query: string, variables?: Record<string, any>) {
 	if (import.meta.env.SSR) {
 		if (!remult.context.feedbackOptions.GITHUB_API_TOKEN) {
@@ -327,8 +334,10 @@ export class FeedbackController {
 		metadata: { page: string },
 		/** Extra label names applied on top of `create_label` (unknown names are ignored). */
 		labels: string[] = [],
+		attachments: FeedbackAttachment[] = [],
 	) {
 		if (import.meta.env.SSR) {
+			const fullBody = withAttachments(body, attachments)
 			const repoInfo = await getGitHub(
 				`query RepoInfo(
 	        $repository: String!
@@ -374,7 +383,7 @@ export class FeedbackController {
 						milestoneId: milestoneId,
 						labelIds,
 						title: title ?? 'New Feedback (wo title...)',
-						body: body,
+						body: fullBody,
 					},
 				},
 			)
@@ -391,7 +400,7 @@ export class FeedbackController {
 			remult.context.feedbackOptions.saved?.({
 				number: toRet.number,
 				title: title,
-				body,
+				body: fullBody,
 				metadata: feedbackMetadata,
 			})
 
@@ -408,11 +417,13 @@ export class FeedbackController {
 		body: string,
 		metadata: { page: string },
 		labels: { id: string; name: string }[],
+		attachments: FeedbackAttachment[] = [],
 	) {
 		if (import.meta.env.SSR) {
+			const fullBody = withAttachments(body, attachments)
 			const inputComment: { subjectId: string; body: string } = {
 				subjectId: issueId,
-				body,
+				body: fullBody,
 			}
 
 			const inputIssue: { id: string; labelIds: string[] } = {
@@ -455,7 +466,7 @@ export class FeedbackController {
 			remult.context.feedbackOptions.saved?.({
 				number: issueNumber,
 				title,
-				body,
+				body: fullBody,
 				metadata: feedbackMetadata,
 			})
 
@@ -528,5 +539,24 @@ export class FeedbackController {
 			return 'done'
 		}
 		throw new Error('feedback.reOpen: server-only')
+	}
+
+	/**
+	 * One file per call, as it is picked: each gets the whole body limit, and a refused
+	 * file shows before Send. @returns the asset URL to pass back as an attachment.
+	 */
+	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback', transactional: false })
+	static async uploadAttachment(base64: string, name: string, contentType: string) {
+		if (import.meta.env.SSR) {
+			if (!ATTACHMENT_TYPES.includes(contentType))
+				throw new EntityError({ message: 'feedback.uploadAttachment: type' })
+			const bytes = Buffer.from(base64, 'base64')
+			if (bytes.length > ATTACHMENT_MAX_MB * 1024 * 1024)
+				throw new EntityError({ message: 'feedback.uploadAttachment: size' })
+			const { uploadGithubAttachment } = await import('./server/uploadGithubAttachment')
+			const { GITHUB_API_TOKEN, repo } = remult.context.feedbackOptions
+			return uploadGithubAttachment({ token: GITHUB_API_TOKEN, repo, bytes, name, contentType })
+		}
+		throw new Error('feedback.uploadAttachment: server-only')
 	}
 }
