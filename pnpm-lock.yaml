@@ -63,8 +63,8 @@ catalogs:
       version: 0.80.0
   lib-author-helper:
     '@changesets/changelog-github':
-      specifier: 1.0.1
-      version: 1.0.1
+      specifier: 2.0.0
+      version: 2.0.0
     '@changesets/cli':
       specifier: 3.0.3
       version: 3.0.3
@@ -168,7 +168,7 @@ importers:
     devDependencies:
       '@changesets/changelog-github':
         specifier: catalog:lib-author-helper
-        version: 1.0.1
+        version: 2.0.0
       '@changesets/cli':
         specifier: catalog:lib-author-helper
         version: 3.0.3
@@ -190,13 +190,13 @@ importers:
     dependencies:
       '@astrojs/starlight':
         specifier: catalog:docs
-        version: 0.43.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1))(typescript@6.0.3)
+        version: 0.43.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1))(typescript@6.0.3)
       accessible-astro-components:
         specifier: catalog:docs
-        version: 5.9.0(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1))
+        version: 5.9.0(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1))
       astro:
         specifier: catalog:docs
-        version: 7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+        version: 7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1)
       astro-icon:
         specifier: catalog:docs
         version: 1.2.0
@@ -276,7 +276,7 @@ importers:
         version: 7.0.0-dev.20260112.1
       '@vitejs/devtools':
         specifier: catalog:devtools
-        version: 0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)
+        version: 0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)
       '@vitejs/devtools-rolldown':
         specifier: catalog:devtools
         version: 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)
@@ -285,10 +285,10 @@ importers:
         version: 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)
       '@vitejs/devtools-vitest':
         specifier: catalog:devtools
-        version: 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)
+        version: 0.8.3(@devframes/agentic@1.4.0)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)
       '@vitest/browser-playwright':
         specifier: catalog:testing
-        version: 5.1.0(playwright@1.65.0)(vite@8.3.5)(vitest@5.1.0)
+        version: 5.1.0(@vitest/ui@5.1.0)(playwright@1.65.0)(vite@8.3.5)(vitest@5.1.0)
       eslint:
         specifier: catalog:kitql
         version: 10.15.0(jiti@2.6.1)
@@ -321,7 +321,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: catalog:tooling
-        version: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+        version: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       vitest:
         specifier: catalog:testing
         version: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5)
@@ -601,8 +601,8 @@ packages:
     resolution: {integrity: sha512-3Dst2Ime2Op5nd4XmWJLPIgp11ZFqJqSkVug9izK6TDcIV4YlhPS4ECbEVR+eGI0bk0r1ItogD4j2Oli87bJrA==}
     engines: {node: ^22.11 || ^24 || >=26}
 
-  '@changesets/changelog-github@1.0.1':
-    resolution: {integrity: sha512-QUcrV7878yHlWPXXPA6gqSxNKwtVHCd1K22L7ZAoJw2yGy8K4QvjwOStD75+1Q9KD9ZSUgGS94HuYdd7HOVtpA==}
+  '@changesets/changelog-github@2.0.0':
+    resolution: {integrity: sha512-i2c9rub+cYmgzYZ+xc6cFP/mOXRkd0pgcINOdsjC2rVGBWw95Kds7Nfpl9PHIB7QSmTfQdvkThVaUeYsW9tI8w==}
     engines: {node: ^22.11 || ^24 || >=26}
 
   '@changesets/cli@3.0.3':
@@ -652,6 +652,10 @@ packages:
 
   '@changesets/types@7.0.0':
     resolution: {integrity: sha512-c5GoiQyt3pxiXjrWSNoP8/GRf4kG+VnKzovx1OQM8dYYALlSwgedmkPmJ+ZqGxqwg9D3Bkj85Uo4KLd5BN3A0w==}
+    engines: {node: ^22.11 || ^24 || >=26}
+
+  '@changesets/types@7.1.0':
+    resolution: {integrity: sha512-UmpOTft7EIMCJRpLy5oy8rLNXdyhTBMMOaNi5t4B/2zEiluyys3pKc1jBXDE22SXmmwMgKtJ/m2qxgD/w1iJJA==}
     engines: {node: ^22.11 || ^24 || >=26}
 
   '@changesets/write@1.0.1':
@@ -4652,11 +4656,11 @@ snapshots:
       github-slugger: 2.0.0
       satteri: 0.11.7
 
-  '@astrojs/mdx@8.1.2(@astrojs/markdown-satteri@0.4.9)(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1))':
+  '@astrojs/mdx@8.1.2(@astrojs/markdown-satteri@0.4.9)(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.13.0
       '@astrojs/markdown-satteri': 0.4.9
-      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1)
       es-module-lexer: 3.0.4
 
   '@astrojs/prism@4.1.2':
@@ -4673,16 +4677,16 @@ snapshots:
       sitemap: 9.0.1
       zod: 4.6.7
 
-  '@astrojs/starlight@0.43.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1))(typescript@6.0.3)':
+  '@astrojs/starlight@0.43.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1))(typescript@6.0.3)':
     dependencies:
       '@astrojs/markdown-satteri': 0.4.9
-      '@astrojs/mdx': 8.1.2(@astrojs/markdown-satteri@0.4.9)(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1))
+      '@astrojs/mdx': 8.1.2(@astrojs/markdown-satteri@0.4.9)(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1))
       '@astrojs/sitemap': 3.7.4
       '@pagefind/default-ui': 1.5.0
       '@types/hast': 3.0.5
       '@types/mdast': 4.0.4
-      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
-      astro-expressive-code: 0.44.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1))
+      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1)
+      astro-expressive-code: 0.44.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1))
       bcp-47: 2.1.0
       hast-util-format: 1.1.0
       hast-util-select: 6.0.4
@@ -4724,7 +4728,7 @@ snapshots:
       magic-string: 1.4.5
       rolldown: 1.2.16
       smol-toml: 1.9.1
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       zod: 4.6.7
 
   '@babel/helper-string-parser@7.29.14': {}
@@ -4849,10 +4853,10 @@ snapshots:
     dependencies:
       '@changesets/types': 7.0.0
 
-  '@changesets/changelog-github@1.0.1':
+  '@changesets/changelog-github@2.0.0':
     dependencies:
       '@changesets/get-github-info': 1.0.1
-      '@changesets/types': 7.0.0
+      '@changesets/types': 7.1.0
 
   '@changesets/cli@3.0.3':
     dependencies:
@@ -4933,6 +4937,8 @@ snapshots:
 
   '@changesets/types@7.0.0': {}
 
+  '@changesets/types@7.1.0': {}
+
   '@changesets/write@1.0.1':
     dependencies:
       '@changesets/format': 0.1.2
@@ -5007,14 +5013,14 @@ snapshots:
       cac: 7.1.1
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
     optionalDependencies:
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
   '@devframes/plugin-inspect@1.4.0(devframe@1.4.0)(vite@8.3.8)':
     dependencies:
       cac: 7.1.1
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
     optionalDependencies:
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     optional: true
 
   '@devframes/plugin-messages@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0)(vite@8.3.5)':
@@ -5024,7 +5030,7 @@ snapshots:
       cac: 7.1.1
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
     optionalDependencies:
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
   '@devframes/plugin-messages@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0)(vite@8.3.8)':
     dependencies:
@@ -5033,7 +5039,7 @@ snapshots:
       cac: 7.1.1
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
     optionalDependencies:
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     optional: true
 
   '@devframes/plugin-terminals@1.4.0(@devframes/hub-ui@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(@devframes/json-render@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0))(devframe@1.4.0))(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0)(vite@8.3.5)':
@@ -5043,7 +5049,7 @@ snapshots:
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
       zigpty: 0.2.1
     optionalDependencies:
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/hub'
       - '@devframes/hub-ui'
@@ -5055,7 +5061,7 @@ snapshots:
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
       zigpty: 0.2.1
     optionalDependencies:
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/hub'
       - '@devframes/hub-ui'
@@ -5073,7 +5079,7 @@ snapshots:
     optionalDependencies:
       '@devframes/hub': 1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)
       '@devframes/hub-ui': 1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(@devframes/json-render@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0))(devframe@1.4.0)
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
   '@devframes/vite@1.4.0(@devframes/hub-ui@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(@devframes/json-render@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0))(devframe@1.4.0))(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0)(vite@8.3.8)':
     dependencies:
@@ -5082,7 +5088,7 @@ snapshots:
     optionalDependencies:
       '@devframes/hub': 1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)
       '@devframes/hub-ui': 1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(@devframes/json-render@1.4.0(@devframes/hub@1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0))(devframe@1.4.0))(devframe@1.4.0)
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     optional: true
 
   '@e18e/eslint-plugin@0.8.1(eslint@10.15.0(jiti@2.6.1))(oxlint@1.95.0)':
@@ -6047,7 +6053,7 @@ snapshots:
       mrmime: 2.0.1
       sirv: 3.0.2
       svelte: 5.59.1(@typescript-eslint/types@8.74.0)
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     optionalDependencies:
       typescript: 6.0.3
 
@@ -6068,7 +6074,7 @@ snapshots:
     dependencies:
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
       svelte: 5.59.1(@typescript-eslint/types@8.74.0)
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     optionalDependencies:
       '@sveltejs/kit': 3.4.0(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.59.1(@typescript-eslint/types@8.74.0))(vite@8.3.5))(svelte@5.59.1(@typescript-eslint/types@8.74.0))(typescript@6.0.3)(vite@8.3.5)
     transitivePeerDependencies:
@@ -6083,7 +6089,7 @@ snapshots:
       magic-string: 1.2.3
       obug: 2.1.1
       svelte: 5.59.1(@typescript-eslint/types@8.74.0)
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       vitefu: 1.1.3(vite@8.3.5)
 
   '@tailwindcss/node@4.3.0':
@@ -6152,7 +6158,7 @@ snapshots:
       '@tailwindcss/node': 4.3.0
       '@tailwindcss/oxide': 4.3.0
       tailwindcss: 4.3.0
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
   '@tybys/wasm-util@0.10.3':
     dependencies:
@@ -6364,7 +6370,7 @@ snapshots:
       local-pkg: 2.0.0
       nostics: 1.4.0
       package-manager-detector: 1.9.0
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/agentic'
       - cac
@@ -6379,7 +6385,7 @@ snapshots:
       local-pkg: 2.0.0
       nostics: 1.4.0
       package-manager-detector: 1.9.0
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/agentic'
       - cac
@@ -6426,7 +6432,7 @@ snapshots:
       nostics: 1.4.0
       pathe: 2.0.3
       perfect-debounce: 2.1.0
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/agentic'
       - cac
@@ -6441,7 +6447,7 @@ snapshots:
       nostics: 1.4.0
       pathe: 2.0.3
       perfect-debounce: 2.1.0
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     transitivePeerDependencies:
       - '@devframes/agentic'
       - cac
@@ -6450,7 +6456,7 @@ snapshots:
       - srvx
     optional: true
 
-  '@vitejs/devtools-vitest@0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)':
+  '@vitejs/devtools-vitest@0.8.3(@devframes/agentic@1.4.0)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)':
     dependencies:
       '@vitejs/devtools-kit': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
@@ -6462,13 +6468,15 @@ snapshots:
       vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5)
     transitivePeerDependencies:
       - '@devframes/agentic'
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
       - cac
       - crossws
       - ocache
       - srvx
       - vite
 
-  '@vitejs/devtools-vitest@0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)(vitest@5.1.0)':
+  '@vitejs/devtools-vitest@0.8.3(@devframes/agentic@1.4.0)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)(vitest@5.1.0)':
     dependencies:
       '@vitejs/devtools-kit': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)
       devframe: 1.4.0(@devframes/agentic@1.4.0)(cac@7.1.1)(srvx@1.0.8)
@@ -6480,6 +6488,8 @@ snapshots:
       vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.8)
     transitivePeerDependencies:
       - '@devframes/agentic'
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
       - cac
       - crossws
       - ocache
@@ -6487,7 +6497,7 @@ snapshots:
       - vite
     optional: true
 
-  '@vitejs/devtools@0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)':
+  '@vitejs/devtools@0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)':
     dependencies:
       '@devframes/agentic': 1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)
       '@devframes/hub': 1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)
@@ -6505,20 +6515,23 @@ snapshots:
       nostics: 1.4.0
       obug: 3.0.0
       pathe: 2.0.3
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     optionalDependencies:
       '@vitejs/devtools-rolldown': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)
       '@vitejs/devtools-vite': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)
-      '@vitejs/devtools-vitest': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)
+      '@vitejs/devtools-vitest': 0.8.3(@devframes/agentic@1.4.0)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)
     transitivePeerDependencies:
       - '@devframes/plugin-inspect--assets'
       - '@devframes/plugin-messages--assets'
       - '@devframes/plugin-terminals--assets'
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
       - crossws
       - ocache
       - srvx
+      - vitest
 
-  '@vitejs/devtools@0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)':
+  '@vitejs/devtools@0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)(vitest@5.1.0)':
     dependencies:
       '@devframes/agentic': 1.4.0(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)
       '@devframes/hub': 1.4.0(@devframes/agentic@1.4.0)(crossws@0.4.17(srvx@1.0.8))(devframe@1.4.0)
@@ -6536,52 +6549,57 @@ snapshots:
       nostics: 1.4.0
       obug: 3.0.0
       pathe: 2.0.3
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
     optionalDependencies:
       '@vitejs/devtools-rolldown': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)
       '@vitejs/devtools-vite': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)
-      '@vitejs/devtools-vitest': 0.8.3(@devframes/agentic@1.4.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)(vitest@5.1.0)
+      '@vitejs/devtools-vitest': 0.8.3(@devframes/agentic@1.4.0)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(cac@7.1.1)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)(vitest@5.1.0)
     transitivePeerDependencies:
       - '@devframes/plugin-inspect--assets'
       - '@devframes/plugin-messages--assets'
       - '@devframes/plugin-terminals--assets'
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
       - crossws
       - ocache
       - srvx
+      - vitest
     optional: true
 
-  '@vitest/browser-playwright@5.1.0(playwright@1.65.0)(vite@8.3.5)(vitest@5.1.0)':
+  '@vitest/browser-playwright@5.1.0(@vitest/ui@5.1.0)(playwright@1.65.0)(vite@8.3.5)(vitest@5.1.0)':
     dependencies:
-      '@vitest/browser': 5.1.0(vite@8.3.5)(vitest@5.1.0)
+      '@vitest/browser': 5.1.0(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5)(vitest@5.1.0)
       '@vitest/mocker': 5.1.0(vite@8.3.5)
       playwright: 1.65.0
       tinyrainbow: 3.2.0
       vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5)
     transitivePeerDependencies:
+      - '@vitest/ui'
       - bufferutil
       - msw
       - utf-8-validate
       - vite
 
-  '@vitest/browser-playwright@5.1.0(playwright@1.65.0)(vite@8.3.8)(vitest@5.1.0)':
+  '@vitest/browser-playwright@5.1.0(@vitest/ui@5.1.0)(playwright@1.65.0)(vite@8.3.8)(vitest@5.1.0)':
     dependencies:
-      '@vitest/browser': 5.1.0(vite@8.3.8)(vitest@5.1.0)
+      '@vitest/browser': 5.1.0(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.8)(vitest@5.1.0)
       '@vitest/mocker': 5.1.0(vite@8.3.8)
       playwright: 1.65.0
       tinyrainbow: 3.2.0
       vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.8)
     transitivePeerDependencies:
+      - '@vitest/ui'
       - bufferutil
       - msw
       - utf-8-validate
       - vite
     optional: true
 
-  '@vitest/browser@5.1.0(vite@8.3.5)(vitest@5.1.0)':
+  '@vitest/browser@5.1.0(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5)(vitest@5.1.0)':
     dependencies:
       '@blazediff/core': 1.10.0
       '@vitest/mocker': 5.1.0(vite@8.3.5)
-      '@vitest/ui': 5.1.0(vitest@5.1.0)
+      '@vitest/ui': 5.1.0(@vitest/browser-playwright@5.1.0)(vite@8.3.5)(vitest@5.1.0)
       '@vitest/utils': 5.1.0
       magic-string: 1.4.5
       pngjs: 7.0.0
@@ -6590,16 +6608,18 @@ snapshots:
       vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5)
       ws: 8.22.0
     transitivePeerDependencies:
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
       - bufferutil
       - msw
       - utf-8-validate
       - vite
 
-  '@vitest/browser@5.1.0(vite@8.3.8)(vitest@5.1.0)':
+  '@vitest/browser@5.1.0(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.8)(vitest@5.1.0)':
     dependencies:
       '@blazediff/core': 1.10.0
       '@vitest/mocker': 5.1.0(vite@8.3.8)
-      '@vitest/ui': 5.1.0(vitest@5.1.0)
+      '@vitest/ui': 5.1.0(@vitest/browser-playwright@5.1.0)(vite@8.3.8)(vitest@5.1.0)
       '@vitest/utils': 5.1.0
       magic-string: 1.4.5
       pngjs: 7.0.0
@@ -6608,6 +6628,8 @@ snapshots:
       vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.8)
       ws: 8.22.0
     transitivePeerDependencies:
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
       - bufferutil
       - msw
       - utf-8-validate
@@ -6621,7 +6643,7 @@ snapshots:
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
   '@vitest/mocker@5.1.0(vite@8.3.8)':
     dependencies:
@@ -6630,7 +6652,8 @@ snapshots:
       estree-walker: 3.0.3
       magic-string: 1.4.5
     optionalDependencies:
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
+    optional: true
 
   '@vitest/pretty-format@5.1.0':
     dependencies:
@@ -6638,7 +6661,20 @@ snapshots:
 
   '@vitest/spy@5.1.0': {}
 
-  '@vitest/ui@5.1.0(vitest@5.1.0)':
+  '@vitest/ui@5.1.0(@vitest/browser-playwright@5.1.0)(vite@8.3.5)(vitest@5.1.0)':
+    dependencies:
+      '@vitest/utils': 5.1.0
+      fflate: 0.8.3
+      flatted: 3.4.4
+      pathe: 2.0.3
+      sirv: 3.0.2
+      tinyrainbow: 3.2.0
+      vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5)
+    transitivePeerDependencies:
+      - '@vitest/browser-playwright'
+      - vite
+
+  '@vitest/ui@5.1.0(@vitest/browser-playwright@5.1.0)(vite@8.3.8)(vitest@5.1.0)':
     dependencies:
       '@vitest/utils': 5.1.0
       fflate: 0.8.3
@@ -6647,6 +6683,10 @@ snapshots:
       sirv: 3.0.2
       tinyrainbow: 3.2.0
       vitest: 5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.8)
+    transitivePeerDependencies:
+      - '@vitest/browser-playwright'
+      - vite
+    optional: true
 
   '@vitest/utils@5.1.0':
     dependencies:
@@ -6654,9 +6694,9 @@ snapshots:
       convert-source-map: 2.0.0
       tinyrainbow: 3.2.0
 
-  accessible-astro-components@5.9.0(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)):
+  accessible-astro-components@5.9.0(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1)):
     dependencies:
-      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1)
 
   acorn-jsx@5.3.2(acorn@8.16.0):
     dependencies:
@@ -6694,9 +6734,9 @@ snapshots:
 
   assertion-error@2.0.1: {}
 
-  astro-expressive-code@0.44.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)):
+  astro-expressive-code@0.44.1(astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1)):
     dependencies:
-      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      astro: 7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1)
       rehype-expressive-code: 0.44.1
       url-extras: 0.1.0
 
@@ -6706,7 +6746,7 @@ snapshots:
       '@iconify/types': 2.0.0
       '@iconify/utils': 3.1.7
 
-  astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1):
+  astro@7.4.11(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vite@8.3.8)(vitest@5.1.0)(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.5.3
       '@astrojs/internal-helpers': 0.13.2
@@ -6756,7 +6796,7 @@ snapshots:
       unifont: 1.0.3
       unstorage: 1.17.6
       verkit: 0.5.0
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       vitefu: 1.1.3(vite@8.3.8)
       xxhash-wasm: 1.1.0
       zod: 4.6.7
@@ -6779,6 +6819,11 @@ snapshots:
       - '@vercel/functions'
       - '@vercel/kv'
       - '@vitejs/devtools'
+      - '@vitejs/devtools-rolldown'
+      - '@vitejs/devtools-vite'
+      - '@vitejs/devtools-vitest'
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
       - aws4fetch
       - db0
       - esbuild
@@ -6793,6 +6838,8 @@ snapshots:
       - terser
       - tsx
       - uploadthing
+      - vite
+      - vitest
       - yaml
 
   axobject-query@4.1.0: {}
@@ -8648,7 +8695,7 @@ snapshots:
       '@kitql/helpers': 0.9.0
       '@kitql/internals': 0.11.7(@oxc-project/types@0.160.0)(@typescript-eslint/types@8.74.0)(rolldown@1.2.19)(svelte@5.59.1(@typescript-eslint/types@8.74.0))
       '@sveltejs/kit': 3.4.0(@sveltejs/vite-plugin-svelte@7.3.1(svelte@5.59.1(@typescript-eslint/types@8.74.0))(vite@8.3.5))(svelte@5.59.1(@typescript-eslint/types@8.74.0))(typescript@6.0.3)(vite@8.3.5)
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       vite-plugin-watch-and-run: 1.8.5(vite@8.3.5)
     transitivePeerDependencies:
       - '@oxc-project/types'
@@ -8660,7 +8707,7 @@ snapshots:
     dependencies:
       '@kitql/helpers': 0.9.0
       '@kitql/internals': 0.11.7(@oxc-project/types@0.160.0)(@typescript-eslint/types@8.74.0)(rolldown@1.2.19)(svelte@5.59.1(@typescript-eslint/types@8.74.0))
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       vite-plugin-watch-and-run: 1.8.5(vite@8.3.5)
     transitivePeerDependencies:
       - '@oxc-project/types'
@@ -8672,9 +8719,9 @@ snapshots:
     dependencies:
       '@kitql/helpers': 0.9.0
       picomatch: 4.0.7
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
-  vite@8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1):
+  vite@8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -8683,13 +8730,20 @@ snapshots:
       tinyglobby: 0.2.17
     optionalDependencies:
       '@types/node': 25.5.2
-      '@vitejs/devtools': 0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)
+      '@vitejs/devtools': 0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.5)(vitest@5.1.0)
       esbuild: 0.28.2
       fsevents: 2.3.3
       jiti: 2.6.1
       yaml: 2.9.1
+    transitivePeerDependencies:
+      - '@vitejs/devtools-rolldown'
+      - '@vitejs/devtools-vite'
+      - '@vitejs/devtools-vitest'
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
+      - vitest
 
-  vite@8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1):
+  vite@8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -8698,19 +8752,26 @@ snapshots:
       tinyglobby: 0.2.17
     optionalDependencies:
       '@types/node': 25.5.2
-      '@vitejs/devtools': 0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)
+      '@vitejs/devtools': 0.8.3(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(crossws@0.4.17(srvx@1.0.8))(srvx@1.0.8)(vite@8.3.8)(vitest@5.1.0)
       esbuild: 0.28.2
       fsevents: 2.3.3
       jiti: 2.6.1
       yaml: 2.9.1
+    transitivePeerDependencies:
+      - '@vitejs/devtools-rolldown'
+      - '@vitejs/devtools-vite'
+      - '@vitejs/devtools-vitest'
+      - '@vitest/browser-playwright'
+      - '@vitest/ui'
+      - vitest
 
   vitefu@1.1.3(vite@8.3.5):
     optionalDependencies:
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
   vitefu@1.1.3(vite@8.3.8):
     optionalDependencies:
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
 
   vitest@5.1.0(@types/node@25.5.2)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(vite@8.3.5):
     dependencies:
@@ -8726,12 +8787,12 @@ snapshots:
       tinybench: 6.2.2
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 25.5.2
-      '@vitest/browser-playwright': 5.1.0(playwright@1.65.0)(vite@8.3.5)(vitest@5.1.0)
-      '@vitest/ui': 5.1.0(vitest@5.1.0)
+      '@vitest/browser-playwright': 5.1.0(@vitest/ui@5.1.0)(playwright@1.65.0)(vite@8.3.5)(vitest@5.1.0)
+      '@vitest/ui': 5.1.0(@vitest/browser-playwright@5.1.0)(vite@8.3.5)(vitest@5.1.0)
     transitivePeerDependencies:
       - msw
 
@@ -8749,14 +8810,15 @@ snapshots:
       tinybench: 6.2.2
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools@0.8.3)(esbuild@0.28.2)(jiti@2.6.1)(yaml@2.9.1)
+      vite: 8.3.8(@types/node@25.5.2)(@vitejs/devtools-rolldown@0.8.3)(@vitejs/devtools-vite@0.8.3)(@vitejs/devtools-vitest@0.8.3)(@vitejs/devtools@0.8.3)(@vitest/browser-playwright@5.1.0)(@vitest/ui@5.1.0)(esbuild@0.28.2)(jiti@2.6.1)(vitest@5.1.0)(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 25.5.2
-      '@vitest/browser-playwright': 5.1.0(playwright@1.65.0)(vite@8.3.8)(vitest@5.1.0)
-      '@vitest/ui': 5.1.0(vitest@5.1.0)
+      '@vitest/browser-playwright': 5.1.0(@vitest/ui@5.1.0)(playwright@1.65.0)(vite@8.3.8)(vitest@5.1.0)
+      '@vitest/ui': 5.1.0(@vitest/browser-playwright@5.1.0)(vite@8.3.8)(vitest@5.1.0)
     transitivePeerDependencies:
       - msw
+    optional: true
 
   which@2.0.2:
     dependencies:
