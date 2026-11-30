@@ -86,3 +86,6 @@ catalogs:
 
 allowBuilds:
   esbuild: true
+
+# Run package.json scripts with pnpm's portable shell, so `TZ=UTC vitest` works in cmd.exe too.
+shellEmulator: true
