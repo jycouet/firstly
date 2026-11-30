@@ -4,9 +4,8 @@ import {
 	ATTACHMENT_TYPES,
 	type FeedbackAttachment,
 } from '../attachments'
-import { FeedbackController } from '../FeedbackController'
 
-export type FeedbackAttachmentReject = 'type' | 'size' | 'upload'
+export type FeedbackAttachmentReject = 'type' | 'size' | 'count' | 'upload'
 
 export type FeedbackAttachmentPickerOptions = {
 	/** Defaults to firstly's `FeedbackController.uploadAttachment`. @returns the asset URL. */
@@ -14,7 +13,13 @@ export type FeedbackAttachmentPickerOptions = {
 	onReject?: (file: File, reason: FeedbackAttachmentReject) => void
 }
 
-type Picked = { id: number; name: string; contentType: string; url?: string }
+export type FeedbackAttachmentPicked = {
+	id: number
+	name: string
+	contentType: string
+	/** Set once uploaded. */
+	url?: string
+}
 
 function fileToBase64(file: File): Promise<string> {
 	return new Promise((resolve, reject) => {
@@ -29,15 +34,21 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 export class FeedbackAttachmentPicker {
-	picked = $state<Picked[]>([])
-	uploading = $derived(this.picked.some((p) => !p.url))
+	picked = $state<FeedbackAttachmentPicked[]>([])
+	readonly uploading = $derived(this.picked.some((p) => !p.url))
+	/** For the file input. */
+	readonly accept = ATTACHMENT_TYPES.join(',')
 	#nextId = 0
-	#upload: NonNullable<FeedbackAttachmentPickerOptions['upload']>
+	#upload: FeedbackAttachmentPickerOptions['upload']
 	#onReject: FeedbackAttachmentPickerOptions['onReject']
 
 	constructor(o: FeedbackAttachmentPickerOptions = {}) {
-		this.#upload = o.upload ?? FeedbackController.uploadAttachment
+		this.#upload = o.upload
 		this.#onReject = o.onReject
+	}
+
+	get full() {
+		return this.picked.length >= ATTACHMENT_MAX_COUNT
 	}
 
 	/** The uploaded ones, ready for `createIssue` / `addCommentOnIssue`. */
@@ -50,7 +61,10 @@ export class FeedbackAttachmentPicker {
 	// Uploaded as picked, so a refused file shows now and Send only waits on the issue.
 	attach = async (files: File[]) => {
 		for (const file of files) {
-			if (this.picked.length >= ATTACHMENT_MAX_COUNT) return
+			if (this.full) {
+				this.#onReject?.(file, 'count')
+				continue
+			}
 			if (!ATTACHMENT_TYPES.includes(file.type)) {
 				this.#onReject?.(file, 'type')
 				continue
@@ -62,7 +76,10 @@ export class FeedbackAttachmentPicker {
 			const id = this.#nextId++
 			this.picked.push({ id, name: file.name, contentType: file.type })
 			try {
-				const url = await this.#upload(await fileToBase64(file), file.name, file.type)
+				// Lazy: an app passing its own `upload` keeps the controller out of its client bundle.
+				const upload =
+					this.#upload ?? (await import('../FeedbackController')).FeedbackController.uploadAttachment
+				const url = await upload(await fileToBase64(file), file.name, file.type)
 				const p = this.picked.find((x) => x.id === id)
 				if (p) p.url = url
 			} catch {
