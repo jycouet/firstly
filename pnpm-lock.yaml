@@ -72,9 +72,6 @@ catalogs:
     '@kitql/helpers':
       specifier: ^0.9.0
       version: 0.9.0
-    '@layerstack/utils':
-      specifier: ^1.0.0
-      version: 1.0.0
     '@types/nodemailer':
       specifier: ^8.0.0
       version: 8.0.0
@@ -123,6 +120,9 @@ catalogs:
       specifier: 7.3.1
       version: 7.3.1
   testing:
+    '@layerstack/utils':
+      specifier: 1.0.1
+      version: 1.0.1
     '@mdi/js':
       specifier: 7.4.47
       version: 7.4.47
@@ -213,9 +213,6 @@ importers:
       '@kitql/helpers':
         specifier: catalog:lib-dep-publish
         version: 0.9.0
-      '@layerstack/utils':
-        specifier: catalog:lib-dep-publish
-        version: 1.0.0
       '@types/nodemailer':
         specifier: catalog:lib-dep-publish
         version: 8.0.0
@@ -247,6 +244,9 @@ importers:
       '@kitql/postgres':
         specifier: catalog:db
         version: 0.3.1
+      '@layerstack/utils':
+        specifier: catalog:testing
+        version: 1.0.1
       '@mdi/js':
         specifier: catalog:testing
         version: 7.4.47
@@ -1449,8 +1449,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  '@layerstack/utils@1.0.0':
-    resolution: {integrity: sha512-kIH8lo4MEzPGtdxQRacy8RsSVhMQwe62ckuev62xQDE5QcUJ4wB9EMaRWaQK8CfEOpUERGPgkMPMbMqPhdp0gw==}
+  '@layerstack/utils@1.0.1':
+    resolution: {integrity: sha512-sWP9b+SFMkJYMZyYFI01aLxbg2ZUrix6Tv+BCDmeOrcLNxtWFsMYAomMhALzTMHbb+Vis/ua5vXhpdNXEw8a2Q==}
 
   '@manypkg/find-root@3.1.0':
     resolution: {integrity: sha512-BcSqCyKhBVZ5YkSzOiheMCV41kqAFptW6xGqYSTjkVTl9XQpr+pqHhwgGCOHQtjDCv7Is6EFyA14Sm5GVbVABA==}
@@ -5612,7 +5612,7 @@ snapshots:
     dependencies:
       '@kitql/helpers': 0.9.0
 
-  '@layerstack/utils@1.0.0':
+  '@layerstack/utils@1.0.1':
     dependencies:
       d3-array: 3.2.4
       date-fns: 4.1.0
