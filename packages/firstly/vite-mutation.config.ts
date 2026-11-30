@@ -1,12 +1,14 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type ViteUserConfig } from 'vitest/config'
 
 import base from './vite.config.js'
 
 // Node project only: Stryker can't drive the browser project
 export default defineConfig(async (env) => {
-	const config = await base(env)
+	const config = (await base(env)) as ViteUserConfig
 	return {
 		...config,
+		// Parallel workers would race on the same devtools inspect file
+		devtools: false,
 		test: {
 			env: config.test?.env,
 			environment: 'node',
