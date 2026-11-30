@@ -57,6 +57,7 @@
     }
   },
   "devDependencies": {
+    "@layerstack/utils": "catalog:testing",
     "@mdi/js": "catalog:testing",
     "@kitql/postgres": "catalog:db",
     "@types/pg": "catalog:db",
@@ -87,7 +88,6 @@
   },
   "dependencies": {
     "@kitql/helpers": "catalog:lib-dep-publish",
-    "@layerstack/utils": "catalog:lib-dep-publish",
     "@types/nodemailer": "catalog:lib-dep-publish",
     "clsx": "catalog:lib-dep-publish",
     "cron": "catalog:lib-dep-publish",

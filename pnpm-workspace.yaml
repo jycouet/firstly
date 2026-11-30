@@ -44,6 +44,7 @@ catalogs:
     '@types/pg': 8.23.1
 
   testing:
+    '@layerstack/utils': 1.0.1
     '@mdi/js': 7.4.47
     '@playwright/test': 1.65.0
     '@vitest/browser-playwright': 5.1.0
@@ -80,7 +81,6 @@ catalogs:
   # firstly's dependencies: ranges, not pins (published as-is), so apps can share one copy.
   lib-dep-publish:
     '@kitql/helpers': ^0.9.0
-    '@layerstack/utils': ^1.0.0
     '@types/nodemailer': ^8.0.0
     clsx: ^2.1.1
     cron: ^4.4.0
