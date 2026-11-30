@@ -1,4 +1,3 @@
-import { execSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 import { exit } from 'process'
@@ -39,7 +38,7 @@ pkg.scripts = {
 }
 
 // let's move dist to another layer of dist!
-execSync(`rm -rf ${path.join(packageDirPath, tmpFolder)}`)
+fs.rmSync(path.join(packageDirPath, tmpFolder), { recursive: true, force: true })
 fs.mkdirSync(path.join(packageDirPath, tmpFolder))
 fs.writeFileSync(path.join(packageDirPath, tmpFolder, 'package.json'), JSON.stringify(pkg, null, 2))
 copy(path.join(packageDirPath, 'dist'), path.join(packageDirPath, tmpFolder, 'esm'), {}, [])
@@ -65,7 +64,7 @@ for (const item of toCopy) {
 	fs.writeFileSync(to, fs.readFileSync(from, 'utf-8'))
 }
 
-execSync(`rm -rf ${path.join(packageDirPath, 'dist')}`)
+fs.rmSync(path.join(packageDirPath, 'dist'), { recursive: true, force: true })
 fs.renameSync(path.join(packageDirPath, tmpFolder), path.join(packageDirPath, 'dist'))
 
 console.info(`✅ scripts/package "${pkg.name}" done`)
