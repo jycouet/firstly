@@ -29,6 +29,11 @@ jobs:
    - name: 🧬 test:mutation
      run: pnpm -F firstly test:mutation
 
+   - name: 📊 summary
+     if: ${{ !cancelled() }}
+     working-directory: packages/firstly
+     run: node scripts/mutation-summary.js
+
    - name: 📦 report
      if: ${{ !cancelled() }}
      uses: actions/upload-artifact@v7

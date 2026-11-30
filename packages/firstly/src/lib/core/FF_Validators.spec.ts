@@ -11,9 +11,12 @@ describe('checkEmail', () => {
 		expect(checkEmail(v)).toBe(true)
 	})
 
-	it.each(['nope', 'a@b', 'a b@c.de', '@c.de', 'a@.de', 'a@ c.de', 'a@b.de x'])('rejects shape %s', (v) => {
-		expect(checkEmail(v)).toBe('Invalid email')
-	})
+	it.each(['nope', 'a@b', 'a b@c.de', '@c.de', 'a@.de', 'a@ c.de', 'a@b.de x'])(
+		'rejects shape %s',
+		(v) => {
+			expect(checkEmail(v)).toBe('Invalid email')
+		},
+	)
 
 	it.each(['a@b..de', 'a@.b.de', 'a@b.de.'])('rejects domain %s', (v) => {
 		expect(checkEmail(v)).toBe('Invalid domain')
@@ -23,25 +26,24 @@ describe('checkEmail', () => {
 		expect(checkEmail('a@b.c')).toBe('Invalid domain')
 	})
 
-	it.each([
-		'example.com',
-		'EXAMPLE.net',
-		'example.org',
-		'test.com',
-		'test.net',
-		'test.org',
-		'foo.com',
-		'foo.bar',
-		'bar.com',
-		'baz.com',
-		'domain.com',
-		'mail.com',
-	].map((d) => `a@${d}`))(
-		'blocks domain %s',
-		(v) => {
-			expect(checkEmail(v)).toBe('Test/example email not accepted')
-		},
-	)
+	it.each(
+		[
+			'example.com',
+			'EXAMPLE.net',
+			'example.org',
+			'test.com',
+			'test.net',
+			'test.org',
+			'foo.com',
+			'foo.bar',
+			'bar.com',
+			'baz.com',
+			'domain.com',
+			'mail.com',
+		].map((d) => `a@${d}`),
+	)('blocks domain %s', (v) => {
+		expect(checkEmail(v)).toBe('Test/example email not accepted')
+	})
 
 	it.each(['a@my.test', 'a@site.example', 'a@x.invalid', 'a@box.localhost', 'a@pc.local'])(
 		'blocks tld %s',
@@ -49,7 +51,6 @@ describe('checkEmail', () => {
 			expect(checkEmail(v)).toBe('Test/example TLD not accepted')
 		},
 	)
-
 })
 
 describe('createValidators', () => {
@@ -61,7 +62,9 @@ describe('createValidators', () => {
 
 	it('resolves function messages at validation time', () => {
 		let locale = 'en'
-		const v = createValidators({ email: { blockedTld: () => (locale === 'fr' ? 'TLD refusé' : 'TLD no') } })
+		const v = createValidators({
+			email: { blockedTld: () => (locale === 'fr' ? 'TLD refusé' : 'TLD no') },
+		})
 		expect(v.checkEmail('a@b.test')).toBe('TLD no')
 		locale = 'fr'
 		expect(v.checkEmail('a@b.test')).toBe('TLD refusé')

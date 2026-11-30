@@ -23,9 +23,9 @@ describe('errorMessage', () => {
 	})
 
 	it('falls back to the first non-empty modelState entry', () => {
-		expect(errorMessage({ message: '', modelState: { a: '', b: 42, c: 'Required', d: 'other' } })).toBe(
-			'Required',
-		)
+		expect(
+			errorMessage({ message: '', modelState: { a: '', b: 42, c: 'Required', d: 'other' } }),
+		).toBe('Required')
 	})
 
 	it('stringifies unknown shapes', () => {

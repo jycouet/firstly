@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { displayCurrency, displayCurrencyK, displayCurrencyWOSuffix, displayPercent } from './numbers'
+import {
+	displayCurrency,
+	displayCurrencyK,
+	displayCurrencyWOSuffix,
+	displayPercent,
+} from './numbers'
 
 // fr locale: narrow no-break space for thousands, no-break space before €
-const s = (str: string) => str.replace(/[  ]/g, ' ')
+const FR_SPACES = new RegExp('[\\u202f\\u00a0]', 'g')
+const s = (str: string) => str.replace(FR_SPACES, ' ')
 
 describe('displayCurrency', () => {
 	it('formats euros', () => {
