@@ -33,3 +33,7 @@ tmp/
 
 # local implementation plans (superpowers) - not part of the package/docs
 docs/superpowers/
+
+# stryker
+.stryker-tmp/
+**/reports/mutation/

@@ -1,0 +1,37 @@
+name: Mutation testing
+
+on:
+ pull_request:
+  types: [labeled, synchronize, opened, reopened]
+
+concurrency:
+ group: mutation-${{ github.ref }}
+ cancel-in-progress: true
+
+jobs:
+ mutation:
+  if: contains(github.event.pull_request.labels.*.name, 'test:mutation')
+  runs-on: ubuntu-latest
+  timeout-minutes: 30
+  permissions:
+   contents: read
+
+  steps:
+   - uses: actions/checkout@v7
+
+   - name: 🧑‍💻 Setup env
+     uses: jycouet/jycouet/shared-config/setup@main
+     with:
+      nodeVersion: 22.18.0
+      pnpmVersion: 10.13.1
+      withCaching: false
+
+   - name: 🧬 test:mutation
+     run: pnpm -F firstly test:mutation
+
+   - name: 📦 report
+     if: ${{ !cancelled() }}
+     uses: actions/upload-artifact@v7
+     with:
+      name: mutation-report
+      path: packages/firstly/reports/mutation/
