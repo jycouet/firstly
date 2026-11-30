@@ -155,6 +155,11 @@
       "types": "./esm/feedback/server/index.d.ts",
       "default": "./esm/feedback/server/index.js"
     },
+    "./feedback/svelte": {
+      "types": "./esm/feedback/svelte/index.d.ts",
+      "svelte": "./esm/feedback/svelte/index.js",
+      "default": "./esm/feedback/svelte/index.js"
+    },
     "./mail": {
       "types": "./esm/mail/index.d.ts",
       "svelte": "./esm/mail/index.js",
