@@ -66,6 +66,13 @@ catalogs:
     '@sveltejs/vite-plugin-svelte': 7.3.1
     '@sveltejs/package': 3.0.2
 
+  devtools:
+    '@sveltejs/vite-devtools-svelte': 0.11.1
+    '@vitejs/devtools': 0.8.3
+    '@vitejs/devtools-rolldown': 0.8.3
+    '@vitejs/devtools-vite': 0.8.3
+    '@vitejs/devtools-vitest': 0.8.3
+
   ui:
     tailwindcss: 4.3.0
     '@tailwindcss/vite': 4.3.0

@@ -8,12 +8,7 @@
 			"firstly/*": ["./src/lib/*"]
 		},
 		"experimentalDecorators": true,
-		"allowJs": true,
 		"checkJs": false,
-		"esModuleInterop": true,
-		"forceConsistentCasingInFileNames": true,
-		"resolveJsonModule": true,
-		"skipLibCheck": true,
 		"sourceMap": true,
 		"strict": true,
 		"declaration": false
