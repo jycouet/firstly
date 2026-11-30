@@ -2,6 +2,14 @@ import { expect, test } from '@playwright/test'
 
 const REGEX_SP_URL = /\/sp\?q=abc$/
 
+// A cold vite dev server transforms every module on the first load: too slow on Windows for the 10s test timeout
+test.beforeAll(async ({ browser, baseURL }) => {
+	test.setTimeout(120_000)
+	const page = await browser.newPage({ baseURL })
+	await page.goto('/')
+	await page.close()
+})
+
 test('Home page loads', async ({ page }) => {
 	await page.goto('/')
 	await expect(page).toHaveTitle('Firstly')
