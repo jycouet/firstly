@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import adapter from '@sveltejs/adapter-node'
 import { sveltekit } from '@sveltejs/kit/vite'
+import { svelteDevtools } from '@sveltejs/vite-devtools-svelte'
 import tailwindcss from '@tailwindcss/vite'
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig, loadEnv } from 'vite'
@@ -26,6 +27,7 @@ const config = defineConfig(({ mode }) => {
 			port: parseInt(env.PORT ?? '3132'),
 		},
 		plugins: [
+			svelteDevtools(),
 			firstly<KIT_ROUTES>({
 				kitRoutes: {
 					// It's not something that we want to expose in the lib
@@ -87,6 +89,7 @@ const config = defineConfig(({ mode }) => {
 				},
 			],
 		},
+		devtools: { apply: 'serve', clientAuth: true },
 	}
 })
 
