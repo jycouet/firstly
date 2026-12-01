@@ -4,18 +4,18 @@ import type { Handle } from '@sveltejs/kit/hooks'
 const STATIC_ASSET_RE = /\.(js|css|ico|png|jpg|jpeg|gif|svg|webp|avif|woff2?|ttf|eot)$/
 
 /**
- * `hooks.server.js` handle that sets `Cache-Control` so browsers and CDNs cache
- * correctly across deploys - the server-side twin of `withStaleDeployReload`.
+ * `hooks.server.js` handle that sets `Cache-Control` on responses that go through hooks:
+ * HTML, API and every non-200 → `no-cache, no-store, must-revalidate`, so a CDN never
+ * serves a stale page that points at chunks of a previous deploy.
  *
- * - `/_app/immutable/*` (200 only) → `public, max-age=31536000, immutable`.
- *   Only this subtree is content-hashed; `/_app/version.json` and `/_app/env.js`
- *   are not, and MUST stay revalidatable or clients never see a new deploy.
- * - Everything else non-asset (HTML, API) and every non-200 → `no-cache, no-store,
- *   must-revalidate`. Never let a 404 carry a long max-age: a chunk 404 during a
- *   deploy window cached for a year bricks that client until devtools "disable cache".
- * - Other static assets (200, by extension) are left untouched for you to tune.
+ * It does not see `/_app/*` files: adapters (adapter-node included) serve them statically
+ * (`immutable/*` for a year, `version.json` revalidated), and Kit answers a missing one with
+ * a `404` + `public, max-age=0, must-revalidate` before hooks run. The `/_app/immutable/*`
+ * rule below only applies to an adapter that routes assets through the server.
+ * Other static assets (200, by extension) are left untouched for you to tune.
  *
- * Replaces purge-everything-on-deploy CDN strategies.
+ * CDN: respect origin headers. A "Browser Cache TTL" override turns those `max-age=0`
+ * 404s into hours of cached 404s that a reload does not clear.
  *
  * ```js
  * // src/hooks.server.js

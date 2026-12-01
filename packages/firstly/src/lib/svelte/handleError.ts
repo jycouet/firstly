@@ -10,7 +10,8 @@ export type HandleClientErrorMiddleware = (next: HandleClientError) => HandleCli
  * Compose `handleError` middlewares into a single `hooks.client.js` handler.
  * Middlewares run outermost-first (the first argument wraps the rest). A middleware
  * either short-circuits (return without calling `next` - e.g. a hard reload) or calls
- * `next(input)`. The base returns `{ message: 'Something went wrong' }`.
+ * `next(input)`. The base masks only `kind: 'unknown'` errors as `{ message: 'Something went wrong' }`
+ * and returns nothing for `error()` and framework errors, so Kit keeps their status and message.
  *
  * ```js
  * // src/hooks.client.js
@@ -30,7 +31,9 @@ export function stackHandleClientError(
 ): HandleClientError {
 	return middlewares.reduceRight<HandleClientError>(
 		(next, mw) => mw(next),
-		() => ({ message: 'Something went wrong' }),
+		// Kit merges the returned object over the caught error, so returning a message for
+		// every kind would replace `error(404, '...')` and "Not Found" too.
+		(input) => (input.kind === 'unknown' ? { message: 'Something went wrong' } : undefined),
 	)
 }
 
@@ -40,28 +43,35 @@ const CHUNK_LOAD_RE =
 
 // Kit recovers route chunks itself, and one failing on hover must not reload the page.
 const ROUTE_CHUNK_RE = /\/immutable\/nodes\//
+const IMMUTABLE_RE = /\/immutable\//
+// Chrome and Firefox name the failed module in the message; Safari doesn't.
+const MESSAGE_URL_RE = /https?:\/\/[^\s'"]+/
+
+const REFRESH_TIMEOUT_MS = 3_000
 
 const STORAGE_KEY = 'ff-reload'
 // A URL that failed again within this window is a genuine break, not a stale deploy.
 const RETRY_WINDOW_MS = 10_000
 
 /**
- * Middleware that recovers stale-deploy chunk failures: after a deploy an open client
- * (esp. SPA builds) 404s on a lazy chunk. Trusts the failure signal itself, not
- * `updated.check()` (which lies behind a CDN caching `version.json`), and hard-reloads
- * once - a time-boxed one-shot guard prevents reload loops. Only chunk-load errors
- * reload (a blind 404 reload would break client-side not-found routes); anything else
- * falls through to `next`.
+ * Middleware that recovers chunk-load failures Kit leaves to `handleError`. Kit already
+ * reloads a failed navigation when `updated.check()` sees a new version; this catches the
+ * rest: a CDN-cached `version.json` hiding the deploy, or a chunk 404 the browser cached
+ * (no new version to detect). It refetches the failed chunks with `cache: 'reload'` (a
+ * plain reload reuses the HTTP cache), then hard-reloads once - a time-boxed one-shot
+ * guard prevents reload loops. Only chunk-load errors reload (a blind 404 reload would
+ * break client-side not-found routes); anything else falls through to `next`.
  */
 export function withStaleDeployReload(): HandleClientErrorMiddleware {
 	return (next) => (input: HandleClientErrorInput) => {
+		const message = String(input.error)
 		if (
 			input.kind === 'unknown' &&
-			CHUNK_LOAD_RE.test(String(input.error)) &&
+			CHUNK_LOAD_RE.test(message) &&
 			isVisited(input.event.url) &&
-			reloadOnce(input.event.url.href)
+			claimReload(input.event.url.href)
 		) {
-			return // page is unloading; no error surfaces
+			return reloadFresh(input.event.url.href, message) // page unloads; no error surfaces
 		}
 		return next(input)
 	}
@@ -72,8 +82,8 @@ function isVisited(url: URL): boolean {
 	return url.href === location.href || url.href === navigating.to?.url.href
 }
 
-/** Hard-reload `href` unless it already failed within the guard window. Returns true if reloading. */
-function reloadOnce(href: string): boolean {
+/** False if `href` already failed within the guard window. */
+function claimReload(href: string): boolean {
 	try {
 		const prev = sessionStorage.getItem(STORAGE_KEY)
 		if (prev) {
@@ -84,11 +94,35 @@ function reloadOnce(href: string): boolean {
 			}
 		}
 		sessionStorage.setItem(STORAGE_KEY, `${href}\n${Date.now()}`)
-		location.assign(href) // bypasses SvelteKit's stale version check
 		return true
 	} catch {
 		return false // no sessionStorage (private mode) -> don't risk a loop
 	}
+}
+
+async function reloadFresh(href: string, message: string): Promise<void> {
+	try {
+		await Promise.allSettled(
+			Array.from(new Set(failedChunkUrls(message)), (url) =>
+				fetch(url, { cache: 'reload', signal: AbortSignal.timeout(REFRESH_TIMEOUT_MS) }),
+			),
+		)
+	} catch {
+		// best effort: reload anyway
+	}
+	location.assign(href) // bypasses SvelteKit's stale version check
+}
+
+// Resource timing also catches a failed dependency of the named module, and Safari's failures.
+function failedChunkUrls(message: string): string[] {
+	const failed = performance
+		.getEntriesByType('resource')
+		.filter(
+			(e) => (e as PerformanceResourceTiming).responseStatus >= 400 && IMMUTABLE_RE.test(e.name),
+		)
+		.map((e) => e.name)
+	const named = message.match(MESSAGE_URL_RE)?.[0]
+	return named ? [named, ...failed] : failed
 }
 
 /**

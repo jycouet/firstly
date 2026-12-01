@@ -370,12 +370,15 @@ inline after hydration.
 
 `stackHandleClientError` (from `firstly/svelte`) composes `handleError` middlewares, mirroring
 `stackHttpClient`. Middlewares run outermost-first; each either short-circuits (return without
-calling `next`) or calls `next(input)`. The base returns `{ message: 'Something went wrong' }`.
+calling `next`) or calls `next(input)`. The base masks only `kind: 'unknown'` errors as
+`{ message: 'Something went wrong' }`; `error()` and framework errors keep their status and message
+(Kit merges the hook's return over the caught error).
 
-Kit recovers a stale route chunk on its own through `updated.check()`. `withStaleDeployReload()` is
-the built-in middleware for apps behind a CDN caching `version.json`, where that check lies. It trusts
-the failure signal instead - on a chunk-load error it hard-reloads once (time-boxed one-shot guard, no
-reload loop), passing every other error to `next`.
+Kit reloads a failed navigation on its own when `updated.check()` sees a new version.
+`withStaleDeployReload()` catches the rest: a CDN-cached `version.json` hiding the deploy, or a chunk
+404 the browser cached. On a chunk-load error it refetches the failed chunks with `cache: 'reload'` (a
+plain reload reuses the HTTP cache), then hard-reloads once (time-boxed one-shot guard, no reload
+loop), passing every other error to `next`.
 
 ```js
 // src/hooks.client.js
@@ -395,12 +398,13 @@ a deploy. It reloads only when `updated.check()` confirms a new version. Call it
 
 ## `handleCaching` - deploy-safe `Cache-Control` headers
 
-`handleCaching` (from `firstly/svelte/server`) is the server-side twin of `withStaleDeployReload`:
-a `hooks.server.js` handle that sets `Cache-Control` so browsers/CDNs survive deploys without
-purge-everything. `/_app/immutable/*` (200 only) → immutable 1 year; HTML, API and **every non-200**
-→ `no-cache, no-store, must-revalidate`. Never widen the immutable rule: `/_app/version.json` is not
-hashed, and an immutable **404** (chunk requested mid-deploy) gets cached by the browser for a year -
-a permanent white page only "disable cache" fixes.
+`handleCaching` (from `firstly/svelte/server`) is a `hooks.server.js` handle: HTML, API and **every
+non-200** → `no-cache, no-store, must-revalidate`, so a CDN never serves a page pointing at a previous
+deploy's chunks. It never sees `/_app/*`: adapters (adapter-node included) serve those files
+statically, and Kit answers a missing one with a `max-age=0` 404 before hooks run.
+
+CDN: respect origin headers, no "Browser Cache TTL" override. It turns those `max-age=0` 404s into
+hours of cached 404s that a reload does not clear.
 
 ```js
 // src/hooks.server.js
