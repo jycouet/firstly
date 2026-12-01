@@ -154,6 +154,10 @@ FF_SQL_TOKEN=ffsql_… npx ff-sql --origin=https://my.app << 'SQL'
 SQL
 ```
 
+The mint screen offers two ways to hand it to an agent: a message without the token (the agent
+asks for it through a secret prompt, then runs `FF_SQL_TOKEN="$(cat <secret-file>)" npx ff-sql ...`)
+plus a separate token copy, or one message with the token inlined.
+
 The token sits in the command line, so paste it with a leading space (or keep it in an env file) to
 keep it out of your shell history. Multi-line SQL goes through stdin (the heredoc above); as an
 argument, anything that is not flag-shaped is SQL, and `--` ends the flags - so a leading `--
