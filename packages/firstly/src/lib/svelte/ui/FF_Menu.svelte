@@ -71,7 +71,7 @@
 	<MenuTrigger
 		aria-label={ariaLabel}
 		{disabled}
-		class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm hover:bg-muted data-open:bg-muted disabled:opacity-50 {className}"
+		class="inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm hover:bg-muted disabled:opacity-50 data-open:bg-muted {className}"
 	>
 		{@render children()}
 	</MenuTrigger>

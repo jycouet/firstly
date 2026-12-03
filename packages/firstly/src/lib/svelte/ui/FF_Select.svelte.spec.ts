@@ -109,11 +109,7 @@ describe('FF_Menu', () => {
 		const { createRawSnippet } = await import('svelte')
 		const target = render(FF_Menu, {
 			'aria-label': 'Actions',
-			items: [
-				{ caption: 'Rename', onSelect },
-				'separator',
-				{ caption: 'Docs', href: '/docs' },
-			],
+			items: [{ caption: 'Rename', onSelect }, 'separator', { caption: 'Docs', href: '/docs' }],
 			children: createRawSnippet(() => ({ render: () => '<span>⋯</span>' })),
 		})
 
