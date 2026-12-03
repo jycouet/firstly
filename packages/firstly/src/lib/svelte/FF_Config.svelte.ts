@@ -33,6 +33,16 @@ export type FF_ConfigValue = {
 			info?: LocalizedMessage
 			warning?: LocalizedMessage
 		}
+		/** `<FF_Select>` labels (aria labels included). */
+		select?: {
+			empty?: LocalizedMessage
+			loading?: LocalizedMessage
+			error?: LocalizedMessage
+			create?: LocalizedMessage
+			clear?: LocalizedMessage
+			toggle?: LocalizedMessage
+			remove?: LocalizedMessage
+		}
 	}
 	/** Dialog skin: your own shell / confirm / prompt snippets (override the built-in defaults). */
 	dialog?: {
@@ -68,6 +78,15 @@ const BUILTIN_MESSAGES = {
 	cancel: 'Cancel',
 	ok: 'OK',
 	toast: { success: 'Success', error: 'Error', info: 'Info', warning: 'Warning' },
+	select: {
+		empty: 'No results',
+		loading: 'Loading…',
+		error: 'Could not load',
+		create: 'Create',
+		clear: 'Clear',
+		toggle: 'Show options',
+		remove: 'Remove',
+	},
 } as const
 
 /**
@@ -88,9 +107,13 @@ export function ffConfig() {
 	return {
 		get messages() {
 			const m = get?.().messages
-			// Deep-merge the `toast` sub-object so a partial override (e.g. just `error`)
-			// keeps the other built-in titles.
-			return { ...BUILTIN_MESSAGES, ...m, toast: { ...BUILTIN_MESSAGES.toast, ...m?.toast } }
+			// Deep-merge sub-objects so a partial override (e.g. just `error`) keeps the other built-ins.
+			return {
+				...BUILTIN_MESSAGES,
+				...m,
+				toast: { ...BUILTIN_MESSAGES.toast, ...m?.toast },
+				select: { ...BUILTIN_MESSAGES.select, ...m?.select },
+			}
 		},
 		get dialog() {
 			return get?.().dialog ?? {}

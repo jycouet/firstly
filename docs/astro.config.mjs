@@ -102,6 +102,10 @@ export default defineConfig({
 							label: 'toast',
 							link: '/docs/svelte/toast',
 						},
+						{
+							label: 'select & menu',
+							link: '/docs/svelte/select',
+						},
 					],
 				},
 			],
