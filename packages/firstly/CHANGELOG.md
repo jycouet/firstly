@@ -1,5 +1,25 @@
 # firstly
 
+## 0.16.0
+
+### Minor Changes
+
+- [#432](https://github.com/jycouet/firstly/pull/432) [`b730821`](https://github.com/jycouet/firstly/commit/b730821b3b57d354a30570fcf7d143c8ab4ec02d) Thanks [@jycouet](https://github.com/jycouet)! - BREAKING: `dialog` and `toast` render on ui-sdk (svelte-sonner dropped). Focus returns to each layer's opener, confirm is a real `alertdialog`. Custom skins use the re-exported `FF_Dialog*` / `FF_AlertDialog*` parts, `ffAutofocus` / `ffTrapFocus` are removed, `<FF_Config toast>` takes ui-sdk region options.
+
+- [#432](https://github.com/jycouet/firstly/pull/432) [`b730821`](https://github.com/jycouet/firstly/commit/b730821b3b57d354a30570fcf7d143c8ab4ec02d) Thanks [@jycouet](https://github.com/jycouet)! - feat: `FF_Select` (single, multiple with chips, server search, create) and `FF_Menu`, plus `firstly/svelte/layer.css` to import first in the app stylesheet
+
+### Patch Changes
+
+- [#460](https://github.com/jycouet/firstly/pull/460) [`2da2f88`](https://github.com/jycouet/firstly/commit/2da2f88ced960f78447e808edd8771d52fa8affc) Thanks [@jycouet](https://github.com/jycouet)! - feat(feedback): attach pictures and videos - `FeedbackController.uploadAttachment`, `attachments` arg on `createIssue` / `addCommentOnIssue`, helpers in `firstly/feedback`, `uploadGithubAttachment` in `firstly/feedback/server`, `FeedbackAttachmentPicker` in `firstly/feedback/svelte`
+
+- [#465](https://github.com/jycouet/firstly/pull/465) [`b28e32c`](https://github.com/jycouet/firstly/commit/b28e32ccd8e23641a49f0f4bcb4c5a6082208cfb) Thanks [@jycouet](https://github.com/jycouet)! - - `stackHandleClientError`: the base masks only `unknown` errors, `error()` and framework errors keep their message
+  - `withStaleDeployReload`: refetch failed chunks with `cache: 'reload'` before reloading, so a cached chunk 404 doesn't survive the reload
+  - `handleCaching`: docs say what it actually sees (not `/_app/*`), plus a CDN note
+
+- [#463](https://github.com/jycouet/firstly/pull/463) [`b532e07`](https://github.com/jycouet/firstly/commit/b532e0738c333f05dfa777073d91bd3f30d978d8) Thanks [@jycouet](https://github.com/jycouet)! - fix: `@layerstack/utils` is no longer a dependency (only the demo used it)
+
+- [#464](https://github.com/jycouet/firstly/pull/464) [`e012b07`](https://github.com/jycouet/firstly/commit/e012b07b488d6c3a47497e35d1b4a26a4f4a0aa9) Thanks [@jycouet](https://github.com/jycouet)! - `<SqlTokens />`: after mint, copy a message without the token (agent asks for it through a secret prompt) plus the token alone, or one message with the token
+
 ## 0.15.0
 
 ### Minor Changes
