@@ -178,7 +178,7 @@ _their_ markup.)
 dialog.show(body, {
 	dismissible: true, // Escape / backdrop / close button (default true)
 	width: 'sm' | 'md' | 'lg', // passed to your shell snippet
-	allowClose: () => boolean | Promise<boolean>, // veto a dismiss (e.g. dirty-form guard)
+	allowClose: () => boolean | (Promise<boolean>), // veto a dismiss (e.g. dirty-form guard)
 })
 ```
 

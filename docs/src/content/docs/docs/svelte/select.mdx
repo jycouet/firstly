@@ -25,21 +25,26 @@ Options are `BaseItem`s (`{ id, caption, icon? }`), so a `BaseEnum` list works a
 <FF_Select items={fruits} multiple bind:value={many} />
 
 <!-- server search (debounced, stale answers dropped, refetched on each open) -->
-<FF_Select loadOptions={(q) => repo(Fruit).find({ where: { name: { $contains: q } } }).then(toItems)} />
+<FF_Select
+	loadOptions={(q) =>
+		repo(Fruit)
+			.find({ where: { name: { $contains: q } } })
+			.then(toItems)}
+/>
 
 <!-- create when nothing matches: return the new item to select it -->
 <FF_Select items={fruits} onCreate={async (q) => toItem(await repo(Fruit).insert({ name: q }))} />
 ```
 
-| Prop                        | Description                                       |
-| --------------------------- | ------------------------------------------------- |
-| `items`                     | Static options (ignored with `loadOptions`)       |
-| `loadOptions(query)`        | Server search, returns `BaseItem[]`               |
-| `multiple`                  | `value` becomes an array, shown as chips          |
-| `value` / `onValueChange`   | Bindable, the item `id` (or ids)                  |
-| `onCreate(query)`           | Adds a "Create" option when nothing matches       |
-| `clearable`, `disabled`     |                                                   |
-| `id`, `name`, `aria-label`  | Label it with `<label for={id}>` or `aria-label`  |
+| Prop                       | Description                                      |
+| -------------------------- | ------------------------------------------------ |
+| `items`                    | Static options (ignored with `loadOptions`)      |
+| `loadOptions(query)`       | Server search, returns `BaseItem[]`              |
+| `multiple`                 | `value` becomes an array, shown as chips         |
+| `value` / `onValueChange`  | Bindable, the item `id` (or ids)                 |
+| `onCreate(query)`          | Adds a "Create" option when nothing matches      |
+| `clearable`, `disabled`    |                                                  |
+| `id`, `name`, `aria-label` | Label it with `<label for={id}>` or `aria-label` |
 
 Labels come from `<FF_Config messages={{ select: { empty, loading, error, create, clear, toggle, remove } }}>`.
 
