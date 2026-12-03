@@ -84,6 +84,34 @@ describe('FF_Select', () => {
 		expect(option('Apple')).toBeFalsy()
 	})
 
+	it('loadOptions: a preset value shows its caption once loaded', async () => {
+		const loadOptions = async () => {
+			await new Promise((r) => setTimeout(r, 20))
+			return fruits
+		}
+		const target = render(FF_Select, { loadOptions, value: 'banana', 'aria-label': 'Fruit' })
+
+		await vi.waitFor(() => expect(target.querySelector('input')!.value).toBe('Banana'))
+	})
+
+	it('loadOptions: preset chips show their captions once loaded', async () => {
+		const loadOptions = async () => {
+			await new Promise((r) => setTimeout(r, 20))
+			return fruits
+		}
+		const target = render(FF_Select, {
+			loadOptions,
+			multiple: true,
+			value: ['apple', 'cherry'],
+			'aria-label': 'Fruits',
+		})
+
+		await vi.waitFor(() => {
+			expect(target.textContent).toContain('Apple')
+			expect(target.textContent).toContain('Cherry')
+		})
+	})
+
 	it('onCreate: selects the returned item', async () => {
 		const onValueChange = vi.fn()
 		const onCreate = vi.fn((q: string) => ({ id: 'kiwi', caption: q }))

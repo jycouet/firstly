@@ -90,6 +90,8 @@
 	)
 
 	const single = $derived(multiple ? undefined : seen.get(keys as string))
+	// ui-sdk reads the input text once: remount when a loaded caption arrives after the value
+	const captionKnown = $derived(multiple || keys === null || single !== undefined)
 
 	const setValue = (next: Value) => {
 		value = next
@@ -137,127 +139,129 @@
 	{/if}
 {/snippet}
 
-<Combobox
-	{...mode}
-	{disabled}
-	{name}
-	filter={loadOptions ? false : 'contains'}
-	status={loadOptions ? remote.state.status : undefined}
-	autoHighlight
-	itemToLabel={(key: string) => seen.get(key)?.caption ?? ''}
-	onQueryChange={(query, details) => {
-		if (loadOptions && details.reason === 'input-change') remote.setQuery(query)
-	}}
-	onOpenChange={(open, details) => {
-		// Options may depend on other fields, so refetch on each open.
-		if (open && loadOptions && details.reason !== 'input-change') {
-			remote.setQuery('')
-			remote.reload()
-		}
-	}}
->
-	<div
-		bind:this={anchorEl}
-		class="flex min-h-9 w-full min-w-0 items-center gap-1 rounded-md border border-input bg-card px-2 py-1 text-sm focus-within:ring-2 focus-within:ring-ring {disabled
-			? 'opacity-50'
-			: ''} {className}"
+{#key captionKnown}
+	<Combobox
+		{...mode}
+		{disabled}
+		{name}
+		filter={loadOptions ? false : 'contains'}
+		status={loadOptions ? remote.state.status : undefined}
+		autoHighlight
+		itemToLabel={(key: string) => seen.get(key)?.caption ?? ''}
+		onQueryChange={(query, details) => {
+			if (loadOptions && details.reason === 'input-change') remote.setQuery(query)
+		}}
+		onOpenChange={(open, details) => {
+			// Options may depend on other fields, so refetch on each open.
+			if (open && loadOptions && details.reason !== 'input-change') {
+				remote.setQuery('')
+				remote.reload()
+			}
+		}}
 	>
-		{#if multiple}
-			<ComboboxChips class="flex min-w-0 grow flex-wrap items-center gap-1">
-				<ComboboxValue>
-					{#snippet children(state)}
-						{#each state.value as string[] as key, index (key)}
-							<ComboboxChip
-								value={key}
-								class="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs data-highlighted:ring-2 data-highlighted:ring-ring"
-							>
-								{@render itemIcon(seen.get(key))}
-								{state.labels[index]}
-								<ComboboxChipRemove
-									aria-label="{resolveMessage(m.remove)} {state.labels[index]}"
-									class="text-muted-foreground hover:text-foreground"
+		<div
+			bind:this={anchorEl}
+			class="flex min-h-9 w-full min-w-0 items-center gap-1 rounded-md border border-input bg-card px-2 py-1 text-sm focus-within:ring-2 focus-within:ring-ring {disabled
+				? 'opacity-50'
+				: ''} {className}"
+		>
+			{#if multiple}
+				<ComboboxChips class="flex min-w-0 grow flex-wrap items-center gap-1">
+					<ComboboxValue>
+						{#snippet children(state)}
+							{#each state.value as string[] as key, index (key)}
+								<ComboboxChip
+									value={key}
+									class="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs data-highlighted:ring-2 data-highlighted:ring-ring"
 								>
-									<Icon data={LibIcon_Cross} size="0.75rem" />
-								</ComboboxChipRemove>
-							</ComboboxChip>
-						{/each}
-					{/snippet}
-				</ComboboxValue>
+									{@render itemIcon(seen.get(key))}
+									{state.labels[index]}
+									<ComboboxChipRemove
+										aria-label="{resolveMessage(m.remove)} {state.labels[index]}"
+										class="text-muted-foreground hover:text-foreground"
+									>
+										<Icon data={LibIcon_Cross} size="0.75rem" />
+									</ComboboxChipRemove>
+								</ComboboxChip>
+							{/each}
+						{/snippet}
+					</ComboboxValue>
+					<ComboboxInput
+						{id}
+						aria-label={ariaLabel}
+						{placeholder}
+						class="min-w-16 grow bg-transparent outline-none"
+					/>
+				</ComboboxChips>
+			{:else}
+				{@render itemIcon(single)}
 				<ComboboxInput
 					{id}
 					aria-label={ariaLabel}
 					{placeholder}
-					class="min-w-16 grow bg-transparent outline-none"
+					class="min-w-0 grow bg-transparent outline-none"
 				/>
-			</ComboboxChips>
-		{:else}
-			{@render itemIcon(single)}
-			<ComboboxInput
-				{id}
-				aria-label={ariaLabel}
-				{placeholder}
-				class="min-w-0 grow bg-transparent outline-none"
-			/>
-		{/if}
-		{#if clearable}
-			<ComboboxClear
-				aria-label={resolveMessage(m.clear)}
-				class="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground"
-			>
-				<Icon data={LibIcon_Cross} size="1rem" />
-			</ComboboxClear>
-		{/if}
-		<ComboboxTrigger
-			aria-label={resolveMessage(m.toggle)}
-			class="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-transform hover:text-foreground data-open:rotate-180"
-		>
-			<Icon data={LibIcon_ChevronDown} size="1rem" />
-		</ComboboxTrigger>
-	</div>
-
-	<ComboboxContent
-		anchor={anchorEl}
-		sideOffset={4}
-		class="z-50 flex max-h-[min(300px,var(--available-height))] w-(--anchor-width) flex-col overflow-hidden rounded-md border border-border bg-background text-foreground shadow-lg transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
-	>
-		<ComboboxList class="flex flex-col overflow-y-auto p-1">
-			{#each items as item (keyOf(item.id))}
-				<ComboboxItem
-					value={keyOf(item.id)}
-					label={item.caption ?? ''}
-					class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm data-disabled:opacity-50 data-highlighted:bg-muted"
-				>
-					<span class="flex w-4 shrink-0 justify-center">
-						<ComboboxItemIndicator>
-							<Icon data={LibIcon_Check} size="1rem" />
-						</ComboboxItemIndicator>
-					</span>
-					{@render itemIcon(item)}
-					<span class="truncate">{item.caption}</span>
-				</ComboboxItem>
-			{/each}
-			{#if onCreate}
-				<ComboboxCreate
-					onCreate={create}
-					class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm data-highlighted:bg-muted data-pending:opacity-50"
-				>
-					{#snippet children(state)}
-						<Icon data={LibIcon_Add} size="1rem" />
-						{resolveMessage(m.create)} "{state.query}"
-					{/snippet}
-				</ComboboxCreate>
 			{/if}
-		</ComboboxList>
-		<ComboboxEmpty class="px-3 py-2 text-sm text-muted-foreground">
-			{#snippet children(state)}
-				{#if state.loading}
-					{resolveMessage(m.loading)}
-				{:else if loadOptions && remote.state.status === 'error'}
-					{resolveMessage(m.error)}
-				{:else if !onCreate}
-					{resolveMessage(m.empty)}
+			{#if clearable}
+				<ComboboxClear
+					aria-label={resolveMessage(m.clear)}
+					class="inline-flex size-6 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+				>
+					<Icon data={LibIcon_Cross} size="1rem" />
+				</ComboboxClear>
+			{/if}
+			<ComboboxTrigger
+				aria-label={resolveMessage(m.toggle)}
+				class="inline-flex size-6 items-center justify-center rounded text-muted-foreground transition-transform hover:text-foreground data-open:rotate-180"
+			>
+				<Icon data={LibIcon_ChevronDown} size="1rem" />
+			</ComboboxTrigger>
+		</div>
+
+		<ComboboxContent
+			anchor={anchorEl}
+			sideOffset={4}
+			class="z-50 flex max-h-[min(300px,var(--available-height))] w-(--anchor-width) flex-col overflow-hidden rounded-md border border-border bg-background text-foreground shadow-lg transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
+		>
+			<ComboboxList class="flex flex-col overflow-y-auto p-1">
+				{#each items as item (keyOf(item.id))}
+					<ComboboxItem
+						value={keyOf(item.id)}
+						label={item.caption ?? ''}
+						class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm data-disabled:opacity-50 data-highlighted:bg-muted"
+					>
+						<span class="flex w-4 shrink-0 justify-center">
+							<ComboboxItemIndicator>
+								<Icon data={LibIcon_Check} size="1rem" />
+							</ComboboxItemIndicator>
+						</span>
+						{@render itemIcon(item)}
+						<span class="truncate">{item.caption}</span>
+					</ComboboxItem>
+				{/each}
+				{#if onCreate}
+					<ComboboxCreate
+						onCreate={create}
+						class="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm data-highlighted:bg-muted data-pending:opacity-50"
+					>
+						{#snippet children(state)}
+							<Icon data={LibIcon_Add} size="1rem" />
+							{resolveMessage(m.create)} "{state.query}"
+						{/snippet}
+					</ComboboxCreate>
 				{/if}
-			{/snippet}
-		</ComboboxEmpty>
-	</ComboboxContent>
-</Combobox>
+			</ComboboxList>
+			<ComboboxEmpty class="px-3 py-2 text-sm text-muted-foreground">
+				{#snippet children(state)}
+					{#if state.loading}
+						{resolveMessage(m.loading)}
+					{:else if loadOptions && remote.state.status === 'error'}
+						{resolveMessage(m.error)}
+					{:else if !onCreate}
+						{resolveMessage(m.empty)}
+					{/if}
+				{/snippet}
+			</ComboboxEmpty>
+		</ComboboxContent>
+	</Combobox>
+{/key}
