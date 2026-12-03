@@ -1,5 +1,11 @@
 # firstly
 
+## 0.16.1
+
+### Patch Changes
+
+- [#473](https://github.com/jycouet/firstly/pull/473) [`b99330b`](https://github.com/jycouet/firstly/commit/b99330b096da01658d34eb9e9ea97e180ee2b454) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Select`: a preset value with `loadOptions` shows its caption once loaded
+
 ## 0.16.0
 
 ### Minor Changes
