@@ -1,3 +1,4 @@
+@import './lib/svelte/layer.css';
 /* firstly's skin after preflight, before utilities */
 @layer theme, base, firstly, components, utilities;
 @import 'tailwindcss';

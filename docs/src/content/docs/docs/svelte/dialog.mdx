@@ -37,6 +37,15 @@ renders through it.
 That's the zero-config setup: the built-in defaults render with semantic Tailwind tokens (see
 [Theming](#theming)). To restyle, pass `shell` / `confirm` / `prompt` snippets (also below).
 
+Import firstly's layer first in your global stylesheet, so your styles win over ui-sdk's and closed
+parts stay hidden before hydration:
+
+```css
+/* app.css */
+@import 'firstly/svelte/layer.css';
+@import 'tailwindcss';
+```
+
 ## One result for all three
 
 `show` / `confirm` / `prompt` all resolve the **same** `DialogResult` shape:
