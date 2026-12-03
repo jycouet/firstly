@@ -1,0 +1,69 @@
+---
+title: select & menu
+---
+
+`FF_Select` and `FF_Menu` (from `firstly/svelte`) are styled with the same semantic Tailwind tokens
+as the [dialog](/docs/svelte/dialog) defaults, on [ui-sdk](https://ui-sdk.dev) for keyboard, focus
+and ARIA. Import `firstly/svelte/layer.css` once (see [dialog setup](/docs/svelte/dialog)).
+
+## FF_Select
+
+Options are `BaseItem`s (`{ id, caption, icon? }`), so a `BaseEnum` list works as is.
+
+```svelte
+<script lang="ts">
+	import { FF_Select } from 'firstly/svelte'
+
+	let one = $state<string | null>()
+	let many = $state<string[]>([])
+</script>
+
+<!-- single, filtered client side -->
+<FF_Select items={fruits} bind:value={one} clearable />
+
+<!-- multiple: chips, Backspace removes the last one -->
+<FF_Select items={fruits} multiple bind:value={many} />
+
+<!-- server search (debounced, stale answers dropped, refetched on each open) -->
+<FF_Select
+	loadOptions={(q) =>
+		repo(Fruit)
+			.find({ where: { name: { $contains: q } } })
+			.then(toItems)}
+/>
+
+<!-- create when nothing matches: return the new item to select it -->
+<FF_Select items={fruits} onCreate={async (q) => toItem(await repo(Fruit).insert({ name: q }))} />
+```
+
+| Prop                       | Description                                      |
+| -------------------------- | ------------------------------------------------ |
+| `items`                    | Static options (ignored with `loadOptions`)      |
+| `loadOptions(query)`       | Server search, returns `BaseItem[]`              |
+| `multiple`                 | `value` becomes an array, shown as chips         |
+| `value` / `onValueChange`  | Bindable, the item `id` (or ids)                 |
+| `onCreate(query)`          | Adds a "Create" option when nothing matches      |
+| `clearable`, `disabled`    |                                                  |
+| `id`, `name`, `aria-label` | Label it with `<label for={id}>` or `aria-label` |
+
+Labels come from `<FF_Config messages={{ select: { empty, loading, error, create, clear, toggle, remove } }}>`.
+
+## FF_Menu
+
+```svelte
+<script lang="ts">
+	import { FF_Menu, type FF_MenuItem } from 'firstly/svelte'
+
+	const items: FF_MenuItem[] = [
+		{ caption: 'Edit', icon: { data: LibIcon_Edit }, onSelect: edit },
+		{ caption: 'Docs', href: '/docs' },
+		'separator',
+		{ caption: 'Delete', danger: true, onSelect: () => list.confirmRemove(row) },
+	]
+</script>
+
+<FF_Menu {items} aria-label="Actions">⋯</FF_Menu>
+```
+
+`onSelect` returning a promise keeps the item pending and the menu open until it settles. `href`
+items render as real links.

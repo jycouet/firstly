@@ -1,6 +1,6 @@
+import type { ToastRegionOptions } from '@ui-sdk/svelte/toast'
 import { getContext, setContext } from 'svelte'
 import type { Component, Snippet } from 'svelte'
-import type { ToasterProps } from 'svelte-sonner'
 
 import type { LocalizedMessage } from '../core/FF_Validators.js'
 import type { DialogConfirmArgs, DialogPromptArgs, DialogShellArgs } from './dialog.svelte.js'
@@ -33,6 +33,16 @@ export type FF_ConfigValue = {
 			info?: LocalizedMessage
 			warning?: LocalizedMessage
 		}
+		/** `<FF_Select>` labels (aria labels included). */
+		select?: {
+			empty?: LocalizedMessage
+			loading?: LocalizedMessage
+			error?: LocalizedMessage
+			create?: LocalizedMessage
+			clear?: LocalizedMessage
+			toggle?: LocalizedMessage
+			remove?: LocalizedMessage
+		}
 	}
 	/** Dialog skin: your own shell / confirm / prompt snippets (override the built-in defaults). */
 	dialog?: {
@@ -40,8 +50,8 @@ export type FF_ConfigValue = {
 		confirm?: Snippet<[DialogConfirmArgs]>
 		prompt?: Snippet<[DialogPromptArgs]>
 	}
-	/** svelte-sonner `<Toaster>` defaults applied by `<FF_ToastManager>` (position, richColors, …). */
-	toast?: Partial<ToasterProps>
+	/** Toast region defaults applied by `<FF_ToastManager>` (side, align, maxVisible, …). */
+	toast?: Partial<ToastRegionOptions>
 	/**
 	 * Cell/Grid/Form skin, applied once at the app root. firstly ships no styled input -
 	 * register your own per-inputType components here so the app keeps its look.
@@ -68,6 +78,15 @@ const BUILTIN_MESSAGES = {
 	cancel: 'Cancel',
 	ok: 'OK',
 	toast: { success: 'Success', error: 'Error', info: 'Info', warning: 'Warning' },
+	select: {
+		empty: 'No results',
+		loading: 'Loading…',
+		error: 'Could not load',
+		create: 'Create',
+		clear: 'Clear',
+		toggle: 'Show options',
+		remove: 'Remove',
+	},
 } as const
 
 /**
@@ -88,9 +107,13 @@ export function ffConfig() {
 	return {
 		get messages() {
 			const m = get?.().messages
-			// Deep-merge the `toast` sub-object so a partial override (e.g. just `error`)
-			// keeps the other built-in titles.
-			return { ...BUILTIN_MESSAGES, ...m, toast: { ...BUILTIN_MESSAGES.toast, ...m?.toast } }
+			// Deep-merge sub-objects so a partial override (e.g. just `error`) keeps the other built-ins.
+			return {
+				...BUILTIN_MESSAGES,
+				...m,
+				toast: { ...BUILTIN_MESSAGES.toast, ...m?.toast },
+				select: { ...BUILTIN_MESSAGES.select, ...m?.select },
+			}
 		},
 		get dialog() {
 			return get?.().dialog ?? {}

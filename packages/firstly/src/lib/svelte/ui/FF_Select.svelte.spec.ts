@@ -1,0 +1,126 @@
+import { mount, unmount } from 'svelte'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
+
+import FF_Menu from './FF_Menu.svelte'
+import FF_Select from './FF_Select.svelte'
+
+const fruits = [
+	{ id: 'apple', caption: 'Apple' },
+	{ id: 'banana', caption: 'Banana' },
+	{ id: 'cherry', caption: 'Cherry' },
+]
+
+let cleanup: (() => void) | undefined
+afterEach(() => {
+	cleanup?.()
+	cleanup = undefined
+})
+
+const render = (component: any, props: Record<string, unknown>) => {
+	const target = document.createElement('div')
+	document.body.appendChild(target)
+	const app = mount(component, { target, props })
+	cleanup = () => {
+		unmount(app)
+		target.remove()
+	}
+	return target
+}
+
+// Filtered-out options stay in the page, hidden.
+const option = (name: string) =>
+	[...document.querySelectorAll<HTMLElement>('[role="option"]:not([hidden])')].find((o) =>
+		o.textContent?.includes(name),
+	)
+
+describe('FF_Select', () => {
+	it('single: typing filters and choosing sets the value', async () => {
+		const onValueChange = vi.fn()
+		const target = render(FF_Select, { items: fruits, onValueChange, 'aria-label': 'Fruit' })
+		const input = target.querySelector('input')!
+
+		await userEvent.click(input)
+		await userEvent.type(input, 'ban')
+		await vi.waitFor(() => expect(option('Banana')).toBeTruthy())
+		expect(option('Apple')).toBeFalsy()
+
+		await userEvent.click(option('Banana')!)
+		expect(onValueChange).toHaveBeenLastCalledWith('banana')
+		await vi.waitFor(() => expect(input.value).toBe('Banana'))
+	})
+
+	it('multiple: chips add and remove', async () => {
+		const onValueChange = vi.fn()
+		const target = render(FF_Select, {
+			items: fruits,
+			multiple: true,
+			value: ['apple'],
+			onValueChange,
+			'aria-label': 'Fruits',
+		})
+		await vi.waitFor(() => expect(target.textContent).toContain('Apple'))
+
+		await userEvent.click(target.querySelector('input')!)
+		await vi.waitFor(() => expect(option('Cherry')).toBeTruthy())
+		await userEvent.click(option('Cherry')!)
+		expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'cherry'])
+
+		await userEvent.click(target.querySelector('[aria-label="Remove Apple"]')!)
+		expect(onValueChange).toHaveBeenLastCalledWith(['cherry'])
+	})
+
+	it('loadOptions: searches the server with the typed query', async () => {
+		const loadOptions = vi.fn(async (q: string) =>
+			fruits.filter((f) => f.caption.toLowerCase().includes(q.toLowerCase())),
+		)
+		const target = render(FF_Select, { loadOptions, 'aria-label': 'Fruit' })
+		const input = target.querySelector('input')!
+
+		await userEvent.click(input)
+		await userEvent.type(input, 'ch')
+		await vi.waitFor(() => expect(loadOptions).toHaveBeenLastCalledWith('ch'))
+		await vi.waitFor(() => expect(option('Cherry')).toBeTruthy())
+		expect(option('Apple')).toBeFalsy()
+	})
+
+	it('onCreate: selects the returned item', async () => {
+		const onValueChange = vi.fn()
+		const onCreate = vi.fn((q: string) => ({ id: 'kiwi', caption: q }))
+		const target = render(FF_Select, {
+			items: fruits,
+			onCreate,
+			onValueChange,
+			'aria-label': 'Fruit',
+		})
+		const input = target.querySelector('input')!
+
+		await userEvent.click(input)
+		await userEvent.type(input, 'Kiwi')
+		await userEvent.keyboard('{Enter}')
+		await vi.waitFor(() => expect(onCreate).toHaveBeenCalledWith('Kiwi'))
+		await vi.waitFor(() => expect(onValueChange).toHaveBeenLastCalledWith('kiwi'))
+	})
+})
+
+describe('FF_Menu', () => {
+	it('runs the chosen item and renders links as anchors', async () => {
+		const onSelect = vi.fn()
+		const { createRawSnippet } = await import('svelte')
+		const target = render(FF_Menu, {
+			'aria-label': 'Actions',
+			items: [{ caption: 'Rename', onSelect }, 'separator', { caption: 'Docs', href: '/docs' }],
+			children: createRawSnippet(() => ({ render: () => '<span>⋯</span>' })),
+		})
+
+		await userEvent.click(target.querySelector('[aria-label="Actions"]')!)
+		await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).toBeTruthy())
+		expect(document.querySelector<HTMLAnchorElement>('[role="menuitem"][href="/docs"]')).toBeTruthy()
+
+		const rename = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) =>
+			i.textContent?.includes('Rename'),
+		)!
+		await userEvent.click(rename)
+		expect(onSelect).toHaveBeenCalledOnce()
+	})
+})

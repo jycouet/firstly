@@ -15,7 +15,20 @@ const config = defineConfig(({ mode }) => {
 	const env = loadEnv(mode, process.cwd(), '')
 	return {
 		// Found late otherwise, and Vite reloads the page in the middle of an e2e
-		optimizeDeps: { include: ['remult', 'remult/internals', '@mdi/js', 'lucide', 'svelte-sonner'] },
+		optimizeDeps: {
+			include: [
+				'remult',
+				'remult/internals',
+				'@mdi/js',
+				'lucide',
+				'@ui-sdk/svelte/alert-dialog',
+				'@ui-sdk/svelte/async-options',
+				'@ui-sdk/svelte/combobox',
+				'@ui-sdk/svelte/dialog',
+				'@ui-sdk/svelte/menu',
+				'@ui-sdk/svelte/toast',
+			],
+		},
 		// Not a # import: boutique is copied into apps as is, so it keeps the public name
 		resolve: { alias: { firstly: fileURLToPath(new URL('./src/lib', import.meta.url)) } },
 		server: {
@@ -27,7 +40,7 @@ const config = defineConfig(({ mode }) => {
 			port: parseInt(env.PORT ?? '3132'),
 		},
 		plugins: [
-			svelteDevtools(),
+			svelteDevtools({ clientAuth: false }),
 			firstly<KIT_ROUTES>({
 				kitRoutes: {
 					// It's not something that we want to expose in the lib
