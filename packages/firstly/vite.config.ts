@@ -40,7 +40,7 @@ const config = defineConfig(({ mode }) => {
 			port: parseInt(env.PORT ?? '3132'),
 		},
 		plugins: [
-			svelteDevtools(),
+			svelteDevtools({ clientAuth: false }),
 			firstly<KIT_ROUTES>({
 				kitRoutes: {
 					// It's not something that we want to expose in the lib
