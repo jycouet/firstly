@@ -239,7 +239,10 @@ Key rules:
   works with any PK incl. composite `id: ['a','b']`); `create(...)` starts a blank draft; argless
   `save()` / `remove()` act on the `draft`; `save(row)` / `remove(row)` target any row; `cancel()`
   drops the draft (and clears `error`). The list reconciles **automatically** (`load` = sorted upsert,
-  `paginate` = refresh, `listen` = liveQuery). A failed write fills `error` and re-throws.
+  `paginate` = refresh, `listen` = liveQuery).
+- **Writes never throw** (all shapes): `save()` resolves the row or `undefined`, `delete()` /
+  `remove()` resolve `true` / `false`. Per-field messages land in `errors.<field>`, the rest in
+  `error`. Write `if (await r.save()) close()`, not `try / catch`.
 - **`edit` has two modes (why):** default `edit(row)` edits an isolated **clone** - instant (no fetch,
   no flicker), saving updates (the clone keeps remult's existing-row state), and `cancel()` leaves the
   list untouched. That's the "edit the row in front of me" case, so it's the default. `edit(row, {
@@ -251,9 +254,18 @@ Key rules:
   `onclick={() => list.confirmRemove(row)}`), and `editInDialog(row, body, { refetch? })` /
   `createInDialog(body, { defaults? })` (seed `draft` → `dialog.show(body)` → always `cancel()` on
   close). The `body` snippet binds `draft` and calls `save()` itself (so a failed/validation save
-  keeps the dialog open via `error`); these just own the seed + cleanup.
+  keeps the dialog open via `errors` / `error`); these just own the seed + cleanup.
 - **Single record (`one`)**: bind a form to `item`; argless `save()` / `delete()` act on it;
-  `create(...)` seeds a draft; `refresh()` re-fetches. `onFirst((latest) => ...)` (on **both** `many`
+  `create(...)` seeds a draft; `refresh()` re-fetches. It keeps the row it saved (no re-fetch unless a
+  toOne key changed). `save(write)` routes through a BackendMethod with the same busy / `errors`;
+  `run(op)` for any other write on the row.
+- **`ff(E).draft(row?)`** = `one` without a query (no `$effect`: fine in a click handler). A held row
+  is edited as a copy; plain values / nothing = a new row.
+- **Same-row refresh is built in**: a save / delete through any handle refreshes the other handles
+  showing that row (entity + id, composite too), so an `ff` write needs no reload. A
+  handle with unsaved edits keeps them; a disabled one does nothing. Views outside `ff`:
+  `onRowChanged(meta, row, fn)` / `isRowWatched(meta, row)`.
+- **`onFirst((latest) => ...)`** (on **both** `many`
   and `one`) seeds editable `$state` once and never re-fires - why: a live source would otherwise
   re-run a `$derived`/`$effect` on every tick and clobber an in-progress edit. Read-only display →
   `$derived(handle.items[0])`; `onFirst` only when the seed must become editable.
@@ -269,7 +281,8 @@ Key rules:
   datetime as `timestamptz` (a `@Fields.date()` stored as SQL `date` ties same-day rows and makes
   `date desc` non-deterministic; Remult won't ALTER an existing column, so verify at the DB).
 
-Types: `FF_Many<T, Strategy>`, `FF_One<T>`, `FF_Builder<T>`, `FF_RepoOptions`, `ManyStrategy`.
+Types: `FF_Many<T, Strategy>`, `FF_One<T>`, `FF_Draft<T>`, `FF_Errors<T>`, `FF_Builder<T>`,
+`FF_RepoOptions`, `ManyStrategy`.
 
 ## `repoFetch` / `loadRepo` - reading in loads with API rules
 

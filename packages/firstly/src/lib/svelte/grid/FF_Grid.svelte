@@ -7,7 +7,6 @@
 	import { repo } from 'remult'
 	import type { ClassType, EntityFilter, EntityOrderBy } from 'remult'
 
-	import { errorMessage } from '../../core/helper.js'
 	import type { DialogClose } from '../dialog.svelte.js'
 	import { ff } from '../ff.svelte.js'
 	import type { FF_Many, ManyStrategy } from '../ff.svelte.js'
@@ -112,20 +111,14 @@
 
 	const idOf = (row: T) => m.meta.idMetadata.getId(row)
 
-	let errors = $state<Record<string, string | undefined>>({})
-	let saveError = $state('')
 	let creating = $state(false)
 
 	const openEdit = (row: T) => {
 		creating = false
-		errors = {}
-		saveError = ''
 		m.editInDialog(row, dialogBody)
 	}
 	const openCreate = () => {
 		creating = true
-		errors = {}
-		saveError = ''
 		m.createInDialog(dialogBody)
 	}
 </script>
@@ -141,22 +134,13 @@
 				{draft}
 				cells={formCells}
 				mode="edit"
-				{errors}
-				error={saveError}
+				errors={m.errors}
+				error={m.error}
 				busy={m.isWriting}
 				saveLabel={creating ? 'Create' : 'Save'}
 				canSave={creating ? m.meta.apiInsertAllowed() : m.meta.apiUpdateAllowed(draft)}
 				onsave={async () => {
-					try {
-						await m.save()
-						errors = {}
-						saveError = ''
-						close({ ok: true })
-					} catch (err) {
-						const ms = (err as { modelState?: Record<string, string> })?.modelState
-						errors = ms ?? {}
-						saveError = ms ? '' : errorMessage(err)
-					}
+					if (await m.save()) close({ ok: true })
 				}}
 				ondelete={!creating && canDelete
 					? async () => {

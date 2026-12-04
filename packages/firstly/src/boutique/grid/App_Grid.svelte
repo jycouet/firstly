@@ -10,7 +10,6 @@
 	import type { ClassType, EntityFilter, EntityOrderBy } from 'remult'
 	import {
 		buildCells,
-		errorMessage,
 		ff,
 		FF_CellValue,
 		FF_Config,
@@ -113,22 +112,16 @@
 	// Key rows by the entity's real id (string, number, or composite).
 	const idOf = (row: T) => m.meta.idMetadata.getId(row)
 
-	let errors = $state<Record<string, string | undefined>>({})
-	let saveError = $state('')
 	// Track create vs edit explicitly — a composite-PK new row's getId is "," (truthy), so the id
 	// can't tell create from edit.
 	let creating = $state(false)
 
 	const openEdit = (row: T) => {
 		creating = false
-		errors = {}
-		saveError = ''
 		m.editInDialog(row, dialogBody)
 	}
 	const openCreate = () => {
 		creating = true
-		errors = {}
-		saveError = ''
 		m.createInDialog(dialogBody)
 	}
 </script>
@@ -144,23 +137,13 @@
 				{draft}
 				cells={formCells}
 				mode="edit"
-				{errors}
-				error={saveError}
+				errors={m.errors}
+				error={m.error}
 				busy={m.isWriting}
 				saveLabel={creating ? 'Create' : 'Save'}
 				canSave={creating ? m.meta.apiInsertAllowed() : m.meta.apiUpdateAllowed(draft)}
 				onsave={async () => {
-					try {
-						await m.save()
-						errors = {}
-						saveError = ''
-						close({ ok: true })
-					} catch (err) {
-						const ms = (err as { modelState?: Record<string, string> })?.modelState
-						errors = ms ?? {}
-						// per-field errors show beside each field; form-level only for non-field errors
-						saveError = ms ? '' : errorMessage(err)
-					}
+					if (await m.save()) close({ ok: true })
 				}}
 				ondelete={!creating && canDelete
 					? async () => {
