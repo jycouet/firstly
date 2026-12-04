@@ -51,7 +51,7 @@ catalogs:
     '@stryker-mutator/core': 10.1.1
     '@stryker-mutator/vitest-runner': 10.1.1
     '@vitest/browser-playwright': 5.1.0
-    lucide: 1.86.0
+    lucide: 1.87.0
     playwright: 1.65.0
     vitest: 5.1.0
 
