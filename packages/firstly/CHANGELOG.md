@@ -1,5 +1,13 @@
 # firstly
 
+## 0.17.0
+
+### Minor Changes
+
+- [#479](https://github.com/jycouet/firstly/pull/479) [`5fa220e`](https://github.com/jycouet/firstly/commit/5fa220e346883c8e21a02300a38cb87d13aea278) Thanks [@jycouet](https://github.com/jycouet)! - feat(ff): `ff(E).draft(row?)`, per-field `errors`, `save(write?)` / `run(op)`, and same-row refresh: a save or delete through any handle refreshes the other handles showing that row (`onRowChanged` / `isRowWatched` for views outside `ff`).
+  
+  BREAKING: writes never throw. `save()` resolves the row or `undefined`, `delete()` / `remove()` resolve `true` / `false`; check the result instead of `try / catch`. `error` no longer carries field messages, read `errors.<field>`. A `one` no longer re-fetches after its own save.
+
 ## 0.16.2
 
 ### Patch Changes
