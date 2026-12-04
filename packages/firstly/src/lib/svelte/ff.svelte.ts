@@ -1,6 +1,7 @@
 import type { Snippet } from 'svelte'
 
 import {
+	getEntityRef,
 	repo as remultRepo,
 	type ClassType,
 	type EntityFilter,
@@ -15,6 +16,7 @@ import {
 	type QueryOptions,
 	type Repository,
 } from 'remult'
+import { getRelationFieldInfo } from 'remult/internals'
 
 import type { LocalizedMessage } from '../core/FF_Validators.js'
 import { errorMessage } from '../core/helper.js'
@@ -25,6 +27,7 @@ import { dialog, type DialogClose, type DialogOptions, type DialogResult } from 
  *
  *   ff(E).many(() => ({ where }), strategy?)  // list + editing draft + writes
  *   ff(E).one(() => ({ where }))              // a single record bound to `item`
+ *   ff(E).draft(row?)                         // `one` without a query: a row you hold, or a new one
  *
  * `many`'s `strategy` is the fetch mode: 'paginate' (page + $count + more(), default), 'listen'
  * (liveQuery, auto-updates), or 'load' (a static one-shot). The handle
@@ -40,7 +43,11 @@ import { dialog, type DialogClose, type DialogOptions, type DialogResult } from 
  * `.meta` is kept on every handle (captions / permissions / fields). There is NO `.repo`:
  * everything imperative goes through remult's `repo(E)` directly (`insert` / `findId` / `count` /
  * `deleteMany` / ...). The reactive shapes build an `$effect`, so create them at component init;
- * for a click handler / async fn use `repo(E)`. A failed write fills `error` and re-throws.
+ * for a click handler / async fn use `repo(E)`. Writes never throw: a failure resolves `undefined`
+ * (`false` for a delete) and fills `errors` (per field) or `error` (the rest).
+ *
+ * A save / delete through any handle refreshes the other handles showing that row (same entity
+ * key + id); the writer keeps the row it saved, a handle with unsaved edits keeps them.
  *
  * Internals (FF_RepoHandle modes load/live/paginate/one, the `.syncs` link, reconcilers) are
  * private to this module; `ff` exposes only `many` / `one`.
@@ -155,7 +162,63 @@ function toIssue(e: unknown): FF_Issue {
 	return { kind, status, message }
 }
 
-type Mode = 'live' | 'load' | 'paginate' | 'one'
+/** Per-field write errors (remult's `modelState`), keyed by field. */
+export type FF_Errors<Entity> = Partial<Record<keyof MembersOnly<Entity> & string, string>>
+
+/** Replaces `repo.save` in `save(write)`, e.g. a BackendMethod. Return the saved row, or nothing to keep `item` (a handle with a query re-fetches). */
+export type FF_Write<Entity> = (row: Entity) => Promise<Entity | void>
+
+// Same-row refresh: every handle on screen, by entity key; a write tells the others showing that row.
+type Watcher = { shows: (rowKey: string) => boolean; changed: () => void }
+const watchers = new Map<string, Set<Watcher>>()
+
+// getId is a string for composite ids too, stringify keeps 1 and '1' apart
+const rowKey = <E>(meta: EntityMetadata<E>, row: E) => JSON.stringify(meta.idMetadata.getId(row))
+
+function watch<E>(meta: EntityMetadata<E>, w: Watcher) {
+	const set = watchers.get(meta.key) ?? new Set()
+	set.add(w)
+	watchers.set(meta.key, set)
+	return () => {
+		set.delete(w)
+		if (!set.size) watchers.delete(meta.key)
+	}
+}
+
+function announce<E>(meta: EntityMetadata<E>, row: E, writers: Watcher[]) {
+	const key = rowKey(meta, row)
+	for (const w of [...(watchers.get(meta.key) ?? [])])
+		if (!writers.includes(w) && w.shows(key)) w.changed()
+}
+
+/** Calls `fn` when a handle saves or deletes this row. Returns the unsubscribe (an `$effect` teardown). */
+export function onRowChanged<E>(meta: EntityMetadata<E>, row: E, fn: () => void) {
+	const key = rowKey(meta, row)
+	return watch(meta, { shows: (k) => k === key, changed: fn })
+}
+
+/** Something on screen shows this row and follows its writes: no reload needed. */
+export function isRowWatched<E>(meta: EntityMetadata<E>, row: E) {
+	const key = rowKey(meta, row)
+	return [...(watchers.get(meta.key) ?? [])].some((w) => w.shows(key))
+}
+
+// the saved row comes back without its new toOne target: re-fetch to join it
+function toOneChanged<E>(row: E) {
+	const ref = getEntityRef(row)
+	return ref.metadata.fields.toArray().some((f) => {
+		const info = getRelationFieldInfo(f)
+		if (info?.type !== 'toOne') return false
+		return Object.values(info.getFields().fields).some((k) =>
+			ref.fields.find(k as string).valueChanged(),
+		)
+	})
+}
+
+const NO_ITEM =
+	'FF_Repo: no `item` to save/delete - load one first (`one` / `draft` / `create()`), or write a specific row through remult `repo(E)`.'
+
+type Mode = 'live' | 'load' | 'paginate' | 'one' | 'draft'
 
 /**
  * The reactive handle implementation (internal). `ff().one()` returns an Omit'd view of this
@@ -184,7 +247,10 @@ class FF_RepoHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 		saving: false,
 		deleting: false,
 	})
+	/** A failed read, or a failed write not tied to a field (those land in `errors`). */
 	error = $state<string | undefined>(undefined)
+	/** Per-field messages of the last failed write. */
+	errors = $state<FF_Errors<Entity>>({})
 	hasNextPage = $state(false)
 	/** Aggregations for the whole query (paginate mode). `aggregates.$count` is the total row count. */
 	aggregates = $state<ExtractAggregateResult<Entity, O> | undefined>(undefined)
@@ -199,11 +265,20 @@ class FF_RepoHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 		return this.loading.saving || this.loading.deleting
 	}
 
-	constructor(r: Repository<Entity>, opts: Getter<Entity, O>, mode: Mode) {
+	constructor(r: Repository<Entity>, opts: Getter<Entity, O>, mode: Mode, item?: Entity) {
 		this.#repo = r
 		this.#opts = opts
 		this.#mode = mode
 		this.#defaultOrderBy = r.metadata.options.defaultOrderBy as EntityOrderBy<Entity> | undefined
+
+		if (mode === 'draft') {
+			// no query, no effect: a draft can be made in a click handler
+			this.item = item
+			this.loading.init = false
+			return
+		}
+
+		$effect(() => watch(r.metadata, this.#watcher))
 
 		$effect(() => {
 			const o = this.#resolve()
@@ -238,6 +313,28 @@ class FF_RepoHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 	#resolve(): FF_RepoOptions<Entity> {
 		const o = this.#opts()
 		return { ...o, orderBy: o.orderBy ?? this.#defaultOrderBy }
+	}
+
+	// a `one` without id / where would read the first row of the whole table
+	#hasQuery() {
+		if (this.#mode === 'draft') return false
+		const o = this.#resolve()
+		return o.enabled !== false && (this.#mode !== 'one' || o.id != null || o.where != null)
+	}
+
+	#watcher: Watcher = {
+		shows: (key) => {
+			if (!this.#hasQuery()) return false
+			const meta = this.#repo.metadata
+			if (this.#mode !== 'one') return this.items.some((x) => rowKey(meta, x) === key)
+			const item = this.item
+			return !!item && !getEntityRef(item).isNew() && rowKey(meta, item) === key
+		},
+		changed: () => {
+			if (this.#mode === 'live') return // the liveQuery follows it
+			if (this.#mode === 'one' && this.item && getEntityRef(this.item).wasChanged()) return
+			void this.#resync()
+		},
 	}
 
 	async #load(o: FF_RepoOptions<Entity>, seq: number, keepCount?: number) {
@@ -306,6 +403,7 @@ class FF_RepoHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 	/** Re-run the current query (load/paginate/one), back to the first page. */
 	async refresh() {
 		if (this.#mode === 'live') throw new Error('FF_Repo: refresh() is not available in live mode')
+		if (this.#mode === 'draft') return
 		await this.#load(this.#resolve(), ++this.#seq)
 	}
 
@@ -407,91 +505,114 @@ class FF_RepoHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 	/** Create a new unsaved entity into the `item` slot (for an edit form). */
 	create(...args: Parameters<Repository<Entity>['create']>) {
 		this.item = this.#repo.create(...args)
+		this.error = undefined
+		this.errors = {}
 		return this.item
 	}
 
-	// Mutations: run `op`, then the post-write sync on SUCCESS only (a failed write
-	// leaves the result untouched). On failure we fill `error` AND re-throw - the
-	// caller still gets the rejection (not silenced); `error` is for a reactive
-	// UI that wants it. `finally` only flips `loading` (no `await`, which would
-	// mask the original error).
-	async #write<T>(
-		flag: 'saving' | 'deleting',
-		op: () => Promise<T>,
-		after: () => void | Promise<void>,
-	): Promise<T> {
+	// Never throws: the UI reads `errors` / `error`, the caller the result (`undefined` = failed).
+	async #write<T>(flag: 'saving' | 'deleting', op: () => Promise<T>): Promise<T | undefined> {
 		this.loading[flag] = true
 		for (const t of this.#syncTargets) t.loading[flag] = true
 		this.error = undefined
+		this.errors = {}
 		try {
-			const res = await op()
-			await after()
-			return res
+			return await op()
 		} catch (e) {
-			this.error = errorMessage(e)
-			throw e
+			const modelState = (e as { modelState?: FF_Errors<Entity> } | undefined)?.modelState
+			if (modelState && Object.keys(modelState).length) this.errors = modelState
+			else this.error = errorMessage(e)
+			return undefined
 		} finally {
 			this.loading[flag] = false
 			for (const t of this.#syncTargets) t.loading[flag] = false
 		}
 	}
 
-	/** Save the current `item` (from `one` / `create()`). To save a specific row, use remult `repo(E).save(row)`. */
-	async save() {
-		const saved = await this.#write(
-			'saving',
-			() => this.#repo.save(this.#requireItem()),
-			() => this.#resync(),
-		)
-		this.item = saved
-		for (const t of this.#syncTargets) t.reconcile(saved)
-		return saved
-	}
-
-	/** Delete the current `item`. To delete a specific row/id, use remult `repo(E).delete(idOrRow)`. */
-	async delete() {
-		const target = this.#requireItem()
-		const res = await this.#write(
-			'deleting',
-			() => this.#repo.delete(target),
-			() => {
-				// live: liveQuery removes it. one: re-fetch (likely empty now).
-				// load/paginate: drop it locally (no refetch).
-				if (this.#mode === 'live') return
-				if (this.#mode === 'one') return this.#resync()
-				this.#removeLocal(target)
-			},
-		)
-		for (const t of this.#syncTargets)
-			t.removeItem(target as Parameters<Repository<Entity>['delete']>[0])
-		return res
+	// the writer and the lists it reconciles already hold the row
+	#announce(row: Entity) {
+		const writers = [this.#watcher, ...this.#syncTargets.map((t) => t.#watcher)]
+		announce(this.#repo.metadata, row, writers)
 	}
 
 	/**
-	 * Save a specific `row` through this list handle's loading/error machinery (mirrors the
-	 * argless `save()`), then reconcile the list (sorted upsert / paginate refresh). Used by
-	 * `FF_ManyHandle.save(target)` so a targeted write flips `loading.saving` and fills `error`.
+	 * Save the current `item`: the saved row, or `undefined` when it failed. `write` replaces
+	 * `repo.save` (e.g. a BackendMethod), with the same busy flag and errors. The handle keeps the
+	 * row it saved (no re-fetch, unless a toOne key changed); the other handles showing it refresh.
 	 */
+	async save(write?: FF_Write<Entity>): Promise<Entity | undefined> {
+		const row = this.item
+		if (row === undefined) {
+			this.error = NO_ITEM
+			return undefined
+		}
+		// read before the save resets the change state
+		const rejoin = this.#mode === 'one' && toOneChanged(row)
+		return this.#write('saving', async () => {
+			const res = write ? await write(row) : await this.#repo.save(row)
+			const saved = res ? this.#asRow(res) : row
+			this.item = saved
+			if (this.#mode === 'one') this.items = [saved]
+			// a custom write that returns nothing: the server row may differ from ours
+			if ((rejoin || (write && !res)) && this.#hasQuery()) await this.#resync()
+			for (const t of this.#syncTargets) t.reconcile(saved)
+			this.#announce(saved)
+			return saved
+		})
+	}
+
+	// a BackendMethod may hand back plain json
+	#asRow(res: Entity) {
+		return getEntityRef(res, false) ? res : this.#repo.fromJson(res, false)
+	}
+
+	/** Delete the current `item`: `true` once deleted, `false` when it failed. */
+	async delete(): Promise<boolean> {
+		const target = this.item
+		if (target === undefined) {
+			this.error = NO_ITEM
+			return false
+		}
+		const done = await this.#write('deleting', async () => {
+			await this.#repo.delete(target)
+			// live: the liveQuery drops it. one: re-run its query. load/paginate: drop it locally.
+			if (this.#mode === 'one' && this.#hasQuery()) await this.#resync()
+			else if (this.#mode === 'one' || this.#mode === 'draft') {
+				this.item = undefined
+				this.items = []
+			} else if (this.#mode !== 'live') this.#removeLocal(target)
+			for (const t of this.#syncTargets)
+				t.removeItem(target as Parameters<Repository<Entity>['delete']>[0])
+			this.#announce(target)
+			return true
+		})
+		return !!done
+	}
+
+	/** Any other write on this row (an unlink, an action): same busy flag and errors. Never throws. */
+	run<R>(op: () => Promise<R>): Promise<R | undefined> {
+		return this.#write('saving', op)
+	}
+
+	/** Save a specific `row` through this list handle's loading/errors, then reconcile the list. Used by `FF_ManyHandle.save(target)`. */
 	async saveRow(row: Entity) {
-		let saved: Entity
-		await this.#write(
-			'saving',
-			async () => (saved = await this.#repo.save(row)),
-			() => this.reconcile(saved),
-		)
-		return saved!
+		return this.#write('saving', async () => {
+			const saved = await this.#repo.save(row)
+			this.reconcile(saved)
+			this.#announce(saved)
+			return saved
+		})
 	}
 
-	/**
-	 * Delete a specific `row` through this list handle's loading/error machinery (mirrors the
-	 * argless `delete()`), then drop it from the list. Used by `FF_ManyHandle.remove(target)`.
-	 */
+	/** Delete a specific `row` through this list handle's loading/errors, then drop it. Used by `FF_ManyHandle.remove(target)`. */
 	async deleteRow(row: Entity) {
-		await this.#write(
-			'deleting',
-			() => this.#repo.delete(row as Parameters<Repository<Entity>['delete']>[0]),
-			() => this.removeItem(row as Parameters<Repository<Entity>['delete']>[0]),
-		)
+		const done = await this.#write('deleting', async () => {
+			await this.#repo.delete(row as Parameters<Repository<Entity>['delete']>[0])
+			this.removeItem(row as Parameters<Repository<Entity>['delete']>[0])
+			this.#announce(row)
+			return true
+		})
+		return !!done
 	}
 
 	/**
@@ -503,15 +624,6 @@ class FF_RepoHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 	syncs(...targets: Array<FF_RepoLoad<Entity> | FF_RepoPaginate<Entity> | FF_RepoLive<Entity>>) {
 		this.#syncTargets = targets as unknown as FF_RepoHandle<Entity>[]
 		return this
-	}
-
-	/** The current `item` (or throw) - backs the argless `save()`/`delete()`. */
-	#requireItem(): Entity {
-		if (this.item === undefined)
-			throw new Error(
-				'FF_Repo: no `item` to save/delete - load one first (`one` mode or `create()`), or write a specific row through remult `repo(E)`.',
-			)
-		return this.item
 	}
 
 	// Client-side list reconcilers (no server I/O) - reflect a change you made
@@ -709,6 +821,10 @@ class FF_ManyHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 	get error(): string | undefined {
 		return this.#editor.error ?? this.#list.error
 	}
+	/** Per-field messages of the last failed write (draft or targeted row). */
+	get errors(): FF_Errors<Entity> {
+		return { ...this.#list.errors, ...this.#editor.errors }
+	}
 	get hasNextPage(): boolean {
 		return this.#list.hasNextPage
 	}
@@ -772,34 +888,30 @@ class FF_ManyHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 		this.#editingId = null
 		this.#editor.item = undefined
 		this.#editor.error = undefined
+		this.#editor.errors = {}
 	}
-	/** Save `target` (any row) or, argless, the current `draft`; reconciles the list. */
-	async save(target?: Entity) {
-		if (target !== undefined) {
-			// Route through the list handle's loading/error machinery (same as the argless path),
-			// then reconcile - so a targeted save flips `loading.saving` and fills/clears `error`.
-			return this.#list.saveRow(target)
-		}
+	/**
+	 * Save `target` (any row) or, argless, the current `draft`; reconciles the list. Resolves the
+	 * saved row, or `undefined` when it failed (the draft stays, `errors` / `error` say why).
+	 */
+	async save(target?: Entity): Promise<Entity | undefined> {
+		if (target !== undefined) return this.#list.saveRow(target)
 		const saved = await this.#editor.save()
-		this.cancel()
+		if (saved) this.cancel()
 		return saved
 	}
-	/** Delete `target` (any row) or, argless, the current `draft`; reconciles the list. */
-	async remove(target?: Entity) {
-		if (target !== undefined) {
-			// Route through the list handle's loading/error machinery (same as the argless path),
-			// then drop the row - so a targeted remove flips `loading.deleting` and fills/clears `error`.
-			await this.#list.deleteRow(target)
-			return
-		}
-		await this.#editor.delete()
-		this.cancel()
+	/** Delete `target` (any row) or, argless, the current `draft`; reconciles the list. `false` when it failed. */
+	async remove(target?: Entity): Promise<boolean> {
+		if (target !== undefined) return this.#list.deleteRow(target)
+		const done = await this.#editor.delete()
+		if (done) this.cancel()
+		return done
 	}
 
 	/**
 	 * Confirm, then remove `row`. Resolves `{ ok: true }` when removed, `{ ok: false }` when the
 	 * user cancels OR the delete fails (a failure also fills `error` and, unless `toast: false`,
-	 * shows `toast.fromError`). Never re-throws - safe for `onclick={() => list.confirmRemove(row)}`.
+	 * shows the message as a toast).
 	 */
 	async confirmRemove(
 		row: Entity,
@@ -821,17 +933,13 @@ class FF_ManyHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 			danger: opts?.danger ?? true,
 		})
 		if (!c.ok) return { ok: false }
-		try {
-			await this.remove(row)
-			return { ok: true, data: undefined }
-		} catch (e) {
-			if (opts?.toast !== false) {
-				// Lazy import keeps `ff` users who never toast from pulling the toast layer.
-				const { toast } = await import('./toast.js')
-				toast.fromError(e)
-			}
-			return { ok: false }
+		if (await this.remove(row)) return { ok: true, data: undefined }
+		if (opts?.toast !== false) {
+			// Lazy import keeps `ff` users who never toast from pulling the toast layer.
+			const { toast } = await import('./toast.js')
+			toast.fromError(this.error ?? Object.values(this.errors).find(Boolean))
 		}
+		return { ok: false }
 	}
 
 	/**
@@ -933,7 +1041,23 @@ export type FF_Many<
 /** The `ff(E).one(...)` handle - a single reactive record in `item` (no list/repo/syncs). */
 export type FF_One<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<Entity>> = Omit<
 	FF_RepoOne<Entity, O>,
-	'repo' | 'syncs'
+	'repo' | 'syncs' | 'saveRow' | 'deleteRow'
+>
+
+/** The `ff(E).draft(row?)` handle - `one` without a query: edit, save, delete. */
+export type FF_Draft<Entity> = Pick<
+	FF_RepoHandle<Entity>,
+	| 'item'
+	| 'errors'
+	| 'error'
+	| 'loading'
+	| 'isBusy'
+	| 'isWriting'
+	| 'save'
+	| 'delete'
+	| 'run'
+	| 'create'
+	| 'meta'
 >
 
 /** Builder from `ff(E)`: the two reactive shapes + `meta`. No `.repo` (use remult's `repo(E)`). */
@@ -945,6 +1069,11 @@ export type FF_Builder<Entity> = {
 	) => FF_Many<Entity, S, O>
 	/** A single reactive record bound to `item` - by primary key (`{ id }` -> findId) or filter (`{ where }` -> findFirst). */
 	one: (opts: () => FF_OneOptions<Entity>) => FF_One<Entity>
+	/**
+	 * `one` without a query, so no runes context needed. A row you hold is edited as a copy (it
+	 * changes on save only); plain values or nothing start a new row (`repo.create`).
+	 */
+	draft: (row?: Entity | Partial<MembersOnly<Entity>>) => FF_Draft<Entity>
 	/** The entity's remult metadata (captions, permissions, fields). */
 	readonly meta: EntityMetadata<Entity>
 }
@@ -973,6 +1102,11 @@ export function ff<Entity>(entity: ClassType<Entity>): FF_Builder<Entity> {
 				o as unknown as Getter<Entity, FF_RepoOptions<Entity>>,
 				'one',
 			) as unknown as FF_One<Entity>
+		},
+		draft(row?: Entity | Partial<MembersOnly<Entity>>) {
+			const held = row && getEntityRef(row as Entity, false)
+			const item = held ? held.clone() : r.create(row as Partial<MembersOnly<Entity>>)
+			return new FF_RepoHandle(r, () => ({ enabled: false }), 'draft', item) as FF_Draft<Entity>
 		},
 		get meta() {
 			return r.metadata

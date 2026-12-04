@@ -1,8 +1,11 @@
 export { errorMessage, isError } from '../core/helper.js'
-export { ff } from './ff.svelte.js'
+export { ff, onRowChanged, isRowWatched } from './ff.svelte.js'
 export type {
 	FF_Many,
 	FF_One,
+	FF_Draft,
+	FF_Errors,
+	FF_Write,
 	FF_Builder,
 	FF_RepoOptions,
 	FF_OneOptions,

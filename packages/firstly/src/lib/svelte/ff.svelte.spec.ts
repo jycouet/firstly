@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Entity, Fields, InMemoryDataProvider, remult, repo } from 'remult'
 
 import { dialog, type DialogClose } from './dialog.svelte'
-import { ff, type FF_Issue } from './ff.svelte'
+import { ff, isRowWatched, onRowChanged, type FF_Issue } from './ff.svelte'
 import { toast } from './toast'
 
 // Minimal test entity. `order` desc is the default sort so we can assert ordering.
@@ -355,10 +355,11 @@ describe('ff().one - single record', () => {
 		expect(await repo(Row).count()).toBe(0)
 	})
 
-	it('save() with no item rejects with a helpful error', async () => {
+	it('save() with no item resolves undefined with a helpful error', async () => {
 		const r = root(() => ff(Row).one(() => ({ where: { order: 999 } })))
 		await vi.waitFor(() => expect(r.loading.init).toBe(false))
-		await expect(r.save()).rejects.toThrow(/item/)
+		expect(await r.save()).toBeUndefined()
+		expect(r.error).toMatch(/item/)
 	})
 
 	it('composite id: save() inserts first, then updates the same row', async () => {
@@ -374,12 +375,253 @@ describe('ff().one - single record', () => {
 		expect(await repo(Pair).count()).toBe(1)
 	})
 
-	it('a failed save re-throws and fills error', async () => {
+	it('a field validation failure resolves undefined and fills errors, not error', async () => {
 		const r = root(() => ff(Row).one(() => ({ where: { order: -999 } })))
 		await vi.waitFor(() => expect(r.loading.init).toBe(false))
-		r.create({ order: 1, name: 'BOOM' }) // rejected by field validation
-		await expect(r.save()).rejects.toThrow()
-		expect(r.error).toBeTruthy()
+		r.create({ order: 1, name: 'BOOM' })
+		expect(await r.save()).toBeUndefined()
+		expect(r.errors.name).toMatch(/BOOM/)
+		expect(r.error).toBeUndefined()
+		r.item!.name = 'fine'
+		expect(await r.save()).toBeTruthy()
+		expect(r.errors).toEqual({})
+	})
+
+	it('a failure not tied to a field fills error', async () => {
+		const [row] = await repo(Undeletable).insert([{ name: 'x' }])
+		const r = root(() => ff(Undeletable).one(() => ({ id: row.id })))
+		await vi.waitFor(() => expect(r.item?.name).toBe('x'))
+		expect(await r.delete()).toBe(false)
+		expect(r.error).toMatch(/delete blocked/)
+		expect(r.errors).toEqual({})
+	})
+
+	it('the writer is not re-fetched after its own save', async () => {
+		const [row] = await repo(Row).insert([{ order: 1, name: 'a' }])
+		const r = root(() => ff(Row).one(() => ({ id: row.id })))
+		await vi.waitFor(() => expect(r.item?.name).toBe('a'))
+		const findId = vi.spyOn(repo(Row), 'findId')
+		r.item!.name = 'b'
+		expect((await r.save())?.name).toBe('b')
+		expect(r.item?.name).toBe('b')
+		expect(findId).not.toHaveBeenCalled()
+	})
+
+	it('disabled, or no id / where: save runs no query at all', async () => {
+		const findFirst = vi.spyOn(repo(Row), 'findFirst')
+		const findId = vi.spyOn(repo(Row), 'findId')
+		const [off, noQuery] = root(() => [
+			ff(Row).one(() => ({ id: 'x', enabled: false })),
+			ff(Row).one(() => ({ enabled: false })),
+		])
+		for (const r of [off, noQuery]) {
+			r.create({ order: 1, name: 'n' })
+			expect(await r.save()).toBeTruthy()
+			expect(r.item?.name).toBe('n')
+		}
+		expect(findId).not.toHaveBeenCalled()
+		expect(findFirst).not.toHaveBeenCalled()
+		expect(await repo(Row).count()).toBe(2)
+	})
+
+	it('run(op): same busy flag and errors, never throws', async () => {
+		const r = root(() => ff(Row).one(() => ({ where: { order: 1 } })))
+		let busy = false
+		expect(
+			await r.run(async () => {
+				busy = r.isWriting
+				return 42
+			}),
+		).toBe(42)
+		expect(busy).toBe(true)
+		expect(await r.run(() => Promise.reject(new Error('nope')))).toBeUndefined()
+		expect(r.error).toBe('nope')
+	})
+})
+
+describe('ff().one / draft - save(write)', () => {
+	it('a custom write gets the row, shares busy and errors', async () => {
+		const d = ff(Row).draft({ order: 1, name: 'taken' })
+		let busy = false
+		const saved = await d.save(async () => {
+			busy = d.isWriting
+			throw { message: 'Name: taken', modelState: { name: 'taken' } }
+		})
+		expect(saved).toBeUndefined()
+		expect(busy).toBe(true)
+		expect(d.errors.name).toBe('taken')
+		expect(d.error).toBeUndefined()
+	})
+
+	it('a custom write returning json: item becomes that row (an existing one)', async () => {
+		const d = ff(Row).draft({ order: 1, name: 'a' })
+		const saved = await d.save(async (row) => {
+			const inserted = await repo(Row).insert(row)
+			return repo(Row).toJson(inserted) // what a BackendMethod hands back
+		})
+		expect(saved?.name).toBe('a')
+		expect(repo(Row).getEntityRef(saved!).isNew()).toBe(false)
+	})
+
+	it('a custom write returning nothing: a one with a query re-fetches', async () => {
+		const [row] = await repo(Row).insert([{ order: 1, name: 'a' }])
+		const r = root(() => ff(Row).one(() => ({ id: row.id })))
+		await vi.waitFor(() => expect(r.item?.name).toBe('a'))
+		r.item!.name = 'ignored'
+		await r.save(async () => {
+			await repo(Row).update(row.id, { name: 'server' })
+		})
+		await vi.waitFor(() => expect(r.item?.name).toBe('server'))
+	})
+})
+
+describe('ff().draft - a row you hold, no query', () => {
+	it('no row: a new one, no runes context needed; save inserts', async () => {
+		const d = ff(Row).draft()
+		expect(d.loading.init).toBe(false)
+		expect(repo(Row).getEntityRef(d.item!).isNew()).toBe(true)
+		d.item!.name = 'new'
+		expect((await d.save())?.name).toBe('new')
+		expect(await repo(Row).count()).toBe(1)
+	})
+
+	it('plain values seed a new row', async () => {
+		const d = ff(Row).draft({ order: 7 })
+		expect(d.item?.order).toBe(7)
+		await d.save()
+		expect((await repo(Row).findFirst())?.order).toBe(7)
+	})
+
+	it('a held row is edited as a copy: the original changes on save only, save updates', async () => {
+		const [row] = await repo(Row).insert([{ order: 1, name: 'a' }])
+		const d = ff(Row).draft(row)
+		d.item!.name = 'b'
+		expect(row.name).toBe('a')
+		await d.save()
+		expect(await repo(Row).count()).toBe(1)
+		expect((await repo(Row).findId(row.id))?.name).toBe('b')
+	})
+
+	it('delete removes it and clears item', async () => {
+		const [row] = await repo(Row).insert([{ order: 1, name: 'a' }])
+		const d = ff(Row).draft(row)
+		expect(await d.delete()).toBe(true)
+		expect(d.item).toBeUndefined()
+		expect(await repo(Row).count()).toBe(0)
+	})
+})
+
+describe('ff - same-row refresh', () => {
+	it('a save through one handle refreshes another handle on that row, not the writer', async () => {
+		const [row, other] = await repo(Row).insert([
+			{ order: 1, name: 'a' },
+			{ order: 2, name: 'z' },
+		])
+		const [form, view, elsewhere] = root(() => [
+			ff(Row).one(() => ({ id: row.id })),
+			ff(Row).one(() => ({ id: row.id })),
+			ff(Row).one(() => ({ id: other.id })),
+		])
+		await vi.waitFor(() => expect(view.item?.name).toBe('a'))
+		await vi.waitFor(() => expect(form.item?.name).toBe('a'))
+		await vi.waitFor(() => expect(elsewhere.item?.name).toBe('z'))
+		const fetches = { form: 0, view: 0, elsewhere: 0 }
+		form.onItem(() => fetches.form++)
+		view.onItem(() => fetches.view++)
+		elsewhere.onItem(() => fetches.elsewhere++)
+		form.item!.name = 'b'
+		await form.save()
+		await vi.waitFor(() => expect(view.item?.name).toBe('b'))
+		expect(fetches).toEqual({ form: 0, view: 1, elsewhere: 0 })
+		expect(form.item?.name).toBe('b')
+	})
+
+	it('composite id: only the handles on the same (a, b) row refresh', async () => {
+		await repo(Pair).insert([
+			{ a: 'x', b: '1', label: 'one' },
+			{ a: 'x', b: '2', label: 'two' },
+		])
+		const [form, same, sibling] = root(() => [
+			ff(Pair).one(() => ({ where: { a: 'x', b: '1' } })),
+			ff(Pair).one(() => ({ where: { a: 'x', b: '1' } })),
+			ff(Pair).one(() => ({ where: { a: 'x', b: '2' } })),
+		])
+		await vi.waitFor(() => expect(same.item?.label).toBe('one'))
+		await vi.waitFor(() => expect(form.item?.label).toBe('one'))
+		await vi.waitFor(() => expect(sibling.item?.label).toBe('two'))
+		const fetches = { same: 0, sibling: 0 }
+		same.onItem(() => fetches.same++)
+		sibling.onItem(() => fetches.sibling++)
+		form.item!.label = 'ONE'
+		await form.save()
+		await vi.waitFor(() => expect(same.item?.label).toBe('ONE'))
+		expect(fetches).toEqual({ same: 1, sibling: 0 })
+	})
+
+	it('a disabled handle does not refresh', async () => {
+		const [row] = await repo(Row).insert([{ order: 1, name: 'a' }])
+		let on = $state(true)
+		const view = root(() => ff(Row).one(() => ({ id: row.id, enabled: on })))
+		await vi.waitFor(() => expect(view.item?.name).toBe('a'))
+		on = false
+		flushSync()
+		let fetches = 0
+		view.onItem(() => fetches++)
+		const d = ff(Row).draft(view.item)
+		d.item!.name = 'b'
+		await d.save()
+		expect(fetches).toBe(0)
+		expect(view.item?.name).toBe('a')
+	})
+
+	it('a handle with unsaved edits keeps them', async () => {
+		const [row] = await repo(Row).insert([{ order: 1, name: 'a' }])
+		const editing = root(() => ff(Row).one(() => ({ id: row.id })))
+		await vi.waitFor(() => expect(editing.item?.name).toBe('a'))
+		editing.item!.order = 99
+		let fetches = 0
+		editing.onItem(() => fetches++)
+		const d = ff(Row).draft(row)
+		d.item!.name = 'b'
+		await d.save()
+		expect(fetches).toBe(0)
+		expect(editing.item?.order).toBe(99)
+	})
+
+	it('a draft save refreshes a list holding the row; a delete refreshes the views', async () => {
+		const [row] = await repo(Row).insert([{ order: 1, name: 'a' }])
+		const [list, view] = root(() => [
+			ff(Row).many(() => ({}), 'load'),
+			ff(Row).one(() => ({ id: row.id })),
+		])
+		await vi.waitFor(() => expect(list.items[0]?.name).toBe('a'))
+		await vi.waitFor(() => expect(view.item?.name).toBe('a'))
+		const d = ff(Row).draft(list.items[0])
+		d.item!.name = 'b'
+		await d.save()
+		await vi.waitFor(() => expect(list.items[0]?.name).toBe('b'))
+		await vi.waitFor(() => expect(view.item?.name).toBe('b'))
+		await d.delete()
+		await vi.waitFor(() => expect(view.item).toBeUndefined())
+		await vi.waitFor(() => expect(list.items).toEqual([]))
+	})
+
+	it('onRowChanged / isRowWatched', async () => {
+		const [row, other] = await repo(Row).insert([
+			{ order: 1, name: 'a' },
+			{ order: 2, name: 'z' },
+		])
+		const meta = repo(Row).metadata
+		expect(isRowWatched(meta, row)).toBe(false)
+		let calls = 0
+		const off = onRowChanged(meta, row, () => calls++)
+		expect(isRowWatched(meta, row)).toBe(true)
+		expect(isRowWatched(meta, other)).toBe(false)
+		await ff(Row).draft(other).save()
+		await ff(Row).draft(row).save()
+		expect(calls).toBe(1)
+		off()
+		expect(isRowWatched(meta, row)).toBe(false)
 	})
 })
 
