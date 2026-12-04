@@ -142,8 +142,8 @@ catalogs:
       specifier: 5.1.0
       version: 5.1.0
     lucide:
-      specifier: 1.86.0
-      version: 1.86.0
+      specifier: 1.87.0
+      version: 1.87.0
     playwright:
       specifier: 1.65.0
       version: 1.65.0
@@ -312,7 +312,7 @@ importers:
         version: 10.16.0(jiti@2.6.1)
       lucide:
         specifier: catalog:testing
-        version: 1.86.0
+        version: 1.87.0
       pg:
         specifier: catalog:db
         version: 8.23.1
@@ -3869,8 +3869,8 @@ packages:
     resolution: {integrity: sha512-U4N8FgzmWxc8k1VH8Kr6lQg18U7Fjvby6wXHVRX/ZZ7IwWbRMgrRbP0Wrb5q5NVinryp4SQampHKdvtecItxUg==}
     engines: {node: 20 || >=22}
 
-  lucide@1.86.0:
-    resolution: {integrity: sha512-QW+5u5PhsDCq8ppkxAnmEV9Xaw4XYUSczqT0yvCZ2JBpDYe1ohuPyMFq6i6tdlJBGhKmZD6F27mrdi9NxA2+0g==}
+  lucide@1.87.0:
+    resolution: {integrity: sha512-oHQ4FKk2WvLJIJBPEFCEFl1mDRbCU5PYIEoeoMjCfueq3oIyaDvF0F1uHCvn3AjIGrmydl2XQ5+KJBHyf6x40Q==}
 
   luxon@3.7.2:
     resolution: {integrity: sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==}
@@ -8411,7 +8411,7 @@ snapshots:
 
   lru-cache@11.5.3: {}
 
-  lucide@1.86.0: {}
+  lucide@1.87.0: {}
 
   luxon@3.7.2: {}
 
