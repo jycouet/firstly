@@ -68,6 +68,7 @@ export {
 	displayCell,
 	resolveCellComponent,
 	getFieldMetaType,
+	isComputedField,
 	getInputType,
 	getStyle,
 	getCellElementConfig,
