@@ -9,6 +9,7 @@ title: ff (reactive layer)
 
 Both take a **reactive options getter** and expose reactive state (`items`, `draft`, `loading`,
 `error`, ...) you read straight in markup. Everything imperative stays on remult's `repo(E)`.
+`ff(E).draft(row?)` is `one` without a query, for a row you already hold.
 
 ```svelte
 <script lang="ts">
@@ -117,15 +118,11 @@ on `dialog` + the handle's own `edit`/`create`/`save`/`remove`/`cancel`.
 {#snippet form(close)}
 	{#if tasks.draft}
 		<input bind:value={tasks.draft.title} />
+		<!-- a failed save resolves undefined: errors / error are set, the dialog stays open -->
 		<button
 			disabled={tasks.isWriting}
 			onclick={async () => {
-				try {
-					await tasks.save()
-					close({ ok: true })
-				} catch {
-					/* tasks.error is set; dialog stays open */
-				}
+				if (await tasks.save()) close({ ok: true })
 			}}
 		>
 			Save
@@ -144,7 +141,20 @@ on `dialog` + the handle's own `edit`/`create`/`save`/`remove`/`cancel`.
 - `createInDialog(body, { defaults?, ...DialogOptions })` - blank draft (+ `defaults`), opens `body`,
   always `cancel()`s on close.
 - The `body` snippet binds `draft` and calls `save()` **itself** (a failed/validation save keeps the
-  dialog open via `error`); these methods own only the seed + cleanup, never the save.
+  dialog open via `errors` / `error`); these methods own only the seed + cleanup, never the save.
+
+## Writes never throw
+
+`save()` resolves the saved row, or `undefined` when it failed; `delete()` / `remove()` resolve
+`true` / `false`. The failure lands on the handle:
+
+- `errors` - per-field messages (remult's `modelState`), e.g. `errors.title`.
+- `error` - everything else (a hook that throws, a forbidden write, the network). Never a field
+  message, so a form doesn't show it twice.
+
+Why not throw: the handle already carries the failure for the UI, so a throw only forces a
+`try {} catch {}` around every save, and an `onclick={() => r.save()}` without one becomes an
+unhandled rejection. `if (await r.save()) close()` says the same thing in one line.
 
 ## one - a single bound record
 
@@ -154,14 +164,61 @@ on `item`; `create(...)` seeds a draft.
 ```svelte
 <script lang="ts">
 	let { id } = $props()
-	const r = ff(Task).one(() => ({ where: { id }, enabled: !!id }))
+	const r = ff(Task).one(() => ({ id, enabled: !!id }))
 </script>
 
 {#if r.item}
 	<input bind:value={r.item.title} />
+	{#if r.errors.title}<small>{r.errors.title}</small>{/if}
+	{#if r.error}<p>{r.error}</p>{/if}
 	<button disabled={r.loading.saving} onclick={() => r.save()}>Save</button>
 	<button disabled={r.loading.deleting} onclick={() => r.delete()}>Delete</button>
 {/if}
+```
+
+- The handle keeps the row it saved: no re-fetch after its own save (the row keeps its loaded
+  relations). Only a changed toOne key re-fetches, to join the new target.
+- `enabled: false`, or no `id` / `where`: a write runs no query at all.
+- `save(write)` replaces `repo.save`, e.g. a BackendMethod, with the same busy flag and `errors`.
+  Return the saved row (an entity or its json); return nothing and a handle with a query re-fetches.
+- `run(op)` - any other write on the row (an unlink, an action): same busy flag, `errors`, never
+  throws.
+
+```ts
+await r.save((row) => TaskController.rename(row.id, row.title))
+```
+
+## draft - a row you already hold
+
+`ff(E).draft(row?)` is `one` without a query: same `item`, `errors`, `error`, `save` / `delete` /
+`run`. No `$effect`, so you can create it in a click handler (a dialog opener).
+
+```ts
+ff(Task).draft() // a new row (repo.create)
+ff(Task).draft({ projectId }) // a new row with defaults
+ff(Task).draft(row) // edits a copy of row: the original changes on save only
+```
+
+## Same-row refresh
+
+A save or delete through any handle refreshes the **other** handles showing that row (same entity,
+same id, composite ids included): a page header follows a dialog save, a list follows a draft. No
+wiring.
+
+- The writer is not re-fetched (it holds the saved row).
+- A `one` with unsaved edits keeps them: it is a form in progress, not a view.
+- A disabled handle (`enabled: false`) does nothing; a `listen` list follows through its liveQuery.
+- `load` / `paginate` lists refresh only when they hold the row.
+
+For a view not built on `ff`:
+
+```ts
+import { isRowWatched, onRowChanged } from 'firstly/svelte'
+
+$effect(() => onRowChanged(repo(Task).metadata, task, () => reload()))
+
+// after a write ff didn't make: reload only when nothing on screen follows the row
+if (!isRowWatched(repo(Task).metadata, task)) await invalidateAll()
 ```
 
 `onFirst(fn)` (on **`many`** and **`one`**) seeds editable `$state` once, the moment the first row
@@ -214,10 +271,11 @@ unless the value actually changed. Reading `data.x` raw re-fetches on every reva
 | -------------------- | -------------------------------------------- | ------------- |
 | `items`              | `Entity[]`                                   | many          |
 | `draft`              | `Entity \| undefined`                        | many          |
-| `item`               | `Entity \| undefined`                        | one           |
-| `loading`            | `{ init, fetching, more, saving, deleting }` | both          |
-| `isBusy`/`isWriting` | `boolean` (derived)                          | both          |
-| `error`              | `string \| undefined`                        | both          |
+| `item`               | `Entity \| undefined`                        | one/draft     |
+| `loading`            | `{ init, fetching, more, saving, deleting }` | all           |
+| `isBusy`/`isWriting` | `boolean` (derived)                          | all           |
+| `error`              | `string \| undefined` (not a field message)  | all           |
+| `errors`             | `{ [field]?: string }`                       | all           |
 | `hasNextPage`        | `boolean`                                    | many/paginate |
 | `aggregates`         | typed result (`$count` + requested)          | many/paginate |
 
@@ -295,7 +353,8 @@ let { list }: { list: FF_Many<Task> } = $props()
 let { record }: { record: FF_One<Task> } = $props()
 ```
 
-Also exported: `FF_Builder` (the `ff(E)` return), `FF_RepoOptions`, `FF_RepoLoading`, `ManyStrategy`,
+Also exported: `FF_Draft` (the `draft` handle), `FF_Errors`, `FF_Write` (the `save(write)` arg),
+`FF_Builder` (the `ff(E)` return), `FF_RepoOptions`, `FF_RepoLoading`, `ManyStrategy`,
 `AggregateOptions`, `QueryOptionsHelper`.
 
 ## Migrating from `ffRepo`
