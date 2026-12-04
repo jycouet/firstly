@@ -3,6 +3,19 @@ import { getRelationFieldInfo } from 'remult/internals'
 
 import type { BaseEnum } from '../../core/BaseEnum.js'
 
+/** Computed by the server, never saved: shown, not edited. */
+export function isComputedField(field: FieldMetadata): boolean {
+	if (field.dbReadOnly) return true
+	// remult flags a toOne as a server expression too, yet it is written through its key
+	return field.isServerExpression && getRelationFieldInfo(field)?.type !== 'toOne'
+}
+
+/** Keys written by a toOne relation (its foreign keys). */
+export function relationKeysOf(field: FieldMetadata): string[] {
+	const rel = getRelationFieldInfo(field)
+	return rel?.type === 'toOne' ? Object.values(rel.getFields().fields) : []
+}
+
 export type FieldMetaType =
 	| {
 			kind: 'relation'

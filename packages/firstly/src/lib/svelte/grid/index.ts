@@ -1,6 +1,6 @@
 export { buildCells, displayCell } from './buildCells.js'
 export { resolveCellComponent } from './cellComponent.js'
-export { getFieldMetaType } from './metaKind.js'
+export { getFieldMetaType, isComputedField } from './metaKind.js'
 export { getStyle, getCellElementConfig, getInputType, defaultConfig } from './cellConfig.js'
 export type {
 	Cell,

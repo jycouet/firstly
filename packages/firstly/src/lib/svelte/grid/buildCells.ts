@@ -2,15 +2,16 @@ import type { EntityMetadata, FieldMetadata } from 'remult'
 
 import { getInputType } from './cellConfig.js'
 import type { Cell, CellInput, CellUI, MetaKind } from './cellTypes.js'
-import { getFieldMetaType } from './metaKind.js'
+import { getFieldMetaType, isComputedField, relationKeysOf } from './metaKind.js'
 
 const HIDE_BY_DEFAULT = new Set(['id', 'createdAt', 'updatedAt', 'deletedAt'])
 
-/** Default column set when `cells` is omitted: visible fields minus id/timestamps. */
+/** Default column set when `cells` is omitted: editable fields minus id/timestamps, a toOne in place of its key. */
 function defaultCells<E>(meta: EntityMetadata<E>): (keyof E & string)[] {
-	return meta.fields
-		.toArray()
-		.filter((f) => !HIDE_BY_DEFAULT.has(f.key) && !f.dbReadOnly && !f.isServerExpression)
+	const fields = meta.fields.toArray()
+	const keys = new Set(fields.flatMap(relationKeysOf))
+	return fields
+		.filter((f) => !HIDE_BY_DEFAULT.has(f.key) && !keys.has(f.key) && !isComputedField(f))
 		.map((f) => f.key as keyof E & string)
 }
 
@@ -68,6 +69,7 @@ export function buildCells<E>(
 			caption: (isObj && item.caption) || field?.caption || '',
 			ui,
 			inputType: field ? getInputType(field, ui) : 'text',
+			computed: field ? isComputedField(field) : false,
 			align: alignFor(field, ui),
 			sortable,
 			firstSort: (isObj && item.firstSort) || firstSortFor(field),

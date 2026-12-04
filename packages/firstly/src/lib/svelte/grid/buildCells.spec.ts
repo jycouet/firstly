@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { Entity, Fields, repo } from 'remult'
+import { Entity, Fields, Relations, repo } from 'remult'
 
 import { buildCells, displayCell } from './buildCells.js'
 import type { CellComponent } from './cellTypes.js'
@@ -13,6 +13,21 @@ class Item {
 	@Fields.boolean() done = false
 	@Fields.string({ href: (row: Item) => `/x/${row.id}` }) ref = ''
 	@Fields.createdAt() createdAt = new Date()
+}
+
+@Entity('bc_owner')
+class Owner {
+	@Fields.id() id = ''
+	@Relations.toMany(() => Task, 'ownerId') tasks?: Task[]
+}
+
+@Entity('bc_task')
+class Task {
+	@Fields.id() id = ''
+	@Fields.string() title = ''
+	@Fields.string() ownerId = ''
+	@Relations.toOne<Task, Owner>(() => Owner, 'ownerId') owner?: Owner
+	@Fields.string({ serverExpression: (t: Task) => t.title }) label = ''
 }
 
 describe('buildCells', () => {
@@ -95,6 +110,15 @@ describe('buildCells', () => {
 		expect(c.component).toBe(comp)
 		expect(c.props).toEqual({ a: 1 })
 		expect(c.rowToProps).toBe(rtp)
+	})
+
+	it('a toOne relation stays editable and replaces its key; computed fields do not', () => {
+		const taskMeta = repo(Task).metadata
+		expect(buildCells(taskMeta).map((c) => c.col)).toEqual(['title', 'owner'])
+		const byCol = Object.fromEntries(buildCells(taskMeta, ['owner', 'label']).map((c) => [c.col, c]))
+		expect(byCol['owner'].computed).toBe(false)
+		expect(byCol['label'].computed).toBe(true)
+		expect(buildCells(repo(Owner).metadata, ['tasks'])[0].computed).toBe(true)
 	})
 })
 

@@ -48,6 +48,8 @@ export interface Cell<E = any> {
 	ui: CellUI
 	/** Resolved input type for edit (getInputType). */
 	inputType: string
+	/** Computed by the server (isComputedField): shown as a value in edit mode too. */
+	computed: boolean
 	align: 'left' | 'center' | 'right'
 	/** Whether this column is sortable by header click (resolved; opt in via `sortable: true`). */
 	sortable: boolean
