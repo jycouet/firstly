@@ -1,5 +1,11 @@
 # firstly
 
+## 0.16.2
+
+### Patch Changes
+
+- [#477](https://github.com/jycouet/firstly/pull/477) [`bcb2ebf`](https://github.com/jycouet/firstly/commit/bcb2ebf946a0fd09e14d6a51e8334494db0f3cbc) Thanks [@jycouet](https://github.com/jycouet)! - fix(grid): toOne relations are editable cells, not computed ones. `buildCells` default cells show a toOne in place of its key, `GroupFields` shows computed cells as values in edit mode, and `isComputedField` is exported.
+
 ## 0.16.1
 
 ### Patch Changes
