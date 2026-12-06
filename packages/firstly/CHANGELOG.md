@@ -1,5 +1,11 @@
 # firstly
 
+## 0.20.1
+
+### Patch Changes
+
+- [#494](https://github.com/jycouet/firstly/pull/494) [`bead59d`](https://github.com/jycouet/firstly/commit/bead59d8e2e3af0b0a6420c016a1956f9d457d8d) Thanks [@jycouet](https://github.com/jycouet)! - fix(cell): sibling cells stay top-aligned (`Middle*` content align no longer centres cells of uneven height)
+
 ## 0.20.0
 
 ### Minor Changes
