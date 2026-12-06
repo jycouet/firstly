@@ -11,8 +11,11 @@ export const defaultConfig: CellConfig = {
 	hint: { width: 100, order: 4, align: 'MiddleLeft' },
 }
 
-/** Build an inline style string for one sub-element from its CellElementConfig. */
-export function getStyle(config: CellElementConfig): string {
+/**
+ * Build an inline style string for one sub-element from its CellElementConfig.
+ * `cells`: the element wraps sibling cells; Middle* would centre cells of uneven height, so they stay top-aligned.
+ */
+export function getStyle(config: CellElementConfig, { cells = false } = {}): string {
 	const justify = config.align?.includes('Left')
 		? 'flex-start'
 		: config.align?.includes('Right')
@@ -24,7 +27,7 @@ export function getStyle(config: CellElementConfig): string {
 		? 'start'
 		: config.align?.includes('Bottom')
 			? 'end'
-			: config.align?.includes('Middle') || config.align?.includes('Center')
+			: !cells && (config.align?.includes('Middle') || config.align?.includes('Center'))
 				? 'center'
 				: undefined
 	return [
