@@ -71,7 +71,8 @@ With `string | null`, "cancelled" and "submitted an empty string" both collapse 
 
 ## confirm
 
-Yes/no. `{ ok }` is the answer.
+Yes/no. `{ ok }` is the answer. Cancel is the ✕ top-right (`cancelLabel` is its accessible name),
+focused on open so Enter never confirms by accident.
 
 ```ts
 const { ok } = await dialog.confirm('Save the changes?', {
@@ -255,9 +256,10 @@ come with them.
 
 {#snippet confirm({ message, title, confirmLabel, cancelLabel, danger }: DialogConfirmArgs)}
 	<FF_AlertDialogContent class="modal-box fixed inset-0 m-auto h-fit">
+		<!-- first, so it takes the initial focus rather than confirm -->
+		<FF_AlertDialogClose aria-label={cancelLabel} class="absolute top-3 right-3">✕</FF_AlertDialogClose>
 		{#if title}<h3>{title}</h3>{/if}
 		<p>{message}</p>
-		<FF_AlertDialogClose>{cancelLabel}</FF_AlertDialogClose>
 		<!-- value="confirm" resolves { ok: true }; any other close resolves { ok: false } -->
 		<FF_AlertDialogClose value="confirm" class={danger ? 'btn-error' : 'btn-primary'}>
 			{confirmLabel}

@@ -243,14 +243,19 @@
 		class="fixed inset-0 m-auto h-fit w-[calc(100%-2rem)] max-w-sm rounded-lg border border-border bg-background p-5 text-foreground shadow-xl transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
 		aria-label={title ? undefined : message}
 	>
+		<!-- Cancel is the ✕ top-right. First in the DOM so it takes the initial focus, not confirm. -->
+		<AlertDialogClose
+			aria-label={cancelLabel}
+			class="absolute top-3 right-3 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground"
+		>
+			✕
+		</AlertDialogClose>
 		{#if title}
-			<AlertDialogTitle class="mb-2 text-lg font-semibold">{title}</AlertDialogTitle>
+			<AlertDialogTitle class="mb-2 pr-8 text-lg font-semibold">{title}</AlertDialogTitle>
 		{/if}
-		<AlertDialogDescription class="text-sm whitespace-pre-line">{message}</AlertDialogDescription>
-		<div class="mt-5 flex justify-end gap-2">
-			<AlertDialogClose class="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted">
-				{cancelLabel}
-			</AlertDialogClose>
+		<AlertDialogDescription class="pr-8 text-sm whitespace-pre-line">{message}</AlertDialogDescription
+		>
+		<div class="mt-5 flex justify-end">
 			<AlertDialogClose
 				value="confirm"
 				class="{danger
