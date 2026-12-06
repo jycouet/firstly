@@ -5,7 +5,7 @@ import { Entity, Fields, repo } from 'remult'
 import { FF_Fields } from './FF_Fields.js'
 
 // fr locale: narrow no-break space for thousands, no-break space before the unit
-const FR_SPACES = /[  ]/g
+const FR_SPACES = new RegExp('[\\u202f\\u00a0]', 'g')
 const s = (str: string) => str.replace(FR_SPACES, ' ')
 
 let locale = 'en'

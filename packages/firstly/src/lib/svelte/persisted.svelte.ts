@@ -13,7 +13,8 @@ const merge = <T>(defaults: T, stored: unknown): T => {
 		for (const k of Object.keys(defaults)) out[k] = merge(defaults[k], stored[k])
 		return out as T
 	}
-	if (Array.isArray(defaults)) return (Array.isArray(stored) ? stored : structuredClone(defaults)) as T
+	if (Array.isArray(defaults))
+		return (Array.isArray(stored) ? stored : structuredClone(defaults)) as T
 	return (typeof stored === typeof defaults ? stored : defaults) as T
 }
 
