@@ -106,6 +106,10 @@ export default defineConfig({
 							label: 'select & menu',
 							link: '/docs/svelte/select',
 						},
+						{
+							label: 'date',
+							link: '/docs/svelte/date',
+						},
 					],
 				},
 			],

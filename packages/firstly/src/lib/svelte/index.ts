@@ -96,6 +96,7 @@ export type {
 export { default as Icon } from './ui/Icon.svelte'
 export type { IconData, IconNode, IconOptions, IconSsr } from './ui/icon.js'
 export { default as FF_Select } from './ui/FF_Select.svelte'
+export { default as FF_DateInput } from './ui/FF_DateInput.svelte'
 export { default as FF_Menu, type FF_MenuItem } from './ui/FF_Menu.svelte'
 export {
 	LibIcon_Empty,
@@ -120,6 +121,7 @@ export {
 	LibIcon_Send,
 	LibIcon_Load,
 	LibIcon_Settings,
+	LibIcon_Calendar,
 	LibIcon_Sort,
 	LibIcon_SortAsc,
 	LibIcon_SortDesc,

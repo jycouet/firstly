@@ -1,0 +1,98 @@
+import { mount, unmount } from 'svelte'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
+
+import { ValueConverters } from 'remult'
+
+import DefaultInput from '../grid/DefaultInput.svelte'
+import FF_DateInput from './FF_DateInput.svelte'
+
+let cleanup: (() => void) | undefined
+afterEach(() => {
+	cleanup?.()
+	cleanup = undefined
+})
+
+const render = (props: Record<string, unknown>) => {
+	const target = document.createElement('div')
+	document.body.appendChild(target)
+	const app = mount(FF_DateInput, { target, props })
+	cleanup = () => {
+		unmount(app)
+		target.remove()
+	}
+	return target.querySelector<HTMLInputElement>('input:not([type="date"])')!
+}
+
+describe('FF_DateInput', () => {
+	it('writes the day in the given locale order', () => {
+		expect(render({ value: '2026-07-27', locale: 'fr-FR' }).value).toBe('27/07/2026')
+		cleanup?.()
+		const us = render({ value: '2026-07-27', locale: 'en-US' })
+		expect(us.value).toBe('07/27/2026')
+		expect(us.placeholder).toBe('mm/dd/yyyy')
+	})
+
+	it('takes the day as soon as it is complete', async () => {
+		const onchange = vi.fn()
+		const input = render({ locale: 'fr-FR', onchange })
+		await userEvent.click(input)
+		await userEvent.keyboard('0107202')
+		expect(onchange).not.toHaveBeenCalled()
+		await userEvent.keyboard('6')
+		expect(input.value).toBe('01/07/2026')
+		expect(onchange).toHaveBeenCalledExactlyOnceWith('2026-07-01')
+	})
+
+	it('steps with the arrows, and announces once on leaving', async () => {
+		const onchange = vi.fn()
+		const input = render({ value: '2026-07-27', locale: 'fr-FR', onchange })
+		await userEvent.click(input)
+		input.setSelectionRange(0, 0)
+		await userEvent.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}')
+		await vi.waitFor(() => expect(input.value).toBe('30/07/2026'))
+		expect(onchange).not.toHaveBeenCalled()
+		input.blur()
+		expect(onchange).toHaveBeenCalledExactlyOnceWith('2026-07-30')
+	})
+
+	it('says nothing when the arrows land back where they started', async () => {
+		const onchange = vi.fn()
+		const input = render({ value: '2026-07-27', locale: 'fr-FR', onchange })
+		await userEvent.click(input)
+		input.setSelectionRange(0, 0)
+		await userEvent.keyboard('{ArrowUp}{ArrowDown}')
+		input.blur()
+		expect(onchange).not.toHaveBeenCalled()
+	})
+
+	it('is the default cell input of a dateOnly field', async () => {
+		const target = document.createElement('div')
+		document.body.appendChild(target)
+		const props = $state({
+			type: 'date',
+			value: new Date(2026, 6, 27) as unknown,
+			valueConverter: ValueConverters.DateOnly,
+		})
+		const app = mount(DefaultInput, { target, props })
+		cleanup = () => {
+			unmount(app)
+			target.remove()
+		}
+		const input = target.querySelector<HTMLInputElement>('input:not([type="date"])')!
+		expect(input.value).toBe('07/27/2026')
+		await userEvent.clear(input)
+		await userEvent.type(input, '12252026')
+		expect(props.value).toEqual(new Date(2026, 11, 25))
+	})
+
+	it('puts back what is not a day', async () => {
+		const onchange = vi.fn()
+		const input = render({ value: '2026-07-27', locale: 'fr-FR', onchange })
+		await userEvent.clear(input)
+		await userEvent.type(input, '31/02/2026')
+		input.blur()
+		await vi.waitFor(() => expect(input.value).toBe('27/07/2026'))
+		expect(onchange).not.toHaveBeenCalled()
+	})
+})
