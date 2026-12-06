@@ -31,7 +31,7 @@ describe('GroupFields', () => {
 		})
 		flushSync()
 		const labels = () =>
-			[...target.querySelectorAll('[data-ff-cell-label]')].map((l) => l.textContent?.trim())
+			Array.from(target.querySelectorAll('[data-ff-cell-label]'), (l) => l.textContent?.trim())
 		expect(labels()).toEqual(['Has Note'])
 
 		draft.hasNote = true
