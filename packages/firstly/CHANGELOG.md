@@ -1,5 +1,16 @@
 # firstly
 
+## 0.19.0
+
+### Minor Changes
+
+- [#487](https://github.com/jycouet/firstly/pull/487) [`21f1642`](https://github.com/jycouet/firstly/commit/21f1642345f869e1083e26f41b45ec3cb5a3efc7) Thanks [@jycouet](https://github.com/jycouet)! - feat: the default confirm cancels with a ✕ top-right instead of a cancel button. The ✕ takes the initial focus, so Enter no longer confirms on open.
+
+- [#485](https://github.com/jycouet/firstly/pull/485) [`aef27cd`](https://github.com/jycouet/firstly/commit/aef27cda9c6e0bb2977362ebe03ded133ef18f51) Thanks [@jycouet](https://github.com/jycouet)! - - `FF_DateInput` (`firstly/svelte`): a day typed in the locale's order, taken as soon as it is complete; arrow keys step the part under the caret and announce on blur. Default cell input for `Fields.dateOnly`.
+  - `firstly/formats`: day and time field helpers (`formatDayField`, `parseDayField`, `maskDayField`, `parseTimeField`, ...) and locale/zone helpers (`resolveDateLocale`, `todayIn`, `instantFromWallClock`, ...).
+
+- [#486](https://github.com/jycouet/firstly/pull/486) [`05a856a`](https://github.com/jycouet/firstly/commit/05a856a311996ae71db7eb8ec530ffa8637c5702) Thanks [@jycouet](https://github.com/jycouet)! - feat(mail): refreshed default mail template. Renders in Outlook desktop, Gmail, Apple Mail and on mobile, supports dark mode, adds a preheader from the first section, and picks readable text on light brand colors. Same `toHtml` inputs.
+
 ## 0.18.0
 
 ### Minor Changes
