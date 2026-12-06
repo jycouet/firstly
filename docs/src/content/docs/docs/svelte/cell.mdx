@@ -101,13 +101,17 @@ const cells = buildCells(repo(Task).metadata, ['title', 'priority', 'done'])
 ```
 
 `cells` items are terse: a bare field key (`'title'`), or a config object
-(`{ col, kind?, caption?, ui?, align?, class?, sortable?, cellSnippet?, component?, props?, rowToProps? }`),
-or `'_spacer'`. Omit `cells` to get every visible field.
+(`{ col, kind?, caption?, ui?, align?, class?, sortable?, cellSnippet?, component?, props?, rowToProps?, visible? }`),
+or `'_spacer'`. Omit `cells` to get every visible field. `visible: (row) => boolean` hides the cell
+in a form while it returns `false`, live on the draft.
 
 ## `<FF_Cell>` + the input registry
 
 `<FF_Cell>` is the headless layout atom - it arranges four sub-elements (label / content / error /
-hint) by **percentage** geometry, with an independent mobile breakpoint. You rarely touch it directly;
+hint) by **percentage** geometry, with an independent mobile breakpoint. Without an entity, pass the
+same `ui` shape as a plain prop (`<FF_Cell ui={{ width: 50, mobile: { width: 100 } }} />`). Label and
+error share a row, aligned on their text baseline. Padding is `--ff-spacing` (default `0.5rem`), with
+`--ff-spacing-y` to set the vertical one apart. You rarely touch it directly;
 the boutique shells render it for you. What you **do** own is the input registry: which component
 renders each `inputType`. Register it once at the app root via `<FF_Config cell={...}>`:
 
