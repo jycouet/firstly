@@ -1,5 +1,13 @@
 # firstly
 
+## 0.18.0
+
+### Minor Changes
+
+- [#483](https://github.com/jycouet/firstly/pull/483) [`673ffb1`](https://github.com/jycouet/firstly/commit/673ffb1fe46d40efa1dd6ed62a4c3c15c9379c45) Thanks [@jycouet](https://github.com/jycouet)! - feat: `FF_Fields.currency` / `FF_Fields.percent`, `persisted(key, defaults)`, `dialog.confirmDelete(topic?)` (labels in `<FF_Config messages.delete>`, also used by `confirmRemove`), dark toast tones.
+  
+  `displayPercent(value, { locale?, digits? })` is locale-aware (`fr` stays the default) and dashes `null`. `FieldOptions` gains `suffix`, `suffixWithS`, `suffixEdit`, `suffixEditWithS` and `step`.
+
 ## 0.17.0
 
 ### Minor Changes
