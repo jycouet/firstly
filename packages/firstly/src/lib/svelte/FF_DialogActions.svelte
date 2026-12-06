@@ -1,7 +1,7 @@
 <script lang="ts">
+	import type { LocalizedMessage } from '../core/FF_Validators.js'
 	import { resolveMessage, type DialogActionsArgs } from './dialog.svelte.js'
 	import { ffConfig } from './FF_Config.svelte.js'
-	import type { LocalizedMessage } from '../core/FF_Validators.js'
 
 	// Place it inside the body's <form>: save is a submit button, so the form's onsubmit runs.
 	let {
