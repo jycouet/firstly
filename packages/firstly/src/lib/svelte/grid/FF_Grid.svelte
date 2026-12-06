@@ -83,6 +83,7 @@
 			text: DefaultInput,
 			number: DefaultInput,
 			checkbox: DefaultInput,
+			date: DefaultInput,
 			...cfg.cell?.inputs,
 		},
 	})

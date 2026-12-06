@@ -109,6 +109,13 @@ export const LibIcon_Settings: IconNode = [
 	['circle', { cx: '12', cy: '12', r: '3' }],
 ]
 
+export const LibIcon_Calendar: IconNode = [
+	['path', { d: 'M8 2v4' }],
+	['path', { d: 'M16 2v4' }],
+	['rect', { width: '18', height: '18', x: '3', y: '4', rx: '2' }],
+	['path', { d: 'M3 10h18' }],
+]
+
 export const LibIcon_Sort: IconNode = [
 	['path', { d: 'm21 16-4 4-4-4' }],
 	['path', { d: 'M17 20V4' }],

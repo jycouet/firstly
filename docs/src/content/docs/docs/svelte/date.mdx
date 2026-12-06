@@ -1,0 +1,44 @@
+---
+title: date
+---
+
+A native `<input type="date">` writes the day in the browser's order, and no attribute moves it.
+`FF_DateInput` (from `firstly/svelte`) is plain text in the order of the locale you give it, and
+keeps the native field for its calendar (the button, or a tap on a touch screen).
+
+```svelte
+<script lang="ts">
+	import { FF_DateInput } from 'firstly/svelte'
+
+	let day = $state('2026-07-27')
+</script>
+
+<!-- 27/07/2026 -->
+<FF_DateInput locale="fr-FR" bind:value={day} onchange={(d) => save(d)} />
+```
+
+- `value` is `YYYY-MM-DD`, `''` when empty.
+- A day is taken as soon as it is complete (`27072026`, `27/7/26`, `2026-07-27`). On leaving, a day
+  and month alone land in this year; anything else is put back.
+- Arrow keys step the part under the caret. `value` follows each press, `onchange` fires once, on
+  blur, so a held key does not save once per day.
+- `min`, `max`, `required`, `disabled`, `name` (on the native field, for form posts).
+
+The locale defaults to `<FF_Config date={{ locale }}>`, then `en-US`. Labels come from
+`<FF_Config messages={{ date: { day, month, year, openCalendar } }}>` (`dd/mm/yyyy` by default).
+
+`DefaultInput` (used by `<FF_Grid>`) renders it for `inputType: 'date'`, so `Fields.dateOnly` gets it
+with no setup.
+
+## Helpers
+
+`firstly/formats` has the pure functions behind it, locale always passed in:
+
+| Function                                                    | Does                                               |
+| ----------------------------------------------------------- | -------------------------------------------------- |
+| `formatDayField` / `parseDayField` / `maskDayField`         | `YYYY-MM-DD` <-> text in the locale's order        |
+| `formatTimeField` / `parseTimeField` / `maskTimeField`      | `HH:mm` <-> `14:05` or `2:05 PM`                   |
+| `stepDay` / `stepTime`                                      | One arrow press                                    |
+| `dateLocaleOptions` / `resolveDateLocale` / `dateTag`       | Offer one locale per numeric shape, fold the rest  |
+| `detectDateLocale`                                          | Browser: locale, hour cycle, zone, week start      |
+| `todayIn` / `offsetMinAt` / `instantFromWallClock` / `wallClockIn` | Days and wall clocks in an IANA zone        |

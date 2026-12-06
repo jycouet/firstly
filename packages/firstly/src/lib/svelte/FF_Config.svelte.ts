@@ -50,7 +50,16 @@ export type FF_ConfigValue = {
 			toggle?: LocalizedMessage
 			remove?: LocalizedMessage
 		}
+		/** `<FF_DateInput>`: the empty field's part names (`dd/mm/yyyy`) and the calendar button. */
+		date?: {
+			day?: LocalizedMessage
+			month?: LocalizedMessage
+			year?: LocalizedMessage
+			openCalendar?: LocalizedMessage
+		}
 	}
+	/** `<FF_DateInput>` default: the locale (BCP 47 tag) that orders the day, `en-US` if none. */
+	date?: { locale?: string }
 	/** Dialog skin: your own shell / confirm / prompt snippets (override the built-in defaults). */
 	dialog?: {
 		shell?: Snippet<[DialogShellArgs]>
@@ -99,6 +108,7 @@ const BUILTIN_MESSAGES = {
 		toggle: 'Show options',
 		remove: 'Remove',
 	},
+	date: { day: 'dd', month: 'mm', year: 'yyyy', openCalendar: 'Open calendar' },
 } as const
 
 /**
@@ -126,7 +136,11 @@ export function ffConfig() {
 				delete: { ...BUILTIN_MESSAGES.delete, ...m?.delete },
 				toast: { ...BUILTIN_MESSAGES.toast, ...m?.toast },
 				select: { ...BUILTIN_MESSAGES.select, ...m?.select },
+				date: { ...BUILTIN_MESSAGES.date, ...m?.date },
 			}
+		},
+		get date() {
+			return get?.().date ?? {}
 		},
 		get dialog() {
 			return get?.().dialog ?? {}
