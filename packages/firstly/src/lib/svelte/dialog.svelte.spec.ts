@@ -120,6 +120,26 @@ describe('dialog.confirmDelete', () => {
 		await expect(p).resolves.toEqual({ ok: true, data: undefined })
 	})
 
+	it('cancels with the focused ✕, no cancel button', async () => {
+		const host = document.createElement('div')
+		document.body.appendChild(host)
+		const app = mount(FF_DialogManager, { target: host })
+		const box = () => document.querySelector('[role="alertdialog"]')
+		try {
+			const p = dialog.confirmDelete('Invoice 12')
+			await vi.waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Cancel'))
+			expect(Array.from(box()!.querySelectorAll('button'), (b) => b.textContent?.trim())).toEqual([
+				'✕',
+				'Delete',
+			])
+			;(document.activeElement as HTMLButtonElement).click()
+			await expect(p).resolves.toEqual({ ok: false })
+		} finally {
+			unmount(app)
+			host.remove()
+		}
+	})
+
 	it('renders the built-in delete labels, call-site ones win', async () => {
 		const host = document.createElement('div')
 		document.body.appendChild(host)

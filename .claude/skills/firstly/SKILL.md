@@ -353,6 +353,8 @@ Mount `<FF_DialogManager />` once at the app root: it's **headless** (owns esc /
 stacking) and renders built-in **default** shell + confirm styled in semantic Tailwind tokens
 (`bg-card`, `border-border`, `bg-primary`, `bg-destructive`, ...) so they inherit the app theme with
 zero config. Pass `shell` / `confirm` snippets to fully restyle. Confirm labels are `LocalizedMessage`.
+Confirm cancels with a ✕ top-right (`aria-label={cancelLabel}`), first in the DOM so it takes the
+initial focus; a custom `confirm` snippet keeps that shape.
 
 ## `toast` - notifications (Svelte 5)
 
