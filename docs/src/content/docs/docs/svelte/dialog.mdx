@@ -257,7 +257,9 @@ come with them.
 {#snippet confirm({ message, title, confirmLabel, cancelLabel, danger }: DialogConfirmArgs)}
 	<FF_AlertDialogContent class="modal-box fixed inset-0 m-auto h-fit">
 		<!-- first, so it takes the initial focus rather than confirm -->
-		<FF_AlertDialogClose aria-label={cancelLabel} class="absolute top-3 right-3">✕</FF_AlertDialogClose>
+		<FF_AlertDialogClose aria-label={cancelLabel} class="absolute top-3 right-3"
+			>✕</FF_AlertDialogClose
+		>
 		{#if title}<h3>{title}</h3>{/if}
 		<p>{message}</p>
 		<!-- value="confirm" resolves { ok: true }; any other close resolves { ok: false } -->
