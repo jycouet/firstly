@@ -5,6 +5,7 @@ import { userEvent } from 'vitest/browser'
 import { ValueConverters } from 'remult'
 
 import DefaultInput from '../grid/DefaultInput.svelte'
+import DateInConfig from './_test/DateInConfig.svelte'
 import FF_DateInput from './FF_DateInput.svelte'
 
 let cleanup: (() => void) | undefined
@@ -31,6 +32,19 @@ describe('FF_DateInput', () => {
 		const us = render({ value: '2026-07-27', locale: 'en-US' })
 		expect(us.value).toBe('07/27/2026')
 		expect(us.placeholder).toBe('mm/dd/yyyy')
+	})
+
+	it('takes its locale from <FF_Config date>', () => {
+		const target = document.createElement('div')
+		document.body.appendChild(target)
+		const app = mount(DateInConfig, { target, props: { locale: 'fr-FR', value: '2026-07-27' } })
+		cleanup = () => {
+			unmount(app)
+			target.remove()
+		}
+		expect(target.querySelector<HTMLInputElement>('input:not([type="date"])')!.value).toBe(
+			'27/07/2026',
+		)
 	})
 
 	it('takes the day as soon as it is complete', async () => {
