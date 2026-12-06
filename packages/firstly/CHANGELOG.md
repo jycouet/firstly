@@ -1,5 +1,17 @@
 # firstly
 
+## 0.20.0
+
+### Minor Changes
+
+- [#489](https://github.com/jycouet/firstly/pull/489) [`5de5fbb`](https://github.com/jycouet/firstly/commit/5de5fbb647e505568201cc7860250e5a7d73e02e) Thanks [@jycouet](https://github.com/jycouet)! - feat(cell): `visible: (row) => boolean` on a cell hides it in `GroupFields` live on the draft, `--ff-spacing-y` sets the cell's vertical padding apart from `--ff-spacing`, and label + error align on their text baseline.
+
+- [#490](https://github.com/jycouet/firstly/pull/490) [`8fbd1b8`](https://github.com/jycouet/firstly/commit/8fbd1b893450a679450be9e44e49fb3ab3198146) Thanks [@jycouet](https://github.com/jycouet)! - feat(dialog): titled dialog. `show`/`open` take `title`, `class` and `remove` (a delete key on the title line); a body adds title-line keys with `dialogTitleActions(snippet)`. New `<FF_DialogActions>` cancel / save footer, skinnable via `<FF_Config dialog={{ actions }}>`, labels from `messages.cancel` / `messages.save`.
+
+### Patch Changes
+
+- [#492](https://github.com/jycouet/firstly/pull/492) [`ff839e6`](https://github.com/jycouet/firstly/commit/ff839e6093789781b447cc6b5460460e0f2baae8) Thanks [@jycouet](https://github.com/jycouet)! - fix: `<FF_Config>` forwards `date` (the `FF_DateInput` default locale)
+
 ## 0.19.0
 
 ### Minor Changes
