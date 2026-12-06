@@ -176,9 +176,51 @@ all apply unchanged.
 - **`show(snippet)`** - a quick one-off body, or an example that reads well **inline** (these docs use
   it for exactly that). No separate file.
 
-There is no `title` option for either: you render the body, so the heading (text, icon, styling)
-lives in your snippet/component. (`confirm`/`prompt` take a `title` because the manager renders
-_their_ markup.)
+## Titled dialog
+
+`show` and `open` take a `title`: the shell renders it on a title line, above the body and in
+sight while the body scrolls, and names the dialog after it.
+
+```ts
+await dialog.open(EditInvoice, {
+	props: { id },
+	title: 'Edit invoice', // or a message fn, or an item: { caption, icon: { data }, href }
+	class: 'w-xl', // body wrapper classes
+	remove: async () => {
+		if (!(await dialog.confirmDelete(invoice.ref)).ok) return false
+		await repo(Invoice).delete(id)
+		return true
+	},
+})
+```
+
+`remove` adds a delete key at the end of the title line. Return `true` once the item is gone: the
+dialog closes with `{ ok: false }`, without asking `allowClose`.
+
+A body can put its own keys on the title line, called during init:
+
+```svelte
+<script lang="ts">
+	import { dialogTitleActions } from 'firstly/svelte'
+
+	dialogTitleActions(pin)
+</script>
+
+{#snippet pin()}<button onclick={togglePin}>Pin</button>{/snippet}
+```
+
+### Cancel / save footer
+
+`<FF_DialogActions>` renders cancel + save inside your `<form>`: save is a submit, so the form's
+`onsubmit` runs. Labels come from `messages.cancel` / `messages.save`; restyle it once with
+`<FF_Config dialog={{ actions }}>` (a snippet receiving `DialogActionsArgs`).
+
+```svelte
+<form onsubmit={(e) => (e.preventDefault(), close({ ok: true, data }))}>
+	<!-- fields -->
+	<FF_DialogActions oncancel={() => close()} saving={busy} disabled={!name} />
+</form>
+```
 
 ## Options
 
@@ -187,6 +229,9 @@ dialog.show(body, {
 	dismissible: true, // Escape / backdrop / close button (default true)
 	width: 'sm' | 'md' | 'lg', // passed to your shell snippet
 	allowClose: () => boolean | (Promise<boolean>), // veto a dismiss (e.g. dirty-form guard)
+	title: 'Edit', // or a message fn, or { caption, icon, href }
+	class: 'w-xl', // body wrapper classes
+	remove: async () => true, // delete key on the title line
 })
 ```
 
@@ -242,14 +287,23 @@ come with them.
 		FF_DialogClose,
 		FF_DialogContent,
 		FF_DialogManager,
+		FF_DialogTitle,
 	} from 'firstly/svelte'
 	import type { DialogConfirmArgs, DialogShellArgs } from 'firstly/svelte'
 </script>
 
-{#snippet shell({ body, close, dismissible }: DialogShellArgs)}
+{#snippet shell({ body, close, dismissible, title, actions, remove }: DialogShellArgs)}
 	<FF_DialogBackdrop class="fixed inset-0 bg-black/40" />
 	<FF_DialogContent class="modal-box fixed inset-0 m-auto h-fit">
 		{@render body(close)}
+		<!-- after the body so it takes the initial focus; move the head up with CSS -->
+		{#if title || actions || remove}
+			<div class="order-first flex">
+				{#if title}<FF_DialogTitle>{title.caption}</FF_DialogTitle>{/if}
+				{@render actions?.()}
+				{#if remove}<button onclick={remove}>Delete</button>{/if}
+			</div>
+		{/if}
 		{#if dismissible}<FF_DialogClose aria-label="Close">✕</FF_DialogClose>{/if}
 	</FF_DialogContent>
 {/snippet}

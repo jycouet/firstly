@@ -162,3 +162,86 @@ describe('dialog.confirmDelete', () => {
 		}
 	})
 })
+
+describe('titled dialog', () => {
+	const withManager = async (run: () => Promise<void>) => {
+		const host = document.createElement('div')
+		document.body.appendChild(host)
+		const app = mount(FF_DialogManager, { target: host })
+		try {
+			await run()
+		} finally {
+			unmount(app)
+			host.remove()
+		}
+	}
+	const box = () => document.querySelector('[role="dialog"]')
+	const titleText = () =>
+		document.getElementById(box()!.getAttribute('aria-labelledby')!)?.textContent?.trim()
+
+	it('names the dialog after its title, the body still takes the initial focus', () =>
+		withManager(async () => {
+			void dialog.open(DialogOpenTest, {
+				props: { label: 'x' },
+				title: { caption: 'Invoice 12', href: '/invoices/12' },
+			})
+			await vi.waitFor(() => expect(document.activeElement?.textContent).toBe('ok'))
+			expect(titleText()).toBe('Invoice 12')
+			expect(box()!.querySelector('a')?.getAttribute('href')).toBe('/invoices/12')
+		}))
+
+	it('resolves a message function title', () =>
+		withManager(async () => {
+			void dialog.open(DialogOpenTest, { props: { label: 'x' }, title: () => 'Hello' })
+			await vi.waitFor(() => expect(titleText()).toBe('Hello'))
+		}))
+
+	it('puts the body actions on the title line', () =>
+		withManager(async () => {
+			void dialog.open(DialogOpenTest, { props: { label: 'x', withAction: true }, title: 'T' })
+			await vi.waitFor(() =>
+				expect(document.querySelector('[data-testid="title-action"]')).toBeTruthy(),
+			)
+			const line = document.querySelector('[data-testid="title-action"]')!.parentElement!
+			expect(line.textContent).toContain('T')
+			expect(line.contains(document.querySelector('[data-testid="open-label"]'))).toBe(false)
+		}))
+
+	it('remove closes once it succeeds, without asking allowClose', () =>
+		withManager(async () => {
+			let gone = false
+			const allowClose = vi.fn(() => false)
+			const p = dialog.open(DialogOpenTest, {
+				props: { label: 'x' },
+				allowClose,
+				remove: async () => gone,
+			})
+			const del = () => box()?.querySelector<HTMLButtonElement>('button[aria-label="Delete"]')
+			await vi.waitFor(() => expect(del()).toBeTruthy())
+
+			del()!.click()
+			await tick()
+			expect(dialog.list.length).toBe(1)
+
+			gone = true
+			del()!.click()
+			await expect(p).resolves.toEqual({ ok: false })
+			expect(allowClose).not.toHaveBeenCalled()
+		}))
+
+	it('FF_DialogActions: save submits the form, cancel dismisses', () =>
+		withManager(async () => {
+			const formButtons = () => [...(box()?.querySelectorAll<HTMLButtonElement>('form button') ?? [])]
+			const saved = dialog.open(DialogOpenTest, { props: { label: 'x', withForm: true } })
+			await vi.waitFor(() => expect(formButtons().length).toBe(2))
+			expect(formButtons().map((b) => b.textContent?.trim())).toEqual(['Cancel', 'Save'])
+			formButtons()[1].click()
+			await expect(saved).resolves.toEqual({ ok: true, data: 8 })
+
+			await vi.waitFor(() => expect(box()).toBeNull())
+			const cancelled = dialog.open(DialogOpenTest, { props: { label: 'y', withForm: true } })
+			await vi.waitFor(() => expect(formButtons().length).toBe(2))
+			formButtons()[0].click()
+			await expect(cancelled).resolves.toEqual({ ok: false })
+		}))
+})

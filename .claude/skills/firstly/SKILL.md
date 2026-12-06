@@ -349,6 +349,11 @@ silently always passes.** `dialog.show(body, opts)` (`body` = snippet receiving 
 danger?, confirmLabel?, cancelLabel? })` resolves `{ ok }` (no `data`); `dialog.prompt({...})`
 resolves `{ ok, data: string }`. `dialog.confirmDelete(topic?)` = destructive confirm, labels from
 `<FF_Config messages={{ delete: { title, confirm, message: (topic) => ... } }}>`.
+Titled dialog: `show`/`open` take `title` (label, message fn, or `{ caption, icon, href }`), `class`
+(body wrapper) and `remove` (delete key on the title line, `true` once gone closes it, skips
+`allowClose`); a body adds title-line keys with `dialogTitleActions(snippet)` during init.
+`<FF_DialogActions oncancel saving? disabled? />` = cancel + submit footer inside the body's `<form>`,
+labels `messages.cancel`/`messages.save`, skin `<FF_Config dialog={{ actions }}>`.
 Mount `<FF_DialogManager />` once at the app root: it's **headless** (owns esc / scroll-lock /
 stacking) and renders built-in **default** shell + confirm styled in semantic Tailwind tokens
 (`bg-card`, `border-border`, `bg-primary`, `bg-destructive`, ...) so they inherit the app theme with
