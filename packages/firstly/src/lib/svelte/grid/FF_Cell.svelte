@@ -52,7 +52,7 @@
 	<FF_Cell_Label {id} elementProps={labelProps} />
 	<FF_Cell_Error {id} elementProps={props.error} />
 	{#if children}
-		<div data-ff-cells style={getStyle(contentConfig)}>{@render children?.()}</div>
+		<div data-ff-cells style={getStyle(contentConfig, { cells: true })}>{@render children?.()}</div>
 	{:else}
 		<FF_Cell_Content {id} {mode} contentProps={props.content} bind:value />
 	{/if}
