@@ -57,6 +57,18 @@ for (const s of getValueList(TaskStatus)) {
 
 `BaseEnum`'s constructor takes `(id, options)` - no need to redeclare fields on each subclass.
 
+## `FF_Fields` - money and percent
+
+`@FF_Fields.currency()` (euros) and `@FF_Fields.percent({ locale?, digits? })` (0-100, `locale` may be
+a function read at display time) from `'firstly'`: 2-decimal input with `suffixEdit`, locale-aware
+`displayValue`, blank when null. Don't repeat `Fields.number({ displayValue, suffixEdit, step })`.
+
+## `persisted` - localStorage state (Svelte 5)
+
+`persisted(key, defaults)` from `'firstly/svelte'`: deep `$state` mirrored to localStorage. Stored
+values merge over `defaults` (unknown keys dropped, wrong types reset), SSR gets `defaults`. Call at
+module level.
+
 ## Installing Firstly
 
 ```bash
@@ -335,7 +347,8 @@ never use the result as a boolean, the object is always truthy so `if (await dia
 silently always passes.** `dialog.show(body, opts)` (`body` = snippet receiving `close(result?)`) and
 `dialog.open(component, { props })` resolve `{ ok, data }`; `dialog.confirm(message, { title?,
 danger?, confirmLabel?, cancelLabel? })` resolves `{ ok }` (no `data`); `dialog.prompt({...})`
-resolves `{ ok, data: string }`.
+resolves `{ ok, data: string }`. `dialog.confirmDelete(topic?)` = destructive confirm, labels from
+`<FF_Config messages={{ delete: { title, confirm, message: (topic) => ... } }}>`.
 Mount `<FF_DialogManager />` once at the app root: it's **headless** (owns esc / scroll-lock /
 stacking) and renders built-in **default** shell + confirm styled in semantic Tailwind tokens
 (`bg-card`, `border-border`, `bg-primary`, `bg-destructive`, ...) so they inherit the app theme with

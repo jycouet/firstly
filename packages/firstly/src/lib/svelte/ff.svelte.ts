@@ -926,11 +926,12 @@ class FF_ManyHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 			toast?: boolean
 		},
 	): Promise<DialogResult<void>> {
-		const c = await dialog.confirm(opts?.message ?? 'Delete this item?', {
+		const c = await dialog.confirmDelete(undefined, {
+			message: opts?.message,
 			title: opts?.title,
 			confirmLabel: opts?.confirmLabel,
 			cancelLabel: opts?.cancelLabel,
-			danger: opts?.danger ?? true,
+			danger: opts?.danger,
 		})
 		if (!c.ok) return { ok: false }
 		if (await this.remove(row)) return { ok: true, data: undefined }

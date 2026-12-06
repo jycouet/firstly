@@ -4,6 +4,7 @@ export {
 	displayPercent,
 	displayCurrencyWOSuffix,
 } from './numbers.js'
+export type { PercentOptions } from './numbers.js'
 
 export {
 	formatNumber,

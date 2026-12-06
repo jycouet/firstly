@@ -18,9 +18,9 @@
 		_setToastTitleResolver((kind) => resolveMessage(cfg.messages.toast[kind]))
 	})
 
-	// Colored per kind.
+	// Colored per kind; `dark:` follows the app's own dark variant (media or class).
 	const tone =
-		'border-border bg-background text-foreground data-[type=error]:border-red-300 data-[type=error]:bg-red-50 data-[type=error]:text-red-700 data-[type=info]:border-blue-300 data-[type=info]:bg-blue-50 data-[type=info]:text-blue-700 data-[type=success]:border-green-300 data-[type=success]:bg-green-50 data-[type=success]:text-green-700 data-[type=warning]:border-amber-300 data-[type=warning]:bg-amber-50 data-[type=warning]:text-amber-700'
+		'border-border bg-background text-foreground data-[type=error]:border-red-300 data-[type=error]:bg-red-50 data-[type=error]:text-red-700 data-[type=info]:border-blue-300 data-[type=info]:bg-blue-50 data-[type=info]:text-blue-700 data-[type=success]:border-green-300 data-[type=success]:bg-green-50 data-[type=success]:text-green-700 data-[type=warning]:border-amber-300 data-[type=warning]:bg-amber-50 data-[type=warning]:text-amber-700 dark:data-[type=error]:border-red-900 dark:data-[type=error]:bg-red-950 dark:data-[type=error]:text-red-300 dark:data-[type=info]:border-blue-900 dark:data-[type=info]:bg-blue-950 dark:data-[type=info]:text-blue-400 dark:data-[type=success]:border-green-900 dark:data-[type=success]:bg-green-950 dark:data-[type=success]:text-green-400 dark:data-[type=warning]:border-amber-900 dark:data-[type=warning]:bg-amber-950 dark:data-[type=warning]:text-amber-300'
 </script>
 
 <!-- Precedence (later wins): firstly defaults → <FF_Config> toast → explicit props. -->

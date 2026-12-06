@@ -68,7 +68,10 @@ export type DialogItem = {
 /** Confirms are rendered by `FF_DialogManager` via your `confirm` snippet - no body to write, just a string. */
 export type ConfirmItem = {
 	id: number
-	message: LocalizedMessage
+	/** Omitted only by `confirmDelete`: `<FF_Config>`'s `messages.delete.message(topic)` (then the built-in). */
+	message?: LocalizedMessage
+	/** Set by `confirmDelete`: unset labels fall back to `messages.delete` before the generic ones. */
+	delete?: { topic?: string }
 	title?: LocalizedMessage
 	/** Omitted = fall back to `<FF_Config>`'s `messages.confirm` (then the built-in). */
 	confirmLabel?: LocalizedMessage
@@ -157,6 +160,20 @@ function normaliseResult<T>(arg: unknown): DialogResult<T> {
 	return { ok: true, data: arg as T }
 }
 
+type ConfirmOptions = {
+	title?: LocalizedMessage
+	confirmLabel?: LocalizedMessage
+	cancelLabel?: LocalizedMessage
+	danger?: boolean
+}
+
+// Labels left undefined fall back to `<FF_Config>` (then the built-in) at render.
+function pushConfirm(item: Omit<ConfirmItem, 'id' | 'resolve'>) {
+	return new Promise<DialogResult<void>>((resolve) => {
+		_confirms = [..._confirms, { ...item, id: _nextId++, resolve }]
+	})
+}
+
 export const dialog = {
 	get list(): readonly DialogItem[] {
 		return _dialogs
@@ -227,29 +244,22 @@ export const dialog = {
 	 * (no `data`). Same `{ ok }` shape as `show`/`prompt`, so `if ((await dialog.confirm(...)).ok)`.
 	 * Labels accept a `LocalizedMessage` (a string, or a paraglide/i18next message fn).
 	 */
-	confirm(
-		message: LocalizedMessage,
-		opts: {
-			title?: LocalizedMessage
-			confirmLabel?: LocalizedMessage
-			cancelLabel?: LocalizedMessage
-			danger?: boolean
-		} = {},
+	confirm(message: LocalizedMessage, opts: ConfirmOptions = {}): Promise<DialogResult<void>> {
+		return pushConfirm({ ...opts, message, danger: opts.danger ?? false })
+	},
+
+	/**
+	 * Destructive confirm for deleting `topic` (e.g. the row's caption). Message, title and confirm
+	 * label come from `<FF_Config>`'s `messages.delete` (then the built-in), unless given here.
+	 */
+	confirmDelete(
+		topic?: string | null,
+		opts: ConfirmOptions & { message?: LocalizedMessage } = {},
 	): Promise<DialogResult<void>> {
-		return new Promise<DialogResult<void>>((resolve) => {
-			_confirms = [
-				..._confirms,
-				{
-					id: _nextId++,
-					message,
-					title: opts.title,
-					// Labels left undefined fall back to `<FF_Config>` (then the built-in) at render.
-					confirmLabel: opts.confirmLabel,
-					cancelLabel: opts.cancelLabel,
-					danger: opts.danger ?? false,
-					resolve,
-				},
-			]
+		return pushConfirm({
+			...opts,
+			delete: { topic: topic ?? undefined },
+			danger: opts.danger ?? true,
 		})
 	},
 

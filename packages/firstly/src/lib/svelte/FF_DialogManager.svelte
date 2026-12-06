@@ -158,6 +158,8 @@
 		</Dialog>
 	{:else if e.kind === 'confirm'}
 		{@const c = e.item}
+		{@const del = c.delete ? cfg.messages.delete : undefined}
+		{@const title = c.title ?? del?.title}
 		<AlertDialog
 			controller={controllerOf(e) as AlertDialogController<unknown, string>}
 			onOpenChange={(next, details) => onOpenChange(e, next, details)}
@@ -165,9 +167,10 @@
 		>
 			{@render (confirm ?? cfg.dialog.confirm ?? defaultConfirm)({
 				id: c.id,
-				message: resolveMessage(c.message),
-				title: c.title === undefined ? undefined : resolveMessage(c.title),
-				confirmLabel: resolveMessage(c.confirmLabel ?? cfg.messages.confirm),
+				message:
+					c.message !== undefined ? resolveMessage(c.message) : (del?.message(c.delete?.topic) ?? ''),
+				title: title === undefined ? undefined : resolveMessage(title),
+				confirmLabel: resolveMessage(c.confirmLabel ?? del?.confirm ?? cfg.messages.confirm),
 				cancelLabel: resolveMessage(c.cancelLabel ?? cfg.messages.cancel),
 				danger: c.danger,
 				confirm: () => dialog._resolveConfirm(c.id, true),
