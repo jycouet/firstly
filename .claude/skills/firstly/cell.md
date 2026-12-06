@@ -19,7 +19,9 @@ Key rules:
   `inputType` (override the editor), `order`, and `mobile: {…}` (screens `<= 40rem`). Also
   `placeholder` and `href: (row)=>string` (renders a `field_link`). Escape hatches on a `CellInput`
   config: `cellSnippet`, `component` (a lazy `() => Comp` / `() => import('./x.svelte')` thunk) +
-  `props` + `rowToProps`, `sortable` (columns sort by default; per-cell wins), `class`.
+  `props` + `rowToProps`, `sortable` (columns sort by default; per-cell wins), `class`, `visible:
+  (row) => boolean` (form only, hides the cell live on the draft). Without an entity, `<FF_Cell ui>`
+  takes the same `ui` as a plain prop. Padding: `--ff-spacing`, `--ff-spacing-y` for the vertical one.
 - **Sortable default** is `true`; flip it with `defaultSortable: false` on the `hub` (per-entity) or
   `FF_Config.cell` (app-wide). Per-cell `sortable` always wins.
 - **Entity hub = SSoT config.** Declare the grid/form config on the entity via the `hub` option

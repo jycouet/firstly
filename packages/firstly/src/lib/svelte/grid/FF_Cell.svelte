@@ -71,8 +71,10 @@
 			flex-direction: row;
 			flex-wrap: wrap;
 			align-content: flex-start;
+			/* label and its smaller error share a row: align their text, not their boxes */
+			align-items: baseline;
 			box-sizing: border-box;
-			padding: var(--ff-spacing, 0.5rem);
+			padding: var(--ff-spacing-y, var(--ff-spacing, 0.5rem)) var(--ff-spacing, 0.5rem);
 			flex: 1 1 calc(var(--width, 100) * 1%);
 			max-width: calc(var(--width, 100) * 1%);
 			min-width: 0;

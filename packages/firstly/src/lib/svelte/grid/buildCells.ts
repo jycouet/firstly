@@ -78,6 +78,7 @@ export function buildCells<E>(
 			component: isObj ? item.component : undefined,
 			props: isObj ? item.props : undefined,
 			rowToProps: isObj ? item.rowToProps : undefined,
+			visible: isObj ? item.visible : undefined,
 		}
 	})
 }

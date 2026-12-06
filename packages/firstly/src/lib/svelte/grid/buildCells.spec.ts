@@ -112,6 +112,12 @@ describe('buildCells', () => {
 		expect(c.rowToProps).toBe(rtp)
 	})
 
+	it('threads visible(row) onto the cell', () => {
+		const visible = (r: Item) => r.done
+		expect(buildCells(meta, [{ col: 'title', visible }])[0].visible).toBe(visible)
+		expect(buildCells(meta, ['title'])[0].visible).toBeUndefined()
+	})
+
 	it('a toOne relation stays editable and replaces its key; computed fields do not', () => {
 		const taskMeta = repo(Task).metadata
 		expect(buildCells(taskMeta).map((c) => c.col)).toEqual(['title', 'owner'])

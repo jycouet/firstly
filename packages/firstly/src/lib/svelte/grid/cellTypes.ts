@@ -63,6 +63,8 @@ export interface Cell<E = any> {
 	component?: CellComponent
 	props?: Record<string, unknown>
 	rowToProps?: (row: E) => Record<string, unknown>
+	/** Form only: the cell hides while this returns false (live on the draft). */
+	visible?: (row: E) => boolean
 }
 
 /** Terse author input: a bare field key, or a config object, or '_spacer'. */
@@ -84,6 +86,8 @@ export type CellInput<E> =
 			component?: CellComponent
 			props?: Record<string, unknown>
 			rowToProps?: (row: E) => Record<string, unknown>
+			/** Form only: the cell hides while this returns false (live on the draft). */
+			visible?: (row: E) => boolean
 	  }
 
 /** Geometry config for one of a cell's four sub-elements. */

@@ -71,7 +71,9 @@
 {#snippet body()}
 	<FF_Cell>
 		{#each cols as cell, i (cell.col ?? `${cell.kind}-${i}`)}
-			{#if cell.col}
+			{#if cell.visible?.(draft) === false}
+				<!-- hidden while visible(draft) is false -->
+			{:else if cell.col}
 				{@const col = cell.col}
 				{#if mode === 'readonly' || cell.computed}
 					<FF_Cell key={col} ui={cell.ui} label={{ html: cell.caption }}>
