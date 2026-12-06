@@ -20,6 +20,7 @@ export type {
 	IconNode,
 } from './core/BaseEnum.js'
 export { FF_Entity } from './core/FF_Entity.js'
+export { FF_Fields } from './core/FF_Fields.js'
 export { FF_Role } from './core/common.js'
 export { FF_Allow } from './core/FF_Allow.js'
 export { FF_Filter } from './core/FF_Filter.js'
@@ -52,13 +53,12 @@ declare module 'remult' {
 	export interface FieldOptions<entityType, valueType> {
 		placeholder?: string
 
-		// suffix?: string
-		// suffixWithS?: boolean
-		// suffixEdit?: string
-		// suffixEditWithS?: boolean
+		/** Unit after the value; `suffixEdit` replaces it in forms. */
+		suffix?: string
+		suffixWithS?: boolean
+		suffixEdit?: string
+		suffixEditWithS?: boolean
 
-		// styleRadioUntil?: number
-
-		// step?: '1' | '0.1' | '0.01' | '0.5'
+		step?: '1' | '0.1' | '0.01' | '0.5'
 	}
 }

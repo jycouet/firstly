@@ -108,3 +108,37 @@ describe('dialog.open (component)', () => {
 		}
 	})
 })
+
+describe('dialog.confirmDelete', () => {
+	it('queues a destructive confirm carrying the topic', async () => {
+		const p = dialog.confirmDelete('Invoice 12')
+		const c = dialog.confirmList[0]
+		expect(c.delete).toEqual({ topic: 'Invoice 12' })
+		expect(c.danger).toBe(true)
+		expect(c.message).toBeUndefined()
+		dialog._resolveConfirm(c.id, true)
+		await expect(p).resolves.toEqual({ ok: true, data: undefined })
+	})
+
+	it('renders the built-in delete labels, call-site ones win', async () => {
+		const host = document.createElement('div')
+		document.body.appendChild(host)
+		const app = mount(FF_DialogManager, { target: host })
+		const box = () => document.querySelector('[role="alertdialog"]')
+		const buttons = () => Array.from(box()!.querySelectorAll('button'), (b) => b.textContent?.trim())
+		try {
+			const p = dialog.confirmDelete('Invoice 12')
+			await vi.waitFor(() => expect(box()?.textContent).toContain('Delete Invoice 12?'))
+			expect(buttons()).toContain('Delete')
+			dialog._resolveConfirm(dialog.confirmList[0].id, false)
+			await expect(p).resolves.toEqual({ ok: false })
+
+			void dialog.confirmDelete(null, { message: 'Remove it?', confirmLabel: 'Remove' })
+			await vi.waitFor(() => expect(box()?.textContent).toContain('Remove it?'))
+			expect(buttons()).toContain('Remove')
+		} finally {
+			unmount(app)
+			host.remove()
+		}
+	})
+})

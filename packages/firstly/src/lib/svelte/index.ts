@@ -16,6 +16,7 @@ export type {
 	QueryOptionsHelper,
 } from './ff.svelte.js'
 export { infiniteScroll } from './infiniteScroll.js'
+export { persisted } from './persisted.svelte.js'
 export type { InfiniteScrollOptions } from './infiniteScroll.js'
 export { reloadOnStaleChunk, stackHandleClientError, withStaleDeployReload } from './handleError.js'
 export type { HandleClientErrorMiddleware } from './handleError.js'

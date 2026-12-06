@@ -46,10 +46,17 @@ describe('displayCurrencyK', () => {
 })
 
 describe('displayPercent', () => {
-	it('formats with 2 digits', () => {
-		expect(displayPercent(12.345)).toBe('12,35 %')
+	it('formats with 2 digits, fr by default', () => {
+		expect(s(displayPercent(12.345))).toBe('12,35 %')
+		expect(s(displayPercent(1234.5))).toBe('1 234,50 %')
 	})
-	it('dashes undefined', () => {
+	it('follows the locale and digits', () => {
+		expect(displayPercent(12.345, { locale: 'en' })).toBe('12.35%')
+		expect(displayPercent(-1234.5, { locale: 'en', digits: 1 })).toBe('-1,234.5%')
+		expect(displayPercent(12.5, { locale: 'tr', digits: 0 })).toBe('%13')
+	})
+	it('dashes null and undefined', () => {
 		expect(displayPercent(undefined)).toBe('- %')
+		expect(displayPercent(null)).toBe('- %')
 	})
 })

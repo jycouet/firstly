@@ -82,6 +82,13 @@ const { ok } = await dialog.confirm('Save the changes?', {
 })
 ```
 
+`confirmDelete(topic?)` is a destructive confirm with delete labels, set once in
+`<FF_Config messages={{ delete: { title, confirm, message: (topic) => ... } }}>`:
+
+```ts
+const { ok } = await dialog.confirmDelete(row.name)
+```
+
 ## prompt
 
 A single text field. `data` is the trimmed value.

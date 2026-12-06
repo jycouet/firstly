@@ -23,6 +23,13 @@ export type FF_ConfigValue = {
 		confirm?: LocalizedMessage
 		cancel?: LocalizedMessage
 		ok?: LocalizedMessage
+		/** `dialog.confirmDelete` (and `confirmRemove`) labels. */
+		delete?: {
+			title?: LocalizedMessage
+			confirm?: LocalizedMessage
+			/** `topic` is what `confirmDelete(topic)` got, if anything. */
+			message?: (topic?: string) => string
+		}
 		/**
 		 * Per-kind default title (the bold heading) shown by `toast.*` when the call
 		 * omits `opts.title`. Pass message functions for locale-aware titles.
@@ -77,6 +84,11 @@ const BUILTIN_MESSAGES = {
 	confirm: 'Confirm',
 	cancel: 'Cancel',
 	ok: 'OK',
+	delete: {
+		title: 'Delete',
+		confirm: 'Delete',
+		message: (topic?: string) => (topic ? `Delete ${topic}?` : 'Delete this item?'),
+	},
 	toast: { success: 'Success', error: 'Error', info: 'Info', warning: 'Warning' },
 	select: {
 		empty: 'No results',
@@ -111,6 +123,7 @@ export function ffConfig() {
 			return {
 				...BUILTIN_MESSAGES,
 				...m,
+				delete: { ...BUILTIN_MESSAGES.delete, ...m?.delete },
 				toast: { ...BUILTIN_MESSAGES.toast, ...m?.toast },
 				select: { ...BUILTIN_MESSAGES.select, ...m?.select },
 			}
