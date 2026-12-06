@@ -3,7 +3,12 @@ import { getContext, setContext } from 'svelte'
 import type { Component, Snippet } from 'svelte'
 
 import type { LocalizedMessage } from '../core/FF_Validators.js'
-import type { DialogConfirmArgs, DialogPromptArgs, DialogShellArgs } from './dialog.svelte.js'
+import type {
+	DialogActionsArgs,
+	DialogConfirmArgs,
+	DialogPromptArgs,
+	DialogShellArgs,
+} from './dialog.svelte.js'
 import type { CellConfig, MetaKind } from './grid/cellTypes.js'
 import type { IconOptions } from './ui/icon.js'
 
@@ -23,6 +28,8 @@ export type FF_ConfigValue = {
 		confirm?: LocalizedMessage
 		cancel?: LocalizedMessage
 		ok?: LocalizedMessage
+		/** `<FF_DialogActions>` submit. */
+		save?: LocalizedMessage
 		/** `dialog.confirmDelete` (and `confirmRemove`) labels. */
 		delete?: {
 			title?: LocalizedMessage
@@ -60,11 +67,13 @@ export type FF_ConfigValue = {
 	}
 	/** `<FF_DateInput>` default: the locale (BCP 47 tag) that orders the day, `en-US` if none. */
 	date?: { locale?: string }
-	/** Dialog skin: your own shell / confirm / prompt snippets (override the built-in defaults). */
+	/** Dialog skin: your own shell / confirm / prompt / actions snippets (override the built-in defaults). */
 	dialog?: {
 		shell?: Snippet<[DialogShellArgs]>
 		confirm?: Snippet<[DialogConfirmArgs]>
 		prompt?: Snippet<[DialogPromptArgs]>
+		/** The cancel / save footer rendered by `<FF_DialogActions>`. */
+		actions?: Snippet<[DialogActionsArgs]>
 	}
 	/** Toast region defaults applied by `<FF_ToastManager>` (side, align, maxVisible, …). */
 	toast?: Partial<ToastRegionOptions>
@@ -93,6 +102,7 @@ const BUILTIN_MESSAGES = {
 	confirm: 'Confirm',
 	cancel: 'Cancel',
 	ok: 'OK',
+	save: 'Save',
 	delete: {
 		title: 'Delete',
 		confirm: 'Delete',

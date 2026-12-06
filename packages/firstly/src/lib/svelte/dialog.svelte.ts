@@ -1,8 +1,9 @@
-import type { Component, ComponentProps, Snippet } from 'svelte'
+import { getContext, setContext, type Component, type ComponentProps, type Snippet } from 'svelte'
 
-import type { LocalizedMessage } from '../core/FF_Validators.js'
+import type { BaseItemLight } from '../core/BaseEnum.js'
+import { resolveMessage, type LocalizedMessage } from '../core/FF_Validators.js'
 
-export { resolveMessage } from '../core/FF_Validators.js'
+export { resolveMessage }
 
 /**
  * `dialog` - firstly's headless async dialog layer (Svelte 5 runes).
@@ -47,7 +48,45 @@ export type DialogOptions = {
 	allowClose?: () => boolean | Promise<boolean>
 	/** Width preset, passed through to your shell snippet. */
 	width?: 'sm' | 'md' | 'lg'
+	/** Heading on the title line: a label, or an item (`caption`, `icon`, `href`). */
+	title?: LocalizedMessage | BaseItemLight
+	/** Classes for the body wrapper, e.g. `w-[90vw]`. */
+	class?: string
+	/** A delete key on the title line: removes what the dialog edits, `true` once it is gone (the dialog closes). */
+	remove?: () => Promise<boolean>
 }
+
+type DialogItemOptions = Required<Pick<DialogOptions, 'dismissible' | 'width'>> &
+	Pick<DialogOptions, 'allowClose' | 'title' | 'class' | 'remove'>
+
+const itemOptions = (o: DialogOptions): DialogItemOptions => ({
+	dismissible: o.dismissible ?? true,
+	width: o.width ?? 'md',
+	allowClose: o.allowClose,
+	title: o.title,
+	class: o.class,
+	remove: o.remove,
+})
+
+/** A title label (string or message fn) as an item, so a shell renders one shape. */
+export const dialogTitleItem = (
+	title: LocalizedMessage | BaseItemLight | undefined,
+): BaseItemLight | undefined =>
+	title === undefined
+		? undefined
+		: typeof title === 'object'
+			? title
+			: { caption: resolveMessage(title) }
+
+const TITLE_ACTIONS = Symbol('ff-dialog-title-actions')
+
+/** Internal (manager): where one dialog's body hands over its title-line actions. */
+export const provideDialogTitleActions = (set: (actions: Snippet) => void) =>
+	setContext(TITLE_ACTIONS, set)
+
+/** From a dialog body, during init: puts `actions` on the title line, outside what scrolls. */
+export const dialogTitleActions = (actions: Snippet) =>
+	getContext<((actions: Snippet) => void) | undefined>(TITLE_ACTIONS)?.(actions)
 
 /** How a `show`/`open` dialog body is rendered: an inline snippet, or a component + props. */
 export type DialogRender =
@@ -61,7 +100,7 @@ export type DialogDataOf<C extends Component<any>> =
 export type DialogItem = {
 	id: number
 	render: DialogRender
-	options: Required<Pick<DialogOptions, 'dismissible' | 'width'>> & Pick<DialogOptions, 'allowClose'>
+	options: DialogItemOptions
 	resolve: (r: DialogResult<unknown>) => void
 }
 
@@ -109,6 +148,14 @@ export type DialogShellArgs = {
 	dismissible: boolean
 	width: 'sm' | 'md' | 'lg'
 	isTop: boolean
+	/** Render it in `FF_DialogTitle`, so the dialog is named after it. */
+	title?: BaseItemLight
+	/** What the body handed over with `dialogTitleActions`, for the title line. */
+	actions?: Snippet
+	/** Runs the `remove` option, then closes once it reports success. */
+	remove?: () => Promise<void>
+	/** Classes for the body wrapper. */
+	class?: string
 }
 
 /** Args handed to your `confirm` snippet. Labels arrive already resolved to strings. */
@@ -122,6 +169,18 @@ export type DialogConfirmArgs = {
 	confirm: () => void
 	cancel: () => void
 	isTop: boolean
+}
+
+/** Args handed to your `actions` snippet (the cancel / save footer of `<FF_DialogActions>`). */
+export type DialogActionsArgs = {
+	cancel: () => void
+	cancelLabel: string
+	saveLabel: string
+	/** A save is running: disable submit. */
+	saving: boolean
+	/** Submit can't run yet (e.g. a required field is empty). */
+	disabled: boolean
+	class?: string
 }
 
 /** Args handed to your `prompt` snippet. Labels arrive already resolved to strings. */
@@ -142,8 +201,8 @@ let _confirms = $state<ConfirmItem[]>([])
 let _prompts = $state<PromptItem[]>([])
 let _nextId = 1
 
-async function tryClose(d: DialogItem, result: DialogResult<unknown>) {
-	if (!result.ok && d.options.allowClose) {
+async function tryClose(d: DialogItem, result: DialogResult<unknown>, force = false) {
+	if (!result.ok && !force && d.options.allowClose) {
 		const allowed = await d.options.allowClose()
 		if (!allowed) return false
 	}
@@ -196,11 +255,7 @@ export const dialog = {
 				{
 					id: _nextId++,
 					render: { kind: 'snippet', body: body as Snippet<[DialogClose]> },
-					options: {
-						dismissible: options.dismissible ?? true,
-						width: options.width ?? 'md',
-						allowClose: options.allowClose,
-					},
+					options: itemOptions(options),
 					resolve: resolve as (r: DialogResult<unknown>) => void,
 				},
 			]
@@ -227,11 +282,7 @@ export const dialog = {
 						component: component as Component<any>,
 						props: (options.props ?? {}) as Record<string, unknown>,
 					},
-					options: {
-						dismissible: options.dismissible ?? true,
-						width: options.width ?? 'md',
-						allowClose: options.allowClose,
-					},
+					options: itemOptions(options),
 					resolve: resolve as (r: DialogResult<unknown>) => void,
 				},
 			]
@@ -320,6 +371,13 @@ export const dialog = {
 		const d = _dialogs.find((x) => x.id === id)
 		if (!d) return
 		await tryClose(d, normaliseResult(result))
+	},
+
+	/** Internal (manager): run the `remove` option; once it reports success, close without `allowClose` (nothing left to guard). */
+	async _remove(id: number) {
+		const d = _dialogs.find((x) => x.id === id)
+		if (!d?.options.remove) return
+		if (await d.options.remove()) await tryClose(d, { ok: false }, true)
 	},
 
 	/** Internal (manager): dismiss a specific dialog (Esc / backdrop / close button) - honours `dismissible` + `allowClose`. */

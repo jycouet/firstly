@@ -15,13 +15,16 @@
 		DialogBackdrop,
 		DialogClose,
 		DialogContent,
+		DialogTitle,
 		type DialogController,
 		type DialogOpenChangeDetails,
 	} from '@ui-sdk/svelte/dialog'
 	import { type Snippet } from 'svelte'
+	import { SvelteMap } from 'svelte/reactivity'
 
 	import {
 		dialog,
+		dialogTitleItem,
 		resolveMessage,
 		type ConfirmItem,
 		type DialogClose as DialogCloseFn,
@@ -32,7 +35,10 @@
 		type PromptItem,
 	} from './dialog.svelte.js'
 	import { ffConfig } from './FF_Config.svelte.js'
+	import FF_DialogScope from './FF_DialogScope.svelte'
 	import FF_PromptDefault from './FF_PromptDefault.svelte'
+	import Icon from './ui/Icon.svelte'
+	import { LibIcon_Delete } from './ui/LibIcon.js'
 
 	let {
 		shell,
@@ -112,8 +118,12 @@
 		if (!leaving.delete(id)) return
 		controllers.delete(id)
 		opened.delete(id)
+		titleActions.delete(id)
 		finishedTick++
 	}
+
+	// What each dialog's body handed over with `dialogTitleActions`, by item id.
+	const titleActions = new SvelteMap<number, Snippet>()
 
 	// ui-sdk asks to close (Esc, outside press, a Close part): keep it open and let the store
 	// decide, since `allowClose` may be async and the store owns the result.
@@ -133,12 +143,14 @@
 	{#if e.kind === 'dialog'}
 		{@const d = e.item}
 		{#snippet itemBody(close: DialogCloseFn)}
-			{#if d.render.kind === 'component'}
-				{@const Comp = d.render.component}
-				<Comp {...d.render.props} {close} />
-			{:else}
-				{@render d.render.body(close)}
-			{/if}
+			<FF_DialogScope setActions={(a) => titleActions.set(d.id, a)}>
+				{#if d.render.kind === 'component'}
+					{@const Comp = d.render.component}
+					<Comp {...d.render.props} {close} />
+				{:else}
+					{@render d.render.body(close)}
+				{/if}
+			</FF_DialogScope>
 		{/snippet}
 		<Dialog
 			controller={controllerOf(e) as DialogController<unknown, string>}
@@ -154,6 +166,10 @@
 				dismissible: d.options.dismissible,
 				width: d.options.width,
 				isTop: d.id === topId,
+				title: dialogTitleItem(d.options.title),
+				actions: titleActions.get(d.id),
+				remove: d.options.remove ? () => dialog._remove(d.id) : undefined,
+				class: d.options.class,
 			})}
 		</Dialog>
 	{:else if e.kind === 'confirm'}
@@ -212,18 +228,50 @@
 <!-- Built-in defaults: usable with zero config and theme-adaptive via semantic tokens
 	 (background/card/foreground/border/primary/muted/destructive). A custom `shell`/`confirm`/`prompt`
 	 renders inside the ui-sdk root, so it must use the Dialog/AlertDialog parts (re-exported here). -->
-{#snippet defaultShell({ body, close, dismissible, width }: DialogShellArgs)}
+{#snippet defaultShell(a: DialogShellArgs)}
+	{@const { body, close, dismissible, width, title, actions, remove } = a}
 	<DialogBackdrop
 		class="fixed inset-0 bg-black/50 transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
 	/>
 	<DialogContent
-		class="fixed inset-0 m-auto h-fit max-h-[90vh] w-[calc(100%-2rem)] border-border bg-background text-foreground {widthClass[
+		class="fixed inset-0 m-auto flex h-fit max-h-[90vh] w-[calc(100%-2rem)] flex-col border-border bg-background text-foreground {widthClass[
 			width
-		]} overflow-auto rounded-lg border p-5 shadow-xl transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
+		]} rounded-lg border shadow-xl transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
 	>
-		{@render body(close)}
-		<!-- After the body (but absolute top-right) so initial focus lands on the body's first
-			 input, and the close button is last in tab order. -->
+		<div class={['min-h-0 overflow-auto p-5', (title || actions || remove) && 'pt-3', a.class]}>
+			{@render body(close)}
+		</div>
+		<!-- Head and cross come after the body so initial focus lands on its first input; the head
+			 shows first (order-first) and stays in sight while the body scrolls. -->
+		{#if title || actions || remove}
+			<div class="order-first flex min-h-12 items-center gap-2 py-2 pr-12 pl-5">
+				{#if title}
+					<DialogTitle class="flex min-w-0 items-center gap-2 text-lg font-semibold">
+						{#if title.icon?.data}
+							<Icon data={title.icon.data} class={title.icon.class} style={title.icon.style} />
+						{/if}
+						{#if title.href}
+							<a href={title.href} class="truncate hover:underline">{title.caption}</a>
+						{:else}
+							<span class="truncate">{title.caption}</span>
+						{/if}
+					</DialogTitle>
+				{/if}
+				{@render actions?.()}
+				{#if remove}
+					<!-- Last on the line, next to the cross: easy to find, hard to hit by mistake. -->
+					<button
+						type="button"
+						aria-label={resolveMessage(cfg.messages.delete.confirm)}
+						title={resolveMessage(cfg.messages.delete.confirm)}
+						class="ml-auto inline-flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-destructive"
+						onclick={remove}
+					>
+						<Icon data={LibIcon_Delete} size={16} />
+					</button>
+				{/if}
+			</div>
+		{/if}
 		{#if dismissible}
 			<DialogClose
 				aria-label="Close"

@@ -20,7 +20,7 @@ export { persisted } from './persisted.svelte.js'
 export type { InfiniteScrollOptions } from './infiniteScroll.js'
 export { reloadOnStaleChunk, stackHandleClientError, withStaleDeployReload } from './handleError.js'
 export type { HandleClientErrorMiddleware } from './handleError.js'
-export { dialog, resolveMessage } from './dialog.svelte.js'
+export { dialog, dialogTitleActions, resolveMessage } from './dialog.svelte.js'
 // A custom shell/confirm/prompt renders inside the manager's ui-sdk root, so it needs these parts.
 export {
 	DialogBackdrop as FF_DialogBackdrop,
@@ -47,9 +47,11 @@ export type {
 	DialogShellArgs,
 	DialogConfirmArgs,
 	DialogPromptArgs,
+	DialogActionsArgs,
 } from './dialog.svelte.js'
 export type { LocalizedMessage } from '../core/FF_Validators.js'
 export { default as FF_DialogManager } from './FF_DialogManager.svelte'
+export { default as FF_DialogActions } from './FF_DialogActions.svelte'
 export { default as FF_Config } from './FF_Config.svelte'
 export { ffConfig, setFFConfig } from './FF_Config.svelte.js'
 export type { FF_ConfigValue } from './FF_Config.svelte.js'

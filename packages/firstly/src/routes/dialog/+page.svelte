@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { dialog } from 'firstly/svelte'
+	import { dialog, LibIcon_Edit } from 'firstly/svelte'
 
 	import DemoOpen from './DemoOpen.svelte'
+	import DemoTitled from './DemoTitled.svelte'
 
 	let lastResult = $state('—')
 	let name = $state('')
@@ -20,6 +21,14 @@
 	async function openOpen() {
 		const r = await dialog.open(DemoOpen, { props: { name: 'Ada' }, width: 'md' })
 		lastResult = r.ok ? `open -> ${JSON.stringify(r.data)}` : 'open -> dismissed'
+	}
+	async function openTitled() {
+		const r = await dialog.open(DemoTitled, {
+			props: { name: 'Ada' },
+			title: { caption: 'Edit person', icon: { data: LibIcon_Edit } },
+			remove: async () => (await dialog.confirmDelete('Ada')).ok,
+		})
+		lastResult = r.ok ? `titled -> ${JSON.stringify(r.data)}` : 'titled -> dismissed or removed'
 	}
 	async function openConfirm() {
 		const { ok } = await dialog.confirm('Save the changes?', { title: 'Confirm' })
@@ -94,6 +103,12 @@
 			onclick={openOpen}
 		>
 			open (component)
+		</button>
+		<button
+			class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
+			onclick={openTitled}
+		>
+			open (titled)
 		</button>
 		<button
 			class="rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
