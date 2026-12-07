@@ -1,5 +1,11 @@
 # firstly
 
+## 0.22.0
+
+### Minor Changes
+
+- [#503](https://github.com/jycouet/firstly/pull/503) [`cf396fb`](https://github.com/jycouet/firstly/commit/cf396fb358a30704c04813b286ee8d53305b8771) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Select` multiple: no more chips, the selection reads as one line, as many captions as fit then `+N`; the list's checks toggle.
+
 ## 0.21.0
 
 ### Minor Changes
