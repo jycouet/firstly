@@ -7,6 +7,7 @@ import {
 	dayPartAt,
 	dayPartRange,
 	digitsBefore,
+	editDayField,
 	stepDay,
 	stepTime,
 	formatDayField,
@@ -25,6 +26,8 @@ import {
 	weekStartForRegion,
 	WRITTEN_PARTS,
 } from './dateLocale.js'
+
+const REGEX_FIELD_MARKS = /[|[\]]/g
 
 // CLDR patterns shift between ICU versions, so nothing here pins a spelled-out
 // month. Only the ISO shape - which is ISO precisely because it cannot drift - and
@@ -284,6 +287,11 @@ describe('typing a day', () => {
 		expect(maskDayField('01/01/20261', 'en-GB', false)).toBe('01/01/2026')
 	})
 
+	it('does not take a second separator typed after the one put in', () => {
+		expect(maskDayField('07//', 'fr-FR', false)).toBe('07/')
+		expect(maskDayField('/', 'fr-FR', true)).toBe('')
+	})
+
 	it('reads compact digits, and a missing year as this one', () => {
 		expect(parseDayField('010126', 'en-GB')).toBe('2026-01-01')
 		expect(parseDayField('01012026', 'en-GB')).toBe('2026-01-01')
@@ -291,6 +299,134 @@ describe('typing a day', () => {
 		expect(parseDayField('1/7', 'en-GB', 2027)).toBe('2027-07-01')
 		expect(parseDayField('0107', 'en-GB')).toBeNull()
 	})
+})
+
+// `|` is the caret, `[..]` a selection: the key acts on the field as the browser does, then the
+// field rewrites itself
+const press = (field: string, key: string, tag = 'fr-FR') => {
+	const previous = field.replace(REGEX_FIELD_MARKS, '')
+	let start = field.indexOf('[')
+	let end = start === -1 ? (start = field.indexOf('|')) : field.indexOf(']') - 1
+	const deleting = key === 'Backspace' || key === 'Delete'
+	if (deleting && start === end) {
+		if (key === 'Backspace') start = Math.max(0, start - 1)
+		else end = Math.min(previous.length, end + 1)
+	}
+	const typed = deleting ? '' : key
+	const r = editDayField(previous.slice(0, start) + typed + previous.slice(end), tag, {
+		caret: start + typed.length,
+		inputType: deleting
+			? key === 'Backspace'
+				? 'deleteContentBackward'
+				: 'deleteContentForward'
+			: 'insertText',
+		data: deleting ? null : key,
+		previous,
+	})
+	return `${r.text.slice(0, r.caret)}|${r.text.slice(r.caret)}`
+}
+
+describe('editing a written day', () => {
+	it('keeps an emptied part in its place', () => {
+		expect(press('0|/12/2026', 'Backspace')).toBe('|/12/2026')
+		expect(press('07/1|/2026', 'Backspace')).toBe('07/|/2026')
+		expect(press('07/12/2|', 'Backspace')).toBe('07/12/|')
+		expect(press('07/[12]/2026', 'Delete')).toBe('07/|/2026')
+		expect(parseDayField('/12/2026', 'fr-FR')).toBeNull()
+		expect(parseDayField('07//2026', 'fr-FR')).toBeNull()
+	})
+
+	it('fills the emptied part again', () => {
+		expect(press('|/12/2026', '8')).toBe('8|/12/2026')
+		expect(press('0|/12/2026', '8')).toBe('08|/12/2026')
+		expect(press('07/|/2026', '1')).toBe('07/1|/2026')
+		expect(parseDayField('8/12/2026', 'fr-FR')).toBe('2026-12-08')
+	})
+
+	it('starts a full part over with what is typed in it, never spilling into the next', () => {
+		expect(press('07|/12/2026', '8')).toBe('8|/12/2026')
+		expect(press('0|7/12/2026', '8')).toBe('8|/12/2026')
+		expect(press('|07/12/2026', '0')).toBe('0|/12/2026')
+		expect(press('07/12|/2026', '2')).toBe('07/2|/2026')
+		expect(press('07/12/|2026', '2')).toBe('07/12/2|')
+		expect(press('12/07/2026|', '2', 'en-US')).toBe('12/07/2|')
+		expect(press('[07]/12/2026', '8')).toBe('8|/12/2026')
+	})
+
+	it('steps over a separator instead of deleting it', () => {
+		expect(press('07/|12/2026', 'Backspace')).toBe('07|/12/2026')
+		expect(press('07|/12/2026', 'Delete')).toBe('07/|12/2026')
+		expect(press('0|/12/2026', 'Delete')).toBe('0/|12/2026')
+		expect(press('2026. 07|. 27', 'Delete', 'hu-HU')).toBe('2026. 07. |27')
+	})
+
+	it('still lets a backspace take the last separator', () => {
+		expect(press('07/|', 'Backspace')).toBe('07|')
+	})
+
+	it('keeps the parts a selection did not cover', () => {
+		expect(press('0[7/1]2/2026', 'Backspace')).toBe('0|/2/2026')
+		expect(press('0[7/1]2/2026', '8')).toBe('08|/2/2026')
+		expect(press('07/[12/]2026', 'Delete')).toBe('07/|/2026')
+	})
+
+	it('keeps the parts where they are when it cannot tell what was typed', () => {
+		expect(maskDayField('078/12/2026', 'fr-FR', false)).toBe('07/12/2026')
+		expect(parseDayField('078/12/2026', 'fr-FR')).toBe('2026-12-07')
+		expect(maskDayField('07/122/2026', 'fr-FR', false)).toBe('07/12/2026')
+	})
+
+	it('lets an ISO-ordered day be typed digit by digit', () => {
+		expect(maskDayField('2026-07-2', 'en-CA', false)).toBe('2026-07-2')
+		expect(maskDayField('2026-07-27', 'en-CA', false)).toBe('2026-07-27')
+		expect(maskDayField('2026-07-27', 'fr-FR', false)).toBe('27/07/2026')
+		expect(press('2026-0|7-27', '8', 'en-CA')).toBe('2026-8|-27')
+		expect(press('2026-[07]-27', '0', 'en-CA')).toBe('2026-0|-27')
+		expect(press('2026-0|-27', '8', 'en-CA')).toBe('2026-08|-27')
+	})
+
+	it('reads a separator of several characters as one', () => {
+		expect(maskDayField('20260727', 'hu-HU', false)).toBe('2026. 07. 27')
+		expect(press('2026. 0|. 27', 'Backspace', 'hu-HU')).toBe('2026. |. 27')
+		expect(parseDayField('01 / 01 / 2026', 'fr-FR')).toBe('2026-01-01')
+		expect(parseDayField(' 01/01/2026', 'fr-FR')).toBe('2026-01-01')
+	})
+
+	it('never changes a part one or two keys did not touch', () => {
+		const keys = ['Backspace', 'Delete', ...'0123456789']
+		const order = ['year', 'month', 'day'] as const
+		// the part a key lands in: the character a backspace takes, or the one at the caret
+		const partOf = (field: string, key: string, tag: string) => {
+			const c = field.indexOf('|')
+			return dayPartAt(field.replace('|', ''), tag, key === 'Backspace' ? Math.max(0, c - 1) : c)
+		}
+		for (const tag of ['fr-FR', 'en-US', 'en-CA', 'hu-HU']) {
+			for (const iso of ['2026-12-07', '2024-02-29']) {
+				const start = formatDayField(iso, tag)
+				for (let c = 0; c <= start.length; c++) {
+					for (const k1 of keys) {
+						for (const k2 of ['', ...keys]) {
+							let field = `${start.slice(0, c)}|${start.slice(c)}`
+							const touched = new Set([partOf(field, k1, tag)])
+							field = press(field, k1, tag)
+							if (k2) {
+								touched.add(partOf(field, k2, tag))
+								field = press(field, k2, tag)
+							}
+							const got = parseDayField(field.replace('|', ''), tag, 2026)
+							if (!got) continue
+							for (const [i, p] of order.entries()) {
+								if (touched.has(p)) continue
+								expect(got.split('-')[i], `${tag} ${start} @${c} ${k1} ${k2} -> ${field}`).toBe(
+									iso.split('-')[i],
+								)
+							}
+						}
+					}
+				}
+			}
+		}
+	}, 20_000)
 })
 
 describe('typing a time', () => {

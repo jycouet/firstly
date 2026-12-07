@@ -11,13 +11,11 @@
 	import type { ClassValue, HTMLInputAttributes } from 'svelte/elements'
 
 	import {
-		caretAfterDigits,
 		dayFieldPattern,
 		dayPartAt,
 		dayPartRange,
-		digitsBefore,
+		editDayField,
 		formatDayField,
-		maskDayField,
 		parseDayField,
 		stepDay,
 	} from '../../formats/dateLocale.js'
@@ -109,14 +107,16 @@
 
 	const oninput = (e: Event & { currentTarget: HTMLInputElement }) => {
 		const input = e.currentTarget
-		const deleting = (e as unknown as InputEvent).inputType?.startsWith('delete') ?? false
-		const caret = input.selectionStart ?? input.value.length
-		const atEnd = caret >= input.value.length
-		const digits = digitsBefore(input.value, caret)
-		text = maskDayField(input.value, tag, deleting)
+		const { inputType, data } = e as unknown as InputEvent
+		const next = editDayField(input.value, tag, {
+			caret: input.selectionStart ?? input.value.length,
+			inputType,
+			data,
+			previous: text,
+		})
+		text = next.text
 		input.value = text
-		const at = atEnd ? text.length : caretAfterDigits(text, digits)
-		input.setSelectionRange(at, at)
+		input.setSelectionRange(next.caret, next.caret)
 		// a whole day is taken at once, as the native field does
 		const iso = parseDayField(text, tag)
 		if (iso && allowed(iso) && formatDayField(iso, tag) === text) set(iso)
