@@ -105,8 +105,13 @@ export function wallClockIn(timeZone: string, at: Date = new Date()): string {
 // ---- typed fields: a native date/time input writes in the BROWSER's order and hour cycle, and
 // no attribute moves it, so the fields are plain text read back in the reader's own order.
 
+// a formatter costs far more than a format, and the field reads one on every keystroke
+const dayFormats = new Map<string, Intl.DateTimeFormat>()
+
 function dayParts(tag: string, at: Date = SAMPLE_DATE): Intl.DateTimeFormatPart[] {
-	return new Intl.DateTimeFormat(tag, { ...DAY_PARTS, timeZone: 'UTC' }).formatToParts(at)
+	let f = dayFormats.get(tag)
+	if (!f) dayFormats.set(tag, (f = new Intl.DateTimeFormat(tag, { ...DAY_PARTS, timeZone: 'UTC' })))
+	return f.formatToParts(at)
 }
 
 function dayOrder(tag: string): DayPart[] {

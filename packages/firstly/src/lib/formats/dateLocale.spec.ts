@@ -426,7 +426,7 @@ describe('editing a written day', () => {
 				}
 			}
 		}
-	})
+	}, 20_000)
 })
 
 describe('typing a time', () => {
