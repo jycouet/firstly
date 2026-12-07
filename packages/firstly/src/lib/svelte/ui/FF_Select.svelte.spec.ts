@@ -50,7 +50,7 @@ describe('FF_Select', () => {
 		await vi.waitFor(() => expect(input.value).toBe('Banana'))
 	})
 
-	it('multiple: chips add and remove', async () => {
+	it('multiple: the list toggles, the input sums up the selection', async () => {
 		const onValueChange = vi.fn()
 		const target = render(FF_Select, {
 			items: fruits,
@@ -59,14 +59,16 @@ describe('FF_Select', () => {
 			onValueChange,
 			'aria-label': 'Fruits',
 		})
-		await vi.waitFor(() => expect(target.textContent).toContain('Apple'))
+		const input = target.querySelector('input')!
+		await vi.waitFor(() => expect(input.placeholder).toBe('Apple'))
 
-		await userEvent.click(target.querySelector('input')!)
+		await userEvent.click(input)
 		await vi.waitFor(() => expect(option('Cherry')).toBeTruthy())
 		await userEvent.click(option('Cherry')!)
 		expect(onValueChange).toHaveBeenLastCalledWith(['apple', 'cherry'])
+		await vi.waitFor(() => expect(input.placeholder).toBe('Apple, Cherry'))
 
-		await userEvent.click(target.querySelector('[aria-label="Remove Apple"]')!)
+		await userEvent.click(option('Apple')!)
 		expect(onValueChange).toHaveBeenLastCalledWith(['cherry'])
 	})
 
@@ -94,7 +96,7 @@ describe('FF_Select', () => {
 		await vi.waitFor(() => expect(target.querySelector('input')!.value).toBe('Banana'))
 	})
 
-	it('loadOptions: preset chips show their captions once loaded', async () => {
+	it('loadOptions: a preset selection shows its captions once loaded', async () => {
 		const loadOptions = async () => {
 			await new Promise((r) => setTimeout(r, 20))
 			return fruits
@@ -106,10 +108,7 @@ describe('FF_Select', () => {
 			'aria-label': 'Fruits',
 		})
 
-		await vi.waitFor(() => {
-			expect(target.textContent).toContain('Apple')
-			expect(target.textContent).toContain('Cherry')
-		})
+		await vi.waitFor(() => expect(target.querySelector('input')!.placeholder).toBe('Apple, Cherry'))
 	})
 
 	it('onCreate: selects the returned item', async () => {
