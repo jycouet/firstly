@@ -1,5 +1,13 @@
 # firstly
 
+## 0.20.2
+
+### Patch Changes
+
+- [#498](https://github.com/jycouet/firstly/pull/498) [`6121d1e`](https://github.com/jycouet/firstly/commit/6121d1e7c8164e146b9b2107ccc385871d506b67) Thanks [@jycouet](https://github.com/jycouet)! - fix(FF_DateInput): editing one part of a written day no longer shifts digits into the next part (`07/12/2026`, two backspaces gave `12/20/26`; a digit typed after the `7` saved year 1220). Typing in a full part starts it over, Backspace/Delete step over a separator. New `editDayField` in `firstly/formats`.
+
+- [#496](https://github.com/jycouet/firstly/pull/496) [`f25a416`](https://github.com/jycouet/firstly/commit/f25a416320aea3ff2601e58d6c749207dd95ccde) Thanks [@jycouet](https://github.com/jycouet)! - fix(docs): date page builds again (`<->` in the helpers table broke MDX)
+
 ## 0.20.1
 
 ### Patch Changes
