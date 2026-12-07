@@ -1,5 +1,11 @@
 # firstly
 
+## 0.21.0
+
+### Minor Changes
+
+- [#501](https://github.com/jycouet/firstly/pull/501) [`3db0dcc`](https://github.com/jycouet/firstly/commit/3db0dcc37068333f7c834a348264a00fe0edf66a) Thanks [@jycouet](https://github.com/jycouet)! - `FF_MenuItem.hint`: muted text on the right of an item, e.g. why it is disabled.
+
 ## 0.20.3
 
 ### Patch Changes
