@@ -1,5 +1,11 @@
 # firstly
 
+## 0.20.3
+
+### Patch Changes
+
+- [#499](https://github.com/jycouet/firstly/pull/499) [`9197385`](https://github.com/jycouet/firstly/commit/91973856b7d26517cfaba1a9d87cfc89edab82c3) Thanks [@jycouet](https://github.com/jycouet)! - fix(FF_DateInput): a click selects the part under it, digits replace it then move on to the next part (`4` as a day is `04`), left and right arrows move from part to part. Shift or PageUp/PageDown step a week on the day.
+
 ## 0.20.2
 
 ### Patch Changes
