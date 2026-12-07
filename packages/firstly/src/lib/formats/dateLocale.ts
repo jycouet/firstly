@@ -342,6 +342,30 @@ export function dayPartRange(
 	return g ? ([g.index, g.index + g[0].length] as const) : undefined
 }
 
+/**
+ * A digit just typed at `caret` finished its part (full, or a first digit no second can follow:
+ * a day from 4, a month from 2): that part padded, and the range of the next part to select.
+ * Only while the next part holds digits, so a day typed from scratch flows as before.
+ */
+export function finishDayPart(
+	text: string,
+	tag: string,
+	caret: number,
+): { text: string; select: readonly [number, number] } | undefined {
+	if (REGEX_DIGIT.test(text.charAt(caret))) return
+	const order = dayOrder(tag)
+	const part = dayPartAt(text, tag, caret)
+	const range = dayPartRange(text, tag, part)
+	const next = order[order.indexOf(part) + 1]
+	if (!range || range[1] !== caret || !next || !dayPartRange(text, tag, next)) return
+	const digits = text.slice(range[0], range[1])
+	const lone =
+		digits.length === 1 && Number(digits) > (part === 'day' ? 3 : part === 'month' ? 1 : 9)
+	if (digits.length < DAY_LEN[part] && !lone) return
+	const out = lone ? `${text.slice(0, range[0])}0${text.slice(range[0])}` : text
+	return { text: out, select: dayPartRange(out, tag, next)! }
+}
+
 /** One arrow press, the way the native field does it; a month step keeps a real day (31 Jan -> 28 Feb). */
 export function stepDay(iso: string, part: DayPart, delta: number): string {
 	const [y, mo, d] = iso.split('-').map(Number)
