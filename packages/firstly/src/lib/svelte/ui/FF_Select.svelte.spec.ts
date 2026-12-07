@@ -151,4 +151,17 @@ describe('FF_Menu', () => {
 		await userEvent.click(rename)
 		expect(onSelect).toHaveBeenCalledOnce()
 	})
+
+	it('shows the hint of an item', async () => {
+		const { createRawSnippet } = await import('svelte')
+		const target = render(FF_Menu, {
+			'aria-label': 'Actions',
+			items: [{ caption: 'Archive', disabled: true, hint: 'Admins only' }],
+			children: createRawSnippet(() => ({ render: () => '<span>⋯</span>' })),
+		})
+
+		await userEvent.click(target.querySelector('[aria-label="Actions"]')!)
+		await vi.waitFor(() => expect(document.querySelector('[role="menu"]')).toBeTruthy())
+		expect(document.querySelector('[role="menuitem"]')?.textContent).toContain('Admins only')
+	})
 })

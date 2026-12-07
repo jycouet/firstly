@@ -30,6 +30,7 @@
 	const menu: FF_MenuItem[] = [
 		{ caption: 'Edit', icon: { data: LibIcon_Edit }, onSelect: () => toast.info('Edit') },
 		{ caption: 'Docs', href: 'https://firstly.fun' },
+		{ caption: 'Archive', disabled: true, hint: 'Admins only' },
 		'separator',
 		{
 			caption: 'Delete',

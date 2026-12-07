@@ -57,6 +57,7 @@ Labels come from `<FF_Config messages={{ select: { empty, loading, error, create
 	const items: FF_MenuItem[] = [
 		{ caption: 'Edit', icon: { data: LibIcon_Edit }, onSelect: edit },
 		{ caption: 'Docs', href: '/docs' },
+		{ caption: 'Archive', disabled: true, hint: 'Admins only' },
 		'separator',
 		{ caption: 'Delete', danger: true, onSelect: () => list.confirmRemove(row) },
 	]
@@ -66,4 +67,4 @@ Labels come from `<FF_Config messages={{ select: { empty, loading, error, create
 ```
 
 `onSelect` returning a promise keeps the item pending and the menu open until it settles. `href`
-items render as real links.
+items render as real links. `hint` shows muted on the right, e.g. why an item is disabled.
