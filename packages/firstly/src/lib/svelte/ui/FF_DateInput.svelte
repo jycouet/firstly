@@ -15,6 +15,7 @@
 		dayPartAt,
 		dayPartRange,
 		editDayField,
+		finishDayPart,
 		formatDayField,
 		parseDayField,
 		stepDay,
@@ -54,6 +55,7 @@
 		class: cls,
 		onchange,
 		onblur,
+		onclick,
 		...rest
 	}: Props = $props()
 
@@ -75,6 +77,7 @@
 	// the day before arrow steps no one heard of yet: holding a key must not fire a save per day
 	let stepFrom: string | undefined
 
+	const DAY_PARTS = ['day', 'month', 'year'] as const
 	const pad = (n: number) => String(n).padStart(2, '0')
 	const today = () => {
 		const d = new Date()
@@ -114,9 +117,11 @@
 			data,
 			previous: text,
 		})
-		text = next.text
+		const done =
+			!inputType?.startsWith('delete') && data ? finishDayPart(next.text, tag, next.caret) : undefined
+		text = done?.text ?? next.text
 		input.value = text
-		input.setSelectionRange(next.caret, next.caret)
+		input.setSelectionRange(...(done?.select ?? [next.caret, next.caret]))
 		// a whole day is taken at once, as the native field does
 		const iso = parseDayField(text, tag)
 		if (iso && allowed(iso) && formatDayField(iso, tag) === text) set(iso)
@@ -124,18 +129,53 @@
 
 	const onkeydown = (e: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
 		if (e.key === 'Enter') return commit()
-		if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+		if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return moveAcross(e)
+		const up = e.key === 'ArrowUp' || e.key === 'PageUp'
+		if (!up && e.key !== 'ArrowDown' && e.key !== 'PageDown') return
 		e.preventDefault()
 		const input = e.currentTarget
 		const part = dayPartAt(text, tag, input.selectionStart ?? 0)
+		const week = part === 'day' && (e.shiftKey || e.key.startsWith('Page'))
 		const from = parseDayField(text, tag, new Date().getFullYear()) || value
 		stepFrom ??= value ?? ''
 		// an empty field starts on today, the next press steps from it
-		value = clamp(from ? stepDay(from, part, e.key === 'ArrowUp' ? 1 : -1) : today())
+		value = clamp(from ? stepDay(from, part, (up ? 1 : -1) * (week ? 7 : 1)) : today())
 		text = formatDayField(value, tag)
 		// the same part stays selected, now and not after a tick: a held key repeats faster
 		input.value = text
 		const range = dayPartRange(text, tag, part)
+		if (range) input.setSelectionRange(range[0], range[1])
+	}
+
+	// part to part, as the native field does; a wider selection lands on its edge part
+	const moveAcross = (e: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
+		if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return
+		const input = e.currentTarget
+		const s = input.selectionStart ?? 0
+		const end = input.selectionEnd ?? s
+		const at = dayPartRange(text, tag, dayPartAt(text, tag, s))
+		const ranges = DAY_PARTS.map((p) => dayPartRange(text, tag, p))
+			.filter((r) => r !== undefined)
+			.sort((a, b) => a[0] - b[0])
+		if (!ranges.length) return
+		e.preventDefault()
+		const right = e.key === 'ArrowRight'
+		const onPart = s === end || (at?.[0] === s && at[1] === end)
+		const target = !onPart
+			? dayPartRange(text, tag, dayPartAt(text, tag, right ? end : s))
+			: right
+				? ranges.find((r) => r[0] > s)
+				: ranges.findLast((r) => r[1] < s)
+		const range = target ?? at
+		if (range) input.setSelectionRange(range[0], range[1])
+	}
+
+	// a click lands in a part, not between two digits: the part is selected, a digit then replaces it
+	const selectPart = (e: MouseEvent & { currentTarget: HTMLInputElement }) => {
+		onclick?.(e)
+		const input = e.currentTarget
+		if (input.selectionStart !== input.selectionEnd) return
+		const range = dayPartRange(text, tag, dayPartAt(text, tag, input.selectionStart ?? 0))
 		if (range) input.setSelectionRange(range[0], range[1])
 	}
 
@@ -161,6 +201,7 @@
 			onblur?.(e)
 		}}
 		{onkeydown}
+		onclick={selectPart}
 		placeholder={pattern}
 		inputmode="numeric"
 		autocomplete="off"
