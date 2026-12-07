@@ -35,6 +35,7 @@ export {
 	dayPartRange,
 	detectDateLocale,
 	digitsBefore,
+	editDayField,
 	formatDayField,
 	formatTimeField,
 	instantFromWallClock,

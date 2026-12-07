@@ -8,6 +8,7 @@ export type WeekStart = 'mon' | 'sun'
 const REGEX_GMT_OFFSET = /^GMT(?:([+-])(\d{1,2})(?::(\d{2}))?)?$/
 const REGEX_DIGITS = /\d+/g
 const REGEX_ISO_DAY = /^\s*(\d{4})\D(\d{1,2})\D(\d{1,2})\s*$/
+const REGEX_ISO_DAY_FULL = /^\s*(\d{4})\D(\d{2})\D(\d{2})\s*$/
 const REGEX_TIME = /^\s*(\d{1,2})(?:[^\dapm]+(\d{1,2}))?\s*(am|pm|a|p)?\.?m?\.?\s*$/i
 const REGEX_TIME_COMPACT = /^\s*(\d{1,2})(\d{2})\s*(am|pm|a|p)?\.?m?\.?\s*$/i
 const REGEX_DIGIT = /\d/
@@ -129,33 +130,167 @@ export function formatDayField(iso: string, tag: string): string {
 		.join('')
 }
 
-// Digits poured into the parts as they come: a full part spills into the next, a typed
-// separator closes a short one (`1/7`), letters are dropped.
-function dayGroups(text: string, order: DayPart[]): string[] {
-	const groups = ['']
+function daySep(tag: string): string {
+	return dayParts(tag).find((p) => p.type === 'literal')?.value ?? '/'
+}
+
+/** A digit, or (`end`) where a part ends; `at` is its index in the text. */
+type DayToken = { ch: string; at: number; end?: boolean }
+
+// Separator runs -> part ends: once per locale separator in the run (`//` is an emptied part,
+// `. ` is one), a stray one counts once; with no digit after it, at most once. Letters are dropped.
+function dayTokens(text: string, sep: string): DayToken[] {
+	const runs: { digits: boolean; chars: DayToken[] }[] = []
+	let at = 0
 	for (const ch of text) {
-		const g = groups.length - 1
-		if (REGEX_DIGIT.test(ch)) {
-			if (groups[g].length < DAY_LEN[order[g]]) groups[g] += ch
-			else if (g < 2) groups.push(ch)
-		} else if (!REGEX_LETTER.test(ch) && groups[g] && g < 2) groups.push('')
+		const c = { ch, at }
+		at += ch.length
+		if (REGEX_LETTER.test(ch)) continue
+		const digits = REGEX_DIGIT.test(ch)
+		const last = runs.at(-1)
+		if (last?.digits === digits) last.chars.push(c)
+		else runs.push({ digits, chars: [c] })
 	}
-	return groups
+	const core = sep.trim() || sep
+	return runs.flatMap((run, r) => {
+		if (run.digits) return run.chars
+		const s = run.chars.map((c) => c.ch).join('')
+		const marks: number[] = []
+		if (core.trim()) {
+			for (let i = s.indexOf(core); i !== -1; i = s.indexOf(core, i + core.length)) marks.push(i)
+		}
+		if (!marks.length && (r > 0 || s.trim())) marks.push(0)
+		const kept = r < runs.length - 1 ? marks : marks.slice(0, r > 0 ? 1 : 0)
+		return kept.map((k) => ({ ch: '', at: run.chars[k].at, end: true }))
+	})
+}
+
+const countEnds = (text: string, sep: string) => dayTokens(text, sep).filter((t) => t.end).length
+
+/**
+ * The keystroke behind an edit, from its `InputEvent`: where the caret landed, `inputType`,
+ * `data`, and the field's text `previous` to it.
+ */
+export type DayEdit = {
+	caret?: number
+	inputType?: string
+	data?: string | null
+	previous?: string
+}
+
+// Digits poured into the parts in order. A part end always holds, even around an emptied part, so
+// an edit never shifts digits into the next part. A full part spills over only while ends are
+// missing (`01012026`); otherwise typing in it starts it over with the digits just typed.
+function dayGroups(
+	text: string,
+	order: DayPart[],
+	sep: string,
+	edit: DayEdit = {},
+): { groups: string[]; caretAt?: [part: number, digits: number] } {
+	const { caret, inputType, previous } = edit
+	const tokens = dayTokens(text, sep)
+	// ends the keystroke took (a separator deleted, or typed over) go back at the caret
+	if (caret !== undefined && previous !== undefined && REGEX_DIGIT.test(text.slice(caret))) {
+		const lost = countEnds(previous, sep) - tokens.filter((t) => t.end).length
+		const i = tokens.findIndex((t) => t.at >= caret)
+		if (lost > 0 && i !== -1) {
+			tokens.splice(i, 0, ...Array.from({ length: lost }, () => ({ ch: '', at: caret, end: true })))
+		}
+	}
+	const caretTok = caret === undefined ? -1 : tokens.findIndex((t) => t.at >= caret)
+	const endsAfter = tokens.map((_, i) => tokens.slice(i + 1).filter((t) => t.end).length)
+
+	const parts: DayToken[][] = [[]]
+	let caretIn = caret === undefined ? undefined : -1
+	for (const [i, t] of tokens.entries()) {
+		if (i === caretTok) caretIn = parts.length - 1
+		const g = parts.length - 1
+		if (t.end) {
+			if (g < 2) parts.push([])
+		} else if (parts[g].length >= DAY_LEN[order[g]] && g < 2 && endsAfter[i] < 2 - g) {
+			parts.push([t])
+		} else parts[g].push(t)
+	}
+	if (caretIn === -1) caretIn = parts.length - 1
+
+	const typed = inputType?.startsWith('delete') ? 0 : (edit.data?.length ?? 0)
+	const kept = parts.map((part, g) => {
+		const len = DAY_LEN[order[g]]
+		if (part.length <= len) return part
+		const fresh = caret === undefined ? [] : part.filter((c) => c.at < caret && c.at >= caret - typed)
+		return (fresh.length ? fresh : part).slice(0, len)
+	})
+	return {
+		groups: kept.map((part) => part.map((c) => c.ch).join('')),
+		caretAt:
+			caret === undefined || caretIn === undefined
+				? undefined
+				: [caretIn, kept[caretIn].filter((c) => c.at < caret).length],
+	}
+}
+
+/** The field's text and caret after a keystroke: separators in as the digits come, never on a backspace. */
+export function editDayField(
+	text: string,
+	tag: string,
+	edit: DayEdit = {},
+): { text: string; caret: number } {
+	// a pasted ISO day; in an ISO-ordered locale it is the field's own text, edited as usual
+	const iso = REGEX_ISO_DAY_FULL.exec(text)
+	if (iso) {
+		const day = isoDay(Number(iso[1]), Number(iso[2]), Number(iso[3]))
+		if (day && formatDayField(day, tag) !== text) {
+			const out = formatDayField(day, tag)
+			return { text: out, caret: out.length }
+		}
+	}
+	const order = dayOrder(tag)
+	const sep = daySep(tag)
+	const { previous, inputType, data } = edit
+	const deleting = inputType?.startsWith('delete') ?? false
+	if (previous !== undefined && edit.caret !== undefined) {
+		const at = edit.caret
+		// a key that only took a separator, digits still after it: the caret steps over it instead
+		if (
+			deleting &&
+			text.length < previous.length &&
+			text.replace(REGEX_NON_DIGITS, '') === previous.replace(REGEX_NON_DIGITS, '') &&
+			REGEX_DIGIT.test(text.slice(at))
+		) {
+			if (inputType === 'deleteContentForward') {
+				const next = previous.slice(at).search(REGEX_DIGIT)
+				return { text: previous, caret: next === -1 ? previous.length : at + next }
+			}
+			let back = at
+			while (back > 0 && !REGEX_DIGIT.test(previous[back - 1])) back--
+			return { text: previous, caret: back }
+		}
+		// a digit typed inside a separator of several characters (`. `) goes to the part after it
+		if (data && !deleting && sep.length > 1) {
+			const from = at - data.length
+			for (let i = previous.indexOf(sep); i !== -1; i = previous.indexOf(sep, i + sep.length)) {
+				const rest = i + sep.length - from
+				if (from > i && rest > 0 && text.slice(i, from) + text.slice(at, at + rest) === sep) {
+					text = text.slice(0, i) + sep + data + text.slice(at + rest)
+					edit = { ...edit, caret: i + sep.length + data.length }
+					break
+				}
+			}
+		}
+	}
+	const { groups, caretAt } = dayGroups(text, order, sep, edit)
+	const g = groups.length - 1
+	const full = !deleting && g < 2 && groups[g].length === DAY_LEN[order[g]]
+	const out = groups.join(sep) + (full ? sep : '')
+	if (!caretAt || (edit.caret ?? text.length) >= text.length) return { text: out, caret: out.length }
+	const [part, digits] = caretAt
+	const before = groups.slice(0, part).reduce((n, p) => n + p.length + sep.length, 0)
+	return { text: out, caret: before + digits }
 }
 
 /** The field's text after a keystroke: separators in as the digits come, never on a backspace. */
 export function maskDayField(text: string, tag: string, deleting: boolean): string {
-	const iso = REGEX_ISO_DAY.exec(text)
-	if (iso) {
-		const day = isoDay(Number(iso[1]), Number(iso[2]), Number(iso[3]))
-		if (day) return formatDayField(day, tag)
-	}
-	const order = dayOrder(tag)
-	const sep = dayParts(tag).find((p) => p.type === 'literal')?.value ?? '/'
-	const groups = dayGroups(text, order)
-	const g = groups.length - 1
-	const full = !deleting && g < 2 && groups[g].length === DAY_LEN[order[g]]
-	return groups.join(sep) + (full ? sep : '')
+	return editDayField(text, tag, { inputType: deleting ? 'deleteContentBackward' : undefined }).text
 }
 
 /**
@@ -167,7 +302,7 @@ export function parseDayField(text: string, tag: string, thisYear?: number): str
 	const iso = REGEX_ISO_DAY.exec(text)
 	if (iso) return isoDay(Number(iso[1]), Number(iso[2]), Number(iso[3]))
 	const order = dayOrder(tag)
-	const groups = dayGroups(text, order)
+	const { groups } = dayGroups(text, order, daySep(tag))
 	const at = Object.fromEntries(order.map((t, i) => [t, groups[i] ?? ''])) as Record<DayPart, string>
 	if (!at.day || !at.month) return null
 	const year = at.year || (thisYear ? String(thisYear) : '')
@@ -186,12 +321,10 @@ export function dayFieldPattern(tag: string, names: Record<DayPart, string>): st
 		.join('')
 }
 
-/** Which part the caret sits in: the digit group around it, else the next one. */
+/** Which part the caret sits in, an emptied one too: counted by the separators before it. */
 export function dayPartAt(text: string, tag: string, caret: number): DayPart {
-	const order = dayOrder(tag)
-	const groups = Array.from(text.matchAll(REGEX_DIGITS), (g) => [g.index, g.index + g[0].length])
-	const i = groups.findIndex(([, end]) => caret <= end)
-	return order[Math.min(i === -1 ? groups.length - 1 : i, 2)] ?? order[0]
+	const ends = dayTokens(text, daySep(tag)).filter((t) => t.end && t.at < caret).length
+	return dayOrder(tag)[Math.min(ends, 2)]
 }
 
 /** Where a part's digits sit in the text, to select them. */
