@@ -2,9 +2,6 @@
 	import { useAsyncOptions } from '@ui-sdk/svelte/async-options'
 	import {
 		Combobox,
-		ComboboxChip,
-		ComboboxChipRemove,
-		ComboboxChips,
 		ComboboxClear,
 		ComboboxContent,
 		ComboboxCreate,
@@ -14,7 +11,6 @@
 		ComboboxItemIndicator,
 		ComboboxList,
 		ComboboxTrigger,
-		ComboboxValue,
 	} from '@ui-sdk/svelte/combobox'
 	import { SvelteMap } from 'svelte/reactivity'
 
@@ -90,6 +86,39 @@
 	)
 
 	const single = $derived(multiple ? undefined : seen.get(keys as string))
+	const captions = $derived(
+		multiple
+			? (keys as string[]).map((k) => seen.get(k)?.caption).filter((c): c is string => !!c)
+			: [],
+	)
+
+	// As many captions as the input fits, the rest as "+N".
+	let fit = $state({ width: 0, font: '' })
+	let measure: CanvasRenderingContext2D | null | undefined
+	const textWidth = (text: string) => {
+		measure ??= document.createElement('canvas').getContext('2d')
+		if (!measure) return 0
+		measure.font = fit.font
+		return measure.measureText(text).width
+	}
+	const summary = $derived.by(() => {
+		const shown = (k: number) =>
+			captions.slice(0, k).join(', ') + (k < captions.length ? ` +${captions.length - k}` : '')
+		if (!fit.width) return shown(captions.length)
+		for (let k = captions.length; k > 1; k--) {
+			if (textWidth(shown(k)) <= fit.width) return shown(k)
+		}
+		return shown(1)
+	})
+	$effect(() => {
+		const input = multiple ? anchorEl?.querySelector('input') : undefined
+		if (!input) return
+		const observer = new ResizeObserver(() => {
+			fit = { width: input.clientWidth, font: getComputedStyle(input).font }
+		})
+		observer.observe(input)
+		return () => observer.disconnect()
+	})
 	// ui-sdk reads the input text once: remount when a loaded caption arrives after the value
 	const captionKnown = $derived(multiple || keys === null || single !== undefined)
 
@@ -166,33 +195,16 @@
 				: ''} {className}"
 		>
 			{#if multiple}
-				<ComboboxChips class="flex min-w-0 grow flex-wrap items-center gap-1">
-					<ComboboxValue>
-						{#snippet children(state)}
-							{#each state.value as string[] as key, index (key)}
-								<ComboboxChip
-									value={key}
-									class="inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-xs data-highlighted:ring-2 data-highlighted:ring-ring"
-								>
-									{@render itemIcon(seen.get(key))}
-									{state.labels[index]}
-									<ComboboxChipRemove
-										aria-label="{resolveMessage(m.remove)} {state.labels[index]}"
-										class="text-muted-foreground hover:text-foreground"
-									>
-										<Icon data={LibIcon_Cross} size="0.75rem" />
-									</ComboboxChipRemove>
-								</ComboboxChip>
-							{/each}
-						{/snippet}
-					</ComboboxValue>
-					<ComboboxInput
-						{id}
-						aria-label={ariaLabel}
-						{placeholder}
-						class="min-w-16 grow bg-transparent outline-none"
-					/>
-				</ComboboxChips>
+				<!-- The selection reads as the placeholder: typing filters, the list's checks toggle. -->
+				<ComboboxInput
+					{id}
+					aria-label={ariaLabel}
+					placeholder={summary || placeholder}
+					title={captions.join(', ') || undefined}
+					class="min-w-0 grow truncate bg-transparent outline-none {summary
+						? 'placeholder:text-foreground'
+						: ''}"
+				/>
 			{:else}
 				{@render itemIcon(single)}
 				<ComboboxInput
