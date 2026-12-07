@@ -72,6 +72,20 @@ describe('FF_Select', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith(['cherry'])
 	})
 
+	it('multiple: a narrow input shows what fits, then +N', async () => {
+		const target = render(FF_Select, {
+			items: fruits,
+			multiple: true,
+			value: ['apple', 'banana', 'cherry'],
+			'aria-label': 'Fruits',
+		})
+		const input = target.querySelector('input')!
+		// No Tailwind in specs: size the input itself.
+		input.style.width = '5rem'
+		await vi.waitFor(() => expect(input.placeholder).toMatch(/^Apple.* \+\d$/))
+		expect(input.title).toBe('Apple, Banana, Cherry')
+	})
+
 	it('loadOptions: searches the server with the typed query', async () => {
 		const loadOptions = vi.fn(async (q: string) =>
 			fruits.filter((f) => f.caption.toLowerCase().includes(q.toLowerCase())),

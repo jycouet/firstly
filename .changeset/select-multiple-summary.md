@@ -2,4 +2,4 @@
 'firstly': minor
 ---
 
-`FF_Select` multiple: the selection reads as one comma separated line instead of chips; the list's checks toggle.
+`FF_Select` multiple: no more chips, the selection reads as one line, as many captions as fit then `+N`; the list's checks toggle.

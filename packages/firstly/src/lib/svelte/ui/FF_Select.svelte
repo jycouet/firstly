@@ -86,14 +86,39 @@
 	)
 
 	const single = $derived(multiple ? undefined : seen.get(keys as string))
-	const summary = $derived(
+	const captions = $derived(
 		multiple
-			? (keys as string[])
-					.map((k) => seen.get(k)?.caption)
-					.filter(Boolean)
-					.join(', ')
-			: '',
+			? (keys as string[]).map((k) => seen.get(k)?.caption).filter((c): c is string => !!c)
+			: [],
 	)
+
+	// As many captions as the input fits, the rest as "+N".
+	let fit = $state({ width: 0, font: '' })
+	let measure: CanvasRenderingContext2D | null | undefined
+	const textWidth = (text: string) => {
+		measure ??= document.createElement('canvas').getContext('2d')
+		if (!measure) return 0
+		measure.font = fit.font
+		return measure.measureText(text).width
+	}
+	const summary = $derived.by(() => {
+		const shown = (k: number) =>
+			captions.slice(0, k).join(', ') + (k < captions.length ? ` +${captions.length - k}` : '')
+		if (!fit.width) return shown(captions.length)
+		for (let k = captions.length; k > 1; k--) {
+			if (textWidth(shown(k)) <= fit.width) return shown(k)
+		}
+		return shown(1)
+	})
+	$effect(() => {
+		const input = multiple ? anchorEl?.querySelector('input') : undefined
+		if (!input) return
+		const observer = new ResizeObserver(() => {
+			fit = { width: input.clientWidth, font: getComputedStyle(input).font }
+		})
+		observer.observe(input)
+		return () => observer.disconnect()
+	})
 	// ui-sdk reads the input text once: remount when a loaded caption arrives after the value
 	const captionKnown = $derived(multiple || keys === null || single !== undefined)
 
@@ -175,7 +200,7 @@
 					{id}
 					aria-label={ariaLabel}
 					placeholder={summary || placeholder}
-					title={summary || undefined}
+					title={captions.join(', ') || undefined}
 					class="min-w-0 grow truncate bg-transparent outline-none {summary
 						? 'placeholder:text-foreground'
 						: ''}"
