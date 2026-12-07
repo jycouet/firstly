@@ -77,6 +77,7 @@
 	// the day before arrow steps no one heard of yet: holding a key must not fire a save per day
 	let stepFrom: string | undefined
 
+	const DAY_PARTS = ['day', 'month', 'year'] as const
 	const pad = (n: number) => String(n).padStart(2, '0')
 	const today = () => {
 		const d = new Date()
@@ -128,6 +129,7 @@
 
 	const onkeydown = (e: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
 		if (e.key === 'Enter') return commit()
+		if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return moveAcross(e)
 		const up = e.key === 'ArrowUp' || e.key === 'PageUp'
 		if (!up && e.key !== 'ArrowDown' && e.key !== 'PageDown') return
 		e.preventDefault()
@@ -142,6 +144,29 @@
 		// the same part stays selected, now and not after a tick: a held key repeats faster
 		input.value = text
 		const range = dayPartRange(text, tag, part)
+		if (range) input.setSelectionRange(range[0], range[1])
+	}
+
+	// part to part, as the native field does; a wider selection lands on its edge part
+	const moveAcross = (e: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
+		if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) return
+		const input = e.currentTarget
+		const s = input.selectionStart ?? 0
+		const end = input.selectionEnd ?? s
+		const at = dayPartRange(text, tag, dayPartAt(text, tag, s))
+		const ranges = DAY_PARTS.map((p) => dayPartRange(text, tag, p))
+			.filter((r) => r !== undefined)
+			.sort((a, b) => a[0] - b[0])
+		if (!ranges.length) return
+		e.preventDefault()
+		const right = e.key === 'ArrowRight'
+		const onPart = s === end || (at?.[0] === s && at[1] === end)
+		const target = !onPart
+			? dayPartRange(text, tag, dayPartAt(text, tag, right ? end : s))
+			: right
+				? ranges.find((r) => r[0] > s)
+				: ranges.findLast((r) => r[1] < s)
+		const range = target ?? at
 		if (range) input.setSelectionRange(range[0], range[1])
 	}
 

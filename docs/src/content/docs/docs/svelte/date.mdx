@@ -21,7 +21,7 @@ keeps the native field for its calendar (the button, or a tap on a touch screen)
 - A day is taken as soon as it is complete (`27072026`, `27/7/26`, `2026-07-27`). On leaving, a day
   and month alone land in this year; anything else is put back.
 - A click selects the part under it; digits typed replace it, then the next part is selected
-  (`4` as a day is `04`).
+  (`4` as a day is `04`). Left and right arrows move from part to part.
 - Arrow keys step the part under the caret, Shift or PageUp/PageDown a week on the day. `value`
   follows each press, `onchange` fires once, on blur, so a held key does not save once per day.
 - `min`, `max`, `required`, `disabled`, `name` (on the native field, for form posts).

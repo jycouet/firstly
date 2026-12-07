@@ -191,6 +191,24 @@ describe('FF_DateInput', () => {
 		expect([input.selectionStart, input.selectionEnd]).toEqual([6, 10])
 	})
 
+	it('moves between parts with the left and right arrows', async () => {
+		const input = render({ value: '2026-12-07', locale: 'fr-FR' })
+		await userEvent.click(input, { position: { x: 1, y: 5 } })
+		const sel = () => [input.selectionStart, input.selectionEnd]
+		await userEvent.keyboard('{ArrowRight}')
+		expect(sel()).toEqual([3, 5])
+		await userEvent.keyboard('{ArrowRight}{ArrowRight}')
+		expect(sel()).toEqual([6, 10])
+		await userEvent.keyboard('{ArrowLeft}')
+		expect(sel()).toEqual([3, 5])
+		input.setSelectionRange(1, 1)
+		await userEvent.keyboard('{ArrowRight}')
+		expect(sel()).toEqual([3, 5])
+		input.setSelectionRange(0, 10)
+		await userEvent.keyboard('{ArrowLeft}')
+		expect(sel()).toEqual([0, 2])
+	})
+
 	it('steps a week on the day with Shift or Page keys', async () => {
 		const input = render({ value: '2026-12-07', locale: 'fr-FR' })
 		await userEvent.click(input)
