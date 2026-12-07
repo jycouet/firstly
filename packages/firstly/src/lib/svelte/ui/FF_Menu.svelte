@@ -11,6 +11,8 @@
 				href?: string
 				danger?: boolean
 				disabled?: boolean
+				/** Muted, on the right: why it is disabled, a shortcut... */
+				hint?: LocalizedMessage
 		  }
 		| 'separator'
 </script>
@@ -67,6 +69,12 @@
 	{/if}
 {/snippet}
 
+{#snippet hint(text: LocalizedMessage | undefined)}
+	{#if text}
+		<span class="ml-auto pl-4 text-xs text-muted-foreground">{resolveMessage(text)}</span>
+	{/if}
+{/snippet}
+
 <Menu>
 	<MenuTrigger
 		aria-label={ariaLabel}
@@ -90,6 +98,7 @@
 						<a {...props} href={item.href}>
 							{@render icon(item.icon)}
 							{resolveMessage(item.caption)}
+							{@render hint(item.hint)}
 						</a>
 					{/snippet}
 				</MenuItem>
@@ -97,6 +106,7 @@
 				<MenuItem disabled={item.disabled} onSelect={item.onSelect} class={itemClass(item.danger)}>
 					{@render icon(item.icon)}
 					{resolveMessage(item.caption)}
+					{@render hint(item.hint)}
 				</MenuItem>
 			{/if}
 		{/each}
