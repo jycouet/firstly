@@ -23,6 +23,9 @@ export const FF_Filter = {
 	 * `col` defaults to `'userId'` if omitted. When anonymous, matches nothing
 	 * (not even rows with a null owner).
 	 *
+	 * Gate `allowApiUpdate` / `allowApiDelete` with `FF_Allow` too, so every
+	 * write is also checked on the row itself.
+	 *
 	 * @example
 	 * Owner-only prefilter (typed):
 	 * ```ts

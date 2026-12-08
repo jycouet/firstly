@@ -4,7 +4,8 @@ import { Entity, Fields } from 'remult'
 // In-process (privileged) server reads see all rows. Used by the
 // loadRepo / repoFetch demo routes + tests.
 @Entity<ApiItem>('demo_api_items', {
-	allowApiCrud: true,
+	// The demo only reads.
+	allowApiRead: true,
 	apiPrefilter: () => ({ pub: true }),
 })
 export class ApiItem {
