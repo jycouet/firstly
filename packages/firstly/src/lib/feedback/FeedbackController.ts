@@ -86,6 +86,81 @@ async function addMinimizedComment(issueId: string, obj: Record<string, any>) {
 	}
 }
 
+type Label = { id: string; name: string }
+type GitHubRepo = { name: string; owner: { login: string } }
+
+/** Labels that make an issue feedback: what `getIssues` lists. */
+function scopeLabels() {
+	const o = remult.context.feedbackOptions
+	if (o.milestones?.labels_filters?.length) return o.milestones.labels_filters
+	return o.create_label ? [o.create_label] : []
+}
+
+function inFeedbackMilestone(milestone?: { title: string } | null) {
+	const filter = remult.context.feedbackOptions.milestones?.title_filter
+	return !!milestone && (!filter || milestone.title.includes(filter))
+}
+
+function inFeedbackScope(issue: {
+	milestone?: { title: string } | null
+	labels: { nodes: Label[] }
+}) {
+	const labels = scopeLabels()
+	return (
+		inFeedbackMilestone(issue.milestone) &&
+		(labels.length === 0 || issue.labels.nodes.some((l) => labels.includes(l.name)))
+	)
+}
+
+function isFeedbackRepo(r?: GitHubRepo) {
+	const { repo } = remult.context.feedbackOptions
+	return (
+		!!r &&
+		r.owner.login.toLowerCase() === repo.owner.toLowerCase() &&
+		r.name.toLowerCase() === repo.name.toLowerCase()
+	)
+}
+
+const notFeedbackIssue = () => new EntityError({ message: 'feedback: not a feedback issue' })
+const notFeedbackMilestone = () =>
+	new EntityError({ message: 'feedback: not a feedback milestone' })
+
+// The token can write far more than feedback (node ids are global): never trust the caller's id.
+async function feedbackIssue(issueId: string) {
+	const data = await getGitHub(
+		`query FeedbackIssue($id: ID!) {
+      node(id: $id) {
+        ... on Issue {
+          id
+          number
+          title
+          repository { name owner { login } }
+          milestone { title }
+          labels(first: 25) { nodes { id name } }
+        }
+      }
+    }`,
+		{ id: issueId },
+	)
+	const issue = data.node as {
+		id: string
+		number: number
+		title: string
+		repository?: GitHubRepo
+		milestone?: { title: string } | null
+		labels: { nodes: Label[] }
+	} | null
+	if (!issue || !isFeedbackRepo(issue.repository) || !inFeedbackScope(issue))
+		throw notFeedbackIssue()
+	return issue
+}
+
+/** Drops the highlight label: the user answered. */
+function keptLabelIds(labels: Label[]) {
+	const highlight = remult.context.feedbackOptions.highlight_label
+	return (highlight ? labels.filter((c) => c.name !== highlight) : labels).map((c) => c.id)
+}
+
 export class FeedbackController {
 	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback' })
 	static async getMilestones() {
@@ -151,6 +226,7 @@ export class FeedbackController {
 	      ) {
 	        repository(name: $repository, owner: $owner) {
 	          milestone(number: $milestoneNumber) {
+	            title
 	            issues(first: $take, after: $cursor, filterBy: $filters, orderBy: $issueOrder) {
 	              nodes {
 	                id
@@ -176,14 +252,13 @@ export class FeedbackController {
 					milestoneNumber,
 					filters: {
 						// GitHub treats `labels: []` as "match nothing", so omit the key when unset.
-						labels: remult.context.feedbackOptions.milestones?.labels_filters?.length
-							? remult.context.feedbackOptions.milestones.labels_filters
-							: undefined,
+						labels: scopeLabels().length ? scopeLabels() : undefined,
 						states: [issueState],
 					},
 					issueOrder,
 				},
 			)
+			if (!inFeedbackMilestone(data.repository.milestone)) throw notFeedbackMilestone()
 
 			return data.repository.milestone.issues.nodes.map((issue: any) => {
 				const labels: string[] = issue.labels.nodes.map((label: any) => label.name)
@@ -227,6 +302,7 @@ export class FeedbackController {
 	    bodyHTML
 	    state
 	    title
+	    milestone { title }
 	    labels(first: 25){
 	      nodes{
 	        id
@@ -258,6 +334,7 @@ export class FeedbackController {
 					issueNumber,
 				},
 			)
+			if (!data.repository.issue || !inFeedbackScope(data.repository.issue)) throw notFeedbackIssue()
 
 			type Item = { bodyHTML: string; who?: string; createdAt: Date; public: boolean; title: string }
 			const items: Item[] = []
@@ -342,6 +419,7 @@ export class FeedbackController {
 				`query RepoInfo(
 	        $repository: String!
 	        $owner: String!
+	        $milestoneId: ID!
 	      ) {
 	        repository(name: $repository, owner: $owner) {
 	          id
@@ -352,16 +430,24 @@ export class FeedbackController {
 	            }
 	          }
 	        }
+	        milestone: node(id: $milestoneId) {
+	          ... on Milestone { title repository { id } }
+	        }
 	      }`,
 				{
 					repository: remult.context.feedbackOptions.repo.name,
 					owner: remult.context.feedbackOptions.repo.owner,
+					milestoneId,
 				},
 			)
 
 			const repoInfoData = repoInfo.repository as {
 				id: string
 				labels: { nodes: { id: string; name: string }[] }
+			}
+			const milestone = repoInfo.milestone as { title: string; repository?: { id: string } } | null
+			if (milestone?.repository?.id !== repoInfoData.id || !inFeedbackMilestone(milestone)) {
+				throw notFeedbackMilestone()
 			}
 
 			const wanted = new Set([remult.context.feedbackOptions.create_label, ...labels])
@@ -412,26 +498,27 @@ export class FeedbackController {
 	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback' })
 	static async addCommentOnIssue(
 		issueId: string,
-		issueNumber: number,
-		title: string,
+		/** Ignored: re-read server-side. */
+		_issueNumber: number,
+		/** Ignored: re-read server-side. */
+		_title: string,
 		body: string,
 		metadata: { page: string },
-		labels: { id: string; name: string }[],
+		/** Ignored: re-read server-side. */
+		_labels: Label[],
 		attachments: FeedbackAttachment[] = [],
 	) {
 		if (import.meta.env.SSR) {
 			const fullBody = withAttachments(body, attachments)
+			const issue = await feedbackIssue(issueId)
 			const inputComment: { subjectId: string; body: string } = {
-				subjectId: issueId,
+				subjectId: issue.id,
 				body: fullBody,
 			}
 
 			const inputIssue: { id: string; labelIds: string[] } = {
-				id: issueId,
-				labelIds: (remult.context.feedbackOptions.highlight_label
-					? labels.filter((c) => c.name !== remult.context.feedbackOptions.highlight_label)
-					: labels
-				).map((c) => c.id),
+				id: issue.id,
+				labelIds: keptLabelIds(issue.labels.nodes),
 			}
 
 			await getGitHub(
@@ -461,11 +548,11 @@ export class FeedbackController {
 					user: remult.user,
 					metadata,
 				}) ?? metadata
-			await addMetaData(issueId, feedbackMetadata)
+			await addMetaData(issue.id, feedbackMetadata)
 
 			remult.context.feedbackOptions.saved?.({
-				number: issueNumber,
-				title,
+				number: issue.number,
+				title: issue.title,
 				body: fullBody,
 				metadata: feedbackMetadata,
 			})
@@ -476,18 +563,20 @@ export class FeedbackController {
 	}
 
 	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback' })
-	static async close(issueId: string, labels: { id: string; name: string }[]) {
+	static async close(
+		issueId: string,
+		/** Ignored: re-read server-side. */
+		_labels: Label[] = [],
+	) {
 		if (import.meta.env.SSR) {
+			const issue = await feedbackIssue(issueId)
 			const inputClose: { issueId: string } = {
-				issueId,
+				issueId: issue.id,
 			}
 
 			const inputIssue: { id: string; labelIds: string[] } = {
-				id: issueId,
-				labelIds: (remult.context.feedbackOptions.highlight_label
-					? labels.filter((c) => c.name !== remult.context.feedbackOptions.highlight_label)
-					: labels
-				).map((c) => c.id),
+				id: issue.id,
+				labelIds: keptLabelIds(issue.labels.nodes),
 			}
 
 			await getGitHub(
@@ -518,8 +607,9 @@ export class FeedbackController {
 	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback' })
 	static async reOpen(issueId: string) {
 		if (import.meta.env.SSR) {
+			const issue = await feedbackIssue(issueId)
 			const input: { issueId: string } = {
-				issueId,
+				issueId: issue.id,
 			}
 
 			await getGitHub(
