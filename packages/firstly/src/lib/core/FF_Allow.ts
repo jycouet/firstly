@@ -1,4 +1,12 @@
-import { remult } from 'remult'
+import { getEntityRef, remult } from 'remult'
+
+// An existing row stays its stored owner's: the incoming value alone is not enough.
+const isOwner = (entity: unknown, col: string) => {
+	const me = remult.user?.id
+	if (!me || (entity as any)?.[col] !== me) return false
+	const ref = entity ? getEntityRef(entity, false) : undefined
+	return !ref || ref.isNew() || ref.fields.find(col).originalValue === me
+}
 
 /**
  * Row-level allow helpers (for `allowApiUpdate`, `allowApiDelete`, ...).
@@ -33,7 +41,7 @@ export const FF_Allow = {
 	owner:
 		<T>(col: keyof T & string = 'userId' as keyof T & string) =>
 		(entity?: T) =>
-			!!remult.user?.id && (entity as any)?.[col] === remult.user.id,
+			isOwner(entity, col),
 
 	/**
 	 * Allow when the current user has any of the given `roles`, OR when the
@@ -57,6 +65,5 @@ export const FF_Allow = {
 	ownerOr:
 		<T>({ col = 'userId' as keyof T & string, roles }: { col?: keyof T & string; roles: string[] }) =>
 		(entity?: T) =>
-			roles.some((r) => remult.isAllowed(r)) ||
-			(!!remult.user?.id && (entity as any)?.[col] === remult.user.id),
+			roles.some((r) => remult.isAllowed(r)) || isOwner(entity, col),
 }
