@@ -267,6 +267,20 @@ class Manager {
 	@Fields.string() phone = ''
 }
 
+@Entity('eqStaff', {
+	id: 'code',
+	ai: {
+		defaultFields: ['code'],
+		fields: ['code', 'salary'],
+		bareFields: ['salary'],
+		fieldsAllowed: ['HR'],
+	},
+} as never)
+class Staff {
+	@Fields.string() code = ''
+	@Fields.integer() salary = 0
+}
+
 @Entity('eqTags', {
 	id: 'id',
 	apiPrefilter: { label: { $ne: 'hidden' } },
@@ -435,6 +449,16 @@ describe('entityQuery sections and rights', () => {
 		expect(index(Manager)).toBe('code name')
 	})
 
+	it('returns no bare field the caller may not read', async () => {
+		await repo(Staff).insert([{ code: 'ceo', salary: 420000 }])
+		as()
+		expect(index(Staff)).toBe('code')
+		expect(parse(await queryEntity(Staff, {})).rows).toEqual([{ code: 'ceo' }])
+		as('HR')
+		expect(index(Staff)).toBe('code salary | without select: salary')
+		expect(parse(await queryEntity(Staff, {})).rows).toEqual([{ code: 'ceo', salary: 420000 }])
+	})
+
 	it('expands a section into its fields, related fields and related rows, through their gates', async () => {
 		const answer = parse(await queryEntity(Site, { where: { code: 'ARENA' }, select: ['general'] }))
 		expect(answer.rows).toEqual([
@@ -520,8 +544,7 @@ describe('entityQuery gates', () => {
 		expect(bodies).toEqual(['shown', 'from a stranger'])
 	})
 
-	// Related rows are bounded by their parent and their own apiPrefilter: the scope reads the root only.
-	it('narrows rows and groups by the app scope, before the read', async () => {
+	it('narrows rows, related rows and groups by the app scope, before the read', async () => {
 		const asked: string[] = []
 		configureEntityQuery({
 			scope: (entity, { where }) => {
@@ -531,10 +554,11 @@ describe('entityQuery gates', () => {
 		})
 		const text = await queryEntity(Ticket, { select: ['comments'] })
 		expect(ids(text)).toEqual(['t1'])
-		expect(parse(text).rows[0].comments.map((c: { id: string }) => c.id)).toEqual(['c1', 'c3'])
+		expect(parse(text).rows[0].comments.map((c: { id: string }) => c.id)).toEqual(['c1'])
 		const groups = await queryEntity(Ticket, { where: { title: { $ne: '' } }, groupBy: ['ownerId'] })
 		expect(parse(groups).groups).toEqual([{ ownerId: 'me', $count: 1 }])
-		expect(asked).toEqual(['eqTickets', 'eqTickets with where'])
+		expect(asked).toContain('eqComments')
+		expect(asked).toContain('eqTickets with where')
 	})
 
 	it('never shows, returns or filters by a field the api leaves out', async () => {

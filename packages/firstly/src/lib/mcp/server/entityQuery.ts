@@ -248,7 +248,7 @@ export interface EntityQueryHooks {
 		// A few words the index carries beside the name, for a name that does not say what it holds.
 		hint?: string
 	}
-	// Who the caller may read: ANDed with the where and the apiPrefilter before the read. Related rows are bounded by their parent and their own apiPrefilter.
+	// Who the caller may read: ANDed with the where and the apiPrefilter before the read, on the root and on every related entity.
 	scope: (entity: EntityMetadata, query: ScopeQuery) => ScopeFilter | Promise<ScopeFilter>
 	// A value-list item's caption in an answer's legend, in the caller's language; the catalog, shared by every caller, keeps remult's caption.
 	caption: (item: ValueListItem) => string | undefined
@@ -440,7 +440,8 @@ function fieldIndex(
 		const joins = joinColumns(r).related
 		return `${key}(${names(readableFields(info.toEntity).filter((f) => !joins.includes(f.key)))})`
 	})
-	const bare = aiOptions(entity).bareFields ?? []
+	const readable = new Set(readableFields(entity).map((f) => f.key))
+	const bare = (aiOptions(entity).bareFields ?? []).filter((k) => readable.has(k))
 	return [
 		names(readableFields(entity)),
 		bare.length && `without select: ${bare.join(' ')}`,
@@ -747,7 +748,8 @@ async function planRelated(
 		valueError(fields, where) ??
 		meError(where)
 	if (badValue) return `include ${relation.key}: ${badValue}`
-	const prefilter = await apiPrefilterOf(target)
+	// The scope too: an entity the app scopes must not leak through a relation pointing at it.
+	const { prefilter } = await readFilter(target, { where })
 	const typedWhere = fromJsonValues(fields, where)
 	const refs: RelatedPlan[] = []
 	for (const ref of carried ? [] : carriedRelations(target, parent))
@@ -1080,7 +1082,7 @@ async function runQuery(entityClass: ClassType<object>, query: EntityQuery) {
 	collectKeys(where, whereKeys)
 	const keys = select?.length
 		? [...new Set([...defaultFields, ...selectedFields])]
-		: [...new Set([...defaultFields, ...bareFields, ...whereKeys])]
+		: [...new Set([...defaultFields, ...bareFields.filter((k) => valid.has(k)), ...whereKeys])]
 	// remult hands find({ args }) to a sqlExpression alone: the context is what reaches a serverExpression and
 	// a relation's findOptions. Each tools/call has its own context, and one read at a time holds it.
 	remult.context.queryArgs = args.value
