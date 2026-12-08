@@ -126,6 +126,13 @@ export class FieldDecider<entityType> {
 		if (!options?.excludeValues) this.excludedValues = []
 		// @ts-ignore
 		else this.excludedValues = options.excludeValues(meta.fields)
+		// Log readers are not the field's readers: mask anything the API does not show to everyone.
+		this.excludedValues.push(
+			...meta.fields.toArray().filter((c) => {
+				const inApi = c.metadata.options.includeInApi
+				return inApi !== undefined && inApi !== true
+			}),
+		)
 		this.excludedFields.push(
 			...meta.fields.toArray().filter((c) => c.metadata.options.serverExpression),
 		)
