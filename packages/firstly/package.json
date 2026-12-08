@@ -43,17 +43,25 @@
   },
   "peerDependencies": {
     "@sveltejs/kit": "^3.0.0",
+    "@tmcp/adapter-valibot": "^0.1.6",
     "remult": ">=3.5.0-next.1",
-    "svelte": ">=5"
+    "svelte": ">=5",
+    "valibot": "^1.4.0"
   },
   "peerDependenciesMeta": {
     "@sveltejs/kit": {
+      "optional": true
+    },
+    "@tmcp/adapter-valibot": {
       "optional": true
     },
     "remult": {
       "optional": true
     },
     "svelte": {
+      "optional": true
+    },
+    "valibot": {
       "optional": true
     }
   },
@@ -69,6 +77,7 @@
     "@sveltejs/vite-devtools-svelte": "catalog:devtools",
     "@sveltejs/vite-plugin-svelte": "catalog:sveltekit",
     "@tailwindcss/vite": "catalog:ui",
+    "@tmcp/adapter-valibot": "catalog:mcp",
     "@types/pg": "catalog:db",
     "@typescript/native-preview": "catalog:tooling",
     "@vitejs/devtools": "catalog:devtools",
@@ -86,6 +95,7 @@
     "tailwindcss": "catalog:ui",
     "tslib": "catalog:tooling",
     "typescript": "catalog:tooling",
+    "valibot": "catalog:mcp",
     "vite": "catalog:tooling",
     "vitest": "catalog:testing"
   },
@@ -173,6 +183,14 @@
     "./mail/server": {
       "types": "./esm/mail/server/index.d.ts",
       "default": "./esm/mail/server/index.js"
+    },
+    "./mcp": {
+      "types": "./esm/mcp/index.d.ts",
+      "default": "./esm/mcp/index.js"
+    },
+    "./mcp/server": {
+      "types": "./esm/mcp/server/index.d.ts",
+      "default": "./esm/mcp/server/index.js"
     },
     "./carbone": {
       "types": "./esm/carbone/index.d.ts",
