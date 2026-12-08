@@ -23,7 +23,7 @@ class ClUser {
 describe('changeLog', () => {
 	beforeEach(() => {
 		remult.dataProvider = new InMemoryDataProvider()
-		remult.user = { id: 'u1', roles: [Roles_ChangeLog.ChangeLog_Admin] }
+		remult.user = { id: 'u1', roles: [Roles_ChangeLog.ChangeLog_Admin] } as typeof remult.user
 	})
 
 	it('masks the values the API hides', async () => {
