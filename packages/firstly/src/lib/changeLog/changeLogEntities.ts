@@ -1,5 +1,7 @@
 import { Entity, Fields } from 'remult'
 
+import { apiReadersOnly } from '../core/apiReadersOnly'
+
 export const Roles_ChangeLog = {
 	ChangeLog_Admin: 'ChangeLog.Admin',
 }
@@ -10,14 +12,17 @@ export interface change {
 	newValue: string
 }
 
-@Entity<ChangeLog>('_ff_change_logs', {
-	caption: 'FF Change Logs',
-	// Audit trail: written server-side only.
-	allowApiRead: Roles_ChangeLog.ChangeLog_Admin,
-	defaultOrderBy: {
-		changeDate: 'desc',
-	},
-})
+@Entity<ChangeLog>(
+	'_ff_change_logs',
+	apiReadersOnly({
+		caption: 'FF Change Logs',
+		// Audit trail: written server-side only.
+		allowApiRead: Roles_ChangeLog.ChangeLog_Admin,
+		defaultOrderBy: {
+			changeDate: 'desc',
+		},
+	}),
+)
 export class ChangeLog {
 	@Fields.id()
 	id = ''

@@ -1,5 +1,6 @@
 import { Entity, Fields, repo } from 'remult'
 
+import { apiReadersOnly } from '../core/apiReadersOnly'
 import { FF_Role } from '../core/common'
 import { Roles_SqlAdmin } from './Roles_SqlAdmin'
 
@@ -22,27 +23,30 @@ const admins = [Roles_SqlAdmin.SqlAdmin_Admin, FF_Role.FF_Role_Admin]
 // can name is noise, not history. So only a dead token can be deleted: killing
 // a live one is always a revoke.
 export const SQL_TOKEN_DELETE_LIVE = 'Revoke a live token before deleting it'
-@Entity<SqlToken>('_ff_sql_tokens', {
-	caption: 'FF Sql Tokens',
-	// Admins means a session: a bearer is only ever resolved for the exec path
-	// (`server/index.ts`), so a token reaching this entity is an anonymous request.
-	allowApiRead: admins,
-	allowApiUpdate: admins,
-	allowApiDelete: admins,
-	defaultOrderBy: { createdAt: 'desc' },
-	saving: (t, e) => {
-		if (!e.isNew && e.fields.revokedAt.valueChanged() && !t.revokedAt) {
-			throw new Error('A revoked token stays revoked')
-		}
-	},
-	deleting: (t) => {
-		if (isSqlTokenLive(t)) throw new Error(SQL_TOKEN_DELETE_LIVE)
-	},
-	// After, not before: a failed row delete must not have dropped the calls already.
-	deleted: async (t) => {
-		await repo(SqlTokenCall).deleteMany({ where: { tokenId: t.id } })
-	},
-})
+@Entity<SqlToken>(
+	'_ff_sql_tokens',
+	apiReadersOnly({
+		caption: 'FF Sql Tokens',
+		// Admins means a session: a bearer is only ever resolved for the exec path
+		// (`server/index.ts`), so a token reaching this entity is an anonymous request.
+		allowApiRead: admins,
+		allowApiUpdate: admins,
+		allowApiDelete: admins,
+		defaultOrderBy: { createdAt: 'desc' },
+		saving: (t, e) => {
+			if (!e.isNew && e.fields.revokedAt.valueChanged() && !t.revokedAt) {
+				throw new Error('A revoked token stays revoked')
+			}
+		},
+		deleting: (t) => {
+			if (isSqlTokenLive(t)) throw new Error(SQL_TOKEN_DELETE_LIVE)
+		},
+		// After, not before: a failed row delete must not have dropped the calls already.
+		deleted: async (t) => {
+			await repo(SqlTokenCall).deleteMany({ where: { tokenId: t.id } })
+		},
+	}),
+)
 export class SqlToken {
 	@Fields.id() id = ''
 	@Fields.string({ allowApiUpdate: false }) name = ''
@@ -59,11 +63,14 @@ export class SqlToken {
 	@Fields.date({ allowNull: true }) revokedAt: Date | null = null
 }
 
-@Entity<SqlTokenCall>('_ff_sql_token_calls', {
-	caption: 'FF Sql Token Calls',
-	allowApiRead: admins,
-	defaultOrderBy: { ts: 'desc' },
-})
+@Entity<SqlTokenCall>(
+	'_ff_sql_token_calls',
+	apiReadersOnly({
+		caption: 'FF Sql Token Calls',
+		allowApiRead: admins,
+		defaultOrderBy: { ts: 'desc' },
+	}),
+)
 export class SqlTokenCall {
 	@Fields.id() id = ''
 	@Fields.string() tokenId = ''

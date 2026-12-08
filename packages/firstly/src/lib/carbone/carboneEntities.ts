@@ -1,5 +1,6 @@
 import { Entity, Field, Fields, remult, ValueListFieldType } from 'remult'
 
+import { apiReadersOnly } from '../core/apiReadersOnly'
 import { Roles_Carbon } from './Roles_Carbon'
 
 @ValueListFieldType()
@@ -11,11 +12,14 @@ export class CarbonLogAction {
 	constructor(public id: string) {}
 }
 
-@Entity<CarboneTemplate>('carboneTemplates', {
-	allowApiCrud: Roles_Carbon.Carbon_Admin,
-	allowApiRead: Roles_Carbon.Carbon_ViewTemplate,
-	defaultOrderBy: { updatedAt: 'desc' },
-})
+@Entity<CarboneTemplate>(
+	'carboneTemplates',
+	apiReadersOnly({
+		allowApiCrud: Roles_Carbon.Carbon_Admin,
+		allowApiRead: Roles_Carbon.Carbon_ViewTemplate,
+		defaultOrderBy: { updatedAt: 'desc' },
+	}),
+)
 export class CarboneTemplate {
 	@Fields.string({ required: true })
 	id!: string
@@ -30,10 +34,13 @@ export class CarboneTemplate {
 	extension = ''
 }
 
-@Entity<CarboneLog>('carboneLogs', {
-	allowApiCrud: Roles_Carbon.Carbon_Admin,
-	defaultOrderBy: { updatedAt: 'desc' },
-})
+@Entity<CarboneLog>(
+	'carboneLogs',
+	apiReadersOnly({
+		allowApiCrud: Roles_Carbon.Carbon_Admin,
+		defaultOrderBy: { updatedAt: 'desc' },
+	}),
+)
 export class CarboneLog {
 	@Fields.id()
 	id!: string
