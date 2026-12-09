@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test'
 const REGEX_DONE = /^Add Done/
 const REGEX_DOING = /^Add Doing/
 const REGEX_EDIT = /^Edit/
+const REGEX_MORE = /^More/
+const REGEX_REOPEN = /^Reopen/
 const ROW = 'Row made by a test'
 
 // A cold vite dev server transforms every module on the first load
@@ -79,6 +81,33 @@ test('grid: a save keeps the pages already loaded', async ({ page }) => {
 	await form.getByRole('button', { name: 'Save' }).click()
 	await expect(form).toHaveCount(0)
 	await expect(rows).toHaveCount(50)
+})
+
+test('grid: the + and a row open their own menu, inside a phone screen', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 800 })
+	await page.goto('/grid/menus')
+	const grid = page.locator('main')
+	const picked = page.locator('[data-picked]')
+	const menu = page.getByRole('menu')
+	await expect(grid.locator('tbody tr.row').first()).toBeVisible()
+
+	await grid.getByRole('button', { name: 'Add', exact: true }).click()
+	await page.getByRole('menuitem', { name: 'From a template' }).click()
+	await expect(picked).toContainText('New from a template')
+	await expect(menu).toHaveCount(0)
+
+	const open = grid.locator('tbody tr.row', { hasNotText: 'Done' }).first()
+	await open.getByRole('button', { name: REGEX_MORE }).click()
+	await expect(page.getByRole('menuitem', { name: REGEX_REOPEN })).toBeVisible()
+	// the hint makes the widest line: it wraps before the menu leaves the screen
+	await expect
+		.poll(async () => {
+			const box = (await menu.boundingBox())!
+			return box.x >= 0 && box.x + box.width <= 390
+		})
+		.toBe(true)
+	await page.getByRole('menuitem', { name: 'Duplicate' }).click()
+	await expect(picked).toContainText('Duplicate')
 })
 
 test('grid: a row is created, edited and deleted through the form', async ({ page, request }) => {

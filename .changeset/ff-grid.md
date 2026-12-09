@@ -4,6 +4,10 @@
 
 `FF_Grid` with search, filters, views, sort and sums, and the `FF_Config.grid.openForm` seam for your own form
 
+Its labels are English: translate them through `FF_Config.messages.grid`.
+
+A menu too wide for the screen stays inside it: a long `hint` goes under its caption.
+
 A paginated `ff().many()` keeps the pages it has loaded after a write.
 
 `ffConfig`, `setFFConfig` and the config types are typed again in the published package.
