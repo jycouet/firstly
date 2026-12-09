@@ -11,10 +11,13 @@
 		--ff-tx: #dde6ec;
 		--ff-tx-2: #a3b3bd;
 		--ff-tx-3: #93a2ad;
+		/* tx-3 reads as a typed value next to tx-2 values: a placeholder is dimmer */
+		--ff-ph: color-mix(in oklab, var(--ff-tx) 45%, transparent);
 		--ff-pri: #1c8639;
 		--ff-pri-edge: #2cab52;
 		--ff-pri-lip: #0e4a1e;
 		--ff-pri-fg: #63d089;
+		--ff-pri-tx: #fff;
 		--ff-key: #323c41;
 		--ff-key-edge: #46525a;
 		--ff-key-lip: #0f1416;
@@ -64,6 +67,8 @@
 		line-height: 1;
 		white-space: nowrap;
 		text-decoration: none;
+		/* a reset (Tailwind's preflight) leaves a button on the arrow */
+		cursor: pointer;
 		transition:
 			transform 0.14s var(--ff-ease),
 			box-shadow 0.14s var(--ff-ease);
@@ -94,7 +99,7 @@
 		--ff-key-lip: var(--ff-pri-lip);
 		border-color: var(--ff-pri-edge);
 		background: var(--ff-pri);
-		color: #fff;
+		color: var(--ff-pri-tx);
 	}
 	.ff-key > svg {
 		flex: none;
@@ -130,7 +135,7 @@
 		color: var(--ff-tx-2);
 	}
 	.ff-key.pri.busy > .ff-spin {
-		color: #fff;
+		color: var(--ff-pri-tx);
 	}
 	/* flat: a key inside a row, a header or a title line */
 	.ff-key.flat,
@@ -241,8 +246,7 @@
 	}
 	.ff-ctl ::placeholder,
 	.ff-ctl::placeholder {
-		/* tx-3 reads as a typed value next to tx-2 values; as dim as FF_Select's (preflight) */
-		color: color-mix(in oklab, var(--ff-tx) 45%, transparent);
+		color: var(--ff-ph);
 	}
 	.ff-ctl.num,
 	.ff-ctl.num input {
@@ -300,7 +304,7 @@
 		width: 15px;
 		height: 15px;
 		stroke-width: 3.2;
-		color: #fff;
+		color: var(--ff-pri-tx);
 		visibility: hidden;
 	}
 	.ff-chk[aria-checked='true'],
@@ -309,14 +313,17 @@
 		background: var(--ff-pri);
 		box-shadow: 0 2px 0 var(--ff-pri-lip);
 	}
-	input[type='checkbox'].ff-chk:checked {
-		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
-		background-repeat: no-repeat;
-		background-position: center;
-		background-size: 15px;
+	/* the check is a mask, not a picture: it takes the colour written on the primary */
+	input[type='checkbox'].ff-chk:checked::before {
+		content: '';
+		width: 15px;
+		height: 15px;
+		background: var(--ff-pri-tx);
+		mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E")
+			center / 15px no-repeat;
 	}
 	input[type='radio'].ff-chk:checked {
-		background-image: radial-gradient(circle, #fff 0 3.5px, transparent 4.5px);
+		background-image: radial-gradient(circle, var(--ff-pri-tx) 0 3.5px, transparent 4.5px);
 	}
 	.ff-chk[aria-checked='true'] .ff-ic {
 		visibility: visible;
