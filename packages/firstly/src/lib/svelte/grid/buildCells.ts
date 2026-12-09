@@ -75,7 +75,8 @@ export function buildCells<E>(
 			col: spacer ? undefined : (colRaw as keyof E & string),
 			field,
 			kind,
-			caption: (isObj && item.caption) || field?.caption || '',
+			// an empty caption is a choice: the column has no name
+			caption: (isObj ? item.caption : undefined) ?? field?.caption ?? '',
 			ui,
 			inputType: field ? getInputType(field, ui) : 'text',
 			computed: field ? isComputedField(field) : false,

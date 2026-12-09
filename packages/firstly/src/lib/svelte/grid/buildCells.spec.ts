@@ -46,6 +46,11 @@ describe('buildCells', () => {
 		expect(byCol['title'].kind).toBe('field')
 	})
 
+	it('keeps an empty caption: the column has no name', () => {
+		const cells = buildCells(meta, [{ col: 'title', caption: '' }, { col: 'title' }])
+		expect(cells.map((c) => c.caption)).toEqual(['', 'Title'])
+	})
+
 	it('selected: terse keys + config object, in order', () => {
 		const cells = buildCells(meta, ['title', { col: 'amount', class: 'col-span-2' }])
 		expect(cells.map((c) => c.col)).toEqual(['title', 'amount'])
