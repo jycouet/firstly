@@ -23,7 +23,8 @@
 
 	const links: { path: string; text: string; target?: string }[] = [
 		{ path: route('/'), text: 'Home' },
-		{ path: route('/ff-repo'), text: 'Demo Grid' },
+		{ path: route('/grid'), text: 'Grid' },
+		{ path: route('/ff-repo'), text: 'Cells' },
 		{ path: '/dialog', text: 'Dialogs' },
 		{ path: route('/select'), text: 'Select & Menu' },
 		{ path: route('/skin'), text: 'Skin' },

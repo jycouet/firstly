@@ -66,8 +66,7 @@
 						{#if vw.isMine(v)}
 							<span class="vmark" title={resolveMessage(t.myView)}><GridIcon name="star" small /></span>
 						{:else}
-							<span class="vmark" title={resolveMessage(t.sharedView)}
-								><GridIcon name="lock" small /></span
+							<span class="vmark" title={resolveMessage(t.sharedView)}><GridIcon name="lock" small /></span
 							>
 						{/if}
 					</button>
