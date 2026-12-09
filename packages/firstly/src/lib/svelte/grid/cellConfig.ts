@@ -1,6 +1,6 @@
 import type { FieldMetadata } from 'remult'
 
-import { ffConfig } from '../FF_Config.svelte.js'
+import { ffConfig } from '../ffConfig.svelte.js'
 import type { CellConfig, CellElementConfig, CellUI } from './cellTypes.js'
 
 /** firstly's built-in geometry: label/error share a row, content + hint full width. */

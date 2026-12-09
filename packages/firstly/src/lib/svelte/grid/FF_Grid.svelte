@@ -15,7 +15,7 @@
 	import { ff } from '../ff.svelte.js'
 	import type { FF_Many } from '../ff.svelte.js'
 	import FF_Config from '../FF_Config.svelte'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import { toast } from '../toast.js'
 	import Icon from '../ui/Icon.svelte'
 	import { resolveCellComponent } from './cellComponent.js'
@@ -214,12 +214,17 @@
 		const askedSearch = params?.get('search') ?? ''
 		if (askedView || askedSearch || Object.keys(asked).length) vw.open(askedView, asked, askedSearch)
 		else if (view && !Object.keys(values).length) vw.pick(view)
-		// a link or a bound value knows a relation by its id: the name is read once, and given back
-		void namePicked(filterFields, values)
-			.then((named) => {
-				if (Object.keys(named).length) values = withNames(values, named)
-			})
-			.catch(() => undefined)
+	})
+	// a link, a view or the screen knows a relation by its id: its name is read, and given back
+	$effect(() => {
+		const asked = values
+		untrack(() => {
+			void namePicked(filterFields, asked)
+				.then((named) => {
+					if (Object.keys(named).length) values = withNames(values, named)
+				})
+				.catch(() => undefined)
+		})
 	})
 
 	const baseWhere = $derived({
@@ -386,8 +391,16 @@
 	)
 	// a grid without a bar is a list inside a record
 	const compact = $derived(compactProp ?? barHidden)
-	// without a bar, the count still shows once there is more than a page
-	const showBar = $derived(!barHidden || (strategy === 'paginate' && count > fullMeta.pageSize))
+	// a field is searched under the name its column shows
+	const searchNames = $derived(
+		fullMeta.searchFields
+			.map((f) => fullMeta.cells.find((c) => c.field?.key === f.key)?.caption ?? f.caption)
+			.join(', '),
+	)
+	// without a bar, the count still shows once there is more than a page, or when the grid is told it is a screen
+	const showBar = $derived(
+		!barHidden || compactProp === false || (strategy === 'paginate' && count > fullMeta.pageSize),
+	)
 
 	const canInsert = $derived(!!fullMeta.insert)
 	const canEdit = $derived(!!fullMeta.update)
@@ -636,7 +649,9 @@
 			await follow(before)
 		}
 	}
-	const deleteTopic = (row: T) => entityItem(repoCurrent, row).caption ?? ''
+	// what the confirm names: the delete action's own title, else the row as a link says it
+	const deleteTopic = (row: T) =>
+		fullMeta.delete?.title?.(row) ?? entityItem(repoCurrent, row).caption ?? ''
 	/** `true` once the row is gone. */
 	const remove = async (row: T) => {
 		if (!(await dialog.confirmDelete(deleteTopic(row))).ok) return false
@@ -922,7 +937,7 @@
 				fields={barHidden ? [] : filterFields}
 				bind:values
 				bind:search
-				searchPlaceholder={barHidden ? '' : fullMeta.searchFields.map((f) => f.caption).join(', ')}
+				searchPlaceholder={barHidden ? '' : searchNames}
 				{baseWhere}
 				{prefs}
 				{vw}

@@ -37,12 +37,15 @@
 <style>
 	.choice {
 		display: grid;
-		grid-template-rows: 15px 19px;
+		grid-template-rows: 15px auto;
 		align-content: center;
 		flex: none;
+		/* its own layer, so a target that reaches under the label stays under the values of the row above */
+		isolation: isolate;
 		max-width: 100%;
-		height: 42px;
-		padding: 0 9px;
+		/* as high as a slot on one line, under either box-sizing */
+		min-height: 36px;
+		padding: 3px 9px;
 		border: 1px solid transparent;
 		border-radius: var(--ff-r);
 		background: var(--ff-well);
@@ -56,10 +59,12 @@
 		color: var(--ff-tx-2);
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		pointer-events: none;
 	}
 	/* the picked value is a small tinted tile: tone plus shape */
 	.ch {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 2px;
 		margin: 0 -6px;
 	}
@@ -82,6 +87,7 @@
 	button::before {
 		content: '';
 		position: absolute;
+		z-index: -1;
 		inset: -19px 0 -6px;
 	}
 	button:hover {

@@ -16,7 +16,7 @@
 
 	import type { BaseItem } from '../../core/BaseEnum.js'
 	import { resolveMessage } from '../dialog.svelte.js'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import Icon from './Icon.svelte'
 	import { LibIcon_Add, LibIcon_Check, LibIcon_ChevronDown, LibIcon_Cross } from './LibIcon.js'
 

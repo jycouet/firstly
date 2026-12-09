@@ -16,7 +16,9 @@ export type {
 	CellMode,
 	HubConfig,
 	ActionConfig,
+	GridOpenForm,
 } from './cellTypes.js'
+export type { GridMessages } from './gridMessages.js'
 export { default as FF_Cell } from './FF_Cell.svelte'
 export { default as FF_CellValue } from './FF_CellValue.svelte'
 export { default as GroupFields } from './GroupFields.svelte'

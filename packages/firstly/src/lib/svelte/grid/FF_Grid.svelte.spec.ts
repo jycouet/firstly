@@ -3,8 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { Entity, Fields, InMemoryDataProvider, Relations, remult, repo } from 'remult'
 
+import { dialog } from '../dialog.svelte.js'
 import GridConfig from './_test/GridConfig.svelte'
 import FF_Grid from './FF_Grid.svelte'
+
+const REGEX_FRUIT = /^the fruit (Kiwi|Mango)$/
 
 @Entity('ffg_owner', { allowApiCrud: true })
 class Owner {
@@ -18,6 +21,7 @@ class Row {
 	@Fields.string() name = ''
 	@Fields.boolean() done = false
 	@Fields.number() size = 0
+	@Fields.string({ includeInApi: false }) secret = ''
 	@Fields.string() ownerId = ''
 	@Relations.toOne<Row, Owner>(() => Owner, 'ownerId') owner?: Owner
 }
@@ -260,5 +264,48 @@ describe('FF_Grid', () => {
 		expect(mine.textContent).toContain('Clear all')
 		mine.querySelector('button')!.click()
 		await vi.waitFor(() => expect(rows().length).toBe(1))
+	})
+
+	it('reads the name of a relation the screen binds later, by its id alone', async () => {
+		await repo(Owner).insert({ id: 'o1', name: 'Ada' })
+		await repo(Row).insert({ name: 'Kiwi', ownerId: 'o1' })
+		const props = $state<Record<string, unknown>>({ entity: Row, filters: ['owner'], values: {} })
+		target = document.createElement('div')
+		document.body.appendChild(target)
+		shown = mount(FF_Grid, { target, props: props as never })
+		await settled()
+		props.values = { owner: { set: [{ id: 'o1' }] } }
+		await vi.waitFor(() => expect(target.querySelector('.slot .vt')?.textContent).toBe('Ada'))
+	})
+
+	it('keeps its count when it is told it is no list inside a record', async () => {
+		await seed()
+		await grid({ compact: false })
+		expect(target.querySelector('.gv.dense')).toBeNull()
+		await vi.waitFor(() => expect(target.querySelector('.count')?.textContent?.trim()).toBe('2'))
+		expect(searchBox()).toBeNull()
+	})
+
+	it('names the row in the delete confirm with delete.title', async () => {
+		await seed()
+		const confirm = vi.spyOn(dialog, 'confirmDelete').mockResolvedValue({ ok: false })
+		await grid({ update: false, delete: { title: (r: Row) => `the fruit ${r.name}` } })
+		target.querySelector<HTMLButtonElement>('.rowbtn.del')!.click()
+		await vi.waitFor(() => expect(confirm).toHaveBeenCalledTimes(1))
+		expect(confirm.mock.calls[0][0]).toMatch(REGEX_FRUIT)
+		confirm.mockRestore()
+	})
+
+	it('says a search field under the name its column shows', async () => {
+		await seed()
+		await grid({ searchFields: ['name'], cells: [{ col: 'name', caption: 'Fruit' }, 'size'] })
+		expect(searchBox()!.placeholder).toBe('Fruit')
+	})
+
+	it('searches no field the caller cannot read', async () => {
+		await seed()
+		await grid({ searchFields: ['name', 'secret'], filters: ['secret'] })
+		expect(searchBox()!.placeholder).toBe('Name')
+		expect(slotLabels()).not.toContain('Secret')
 	})
 })

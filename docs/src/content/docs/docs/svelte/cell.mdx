@@ -164,6 +164,7 @@ disabling, on a `ff(E).many` handle. It needs [`skin.css`](/docs/svelte/skin).
 - `include` / `aggregate` / `defaults` / `rowFilter` / `editable` - relations to load, sums (`aggregate: { sum: ['effort'] }`
   shows a line under the names), values a new row starts with, a client-side row filter, a row's pencil.
 - `onCreate` / `onEdit` / `onDelete` / `onSaved` / `onItems` - take over a form, or hear the result.
+  The delete confirm names the row with `delete.title(row)`, else with the entity's `displayValue`.
 - `compact`, `actions` (`'first'` / `'last'`), `hideSums`, `hideIfNoData` + `nodata`, `openNew` - how
   it renders. Snippets: `cell`, `header`, `toolbar`, `tagline`, `empty`.
 - Exports: `refresh()`, `items()`, `aggregates()`.
@@ -190,9 +191,13 @@ Three props feed the bar, each also readable from the entity `hub`:
 
 - No `filters`, no `searchFields`, no `views`, no `toolbar`: the bar is hidden, the grid is `compact`
   (a list inside a record), and the count stays only when there is more than one page.
+  `compact={false}` keeps the count.
+- A field the caller cannot read (`includeInApi`) is no search field and no filter, unless the entity
+  has a `static <key>Filter` for it.
 - A view is whole (`{ id, name, values?, search?, where? }`) or uses the `filters` shorthand: ids by
   field key. It only sets fields the grid offers as filters: what no filter can say goes in `where`.
 - `values` and `search` are bindable. `params` is read once at open: pass `page.url.searchParams`.
+  A relation bound by its id alone (`{ set: [{ id }] }`) gets its name from the grid.
 - The link keys are `view` (`?view=<id>`), `search`, and one per enum, boolean or relation filter:
   `?view=open&search=fix&status=OPEN,DOING&assignee=12`. A boolean takes `true` / `false`, a relation
   `null` for nobody. A number, date or text filter has no link key.
@@ -227,7 +232,8 @@ for the language of your app:
 <FF_Config messages={{ grid: { add: 'Ajouter', rowCount: (n) => `${n} lignes` } }}>...</FF_Config>
 ```
 
-Numbers and days use `FF_Config.date.locale`.
+Numbers and days of the bar use `FF_Config.date.locale`. A cell shows what its field's `displayValue`
+gives.
 
 ### Styling
 
@@ -328,6 +334,9 @@ On top of `ui`, `placeholder` and `href`, firstly adds to remult's options what 
   (what a relation's options look up for the typed text), and `hub`.
 - A `static <key>Filter(value)` on the entity replaces the default clause of that field: the search
   box calls it with the typed text, an enum filter with the picked id.
+- A field that holds a list of enum values (`inputType: 'selectArrayEnum'`, its values on
+  `valueConverter.values`) is a filter once the entity has its `static <key>Filter(ids)`: it gets
+  every picked id at once.
 
 ```ts
 export class Ticket {

@@ -5,7 +5,7 @@
 	import type { ClassType, EntityFilter } from 'remult'
 
 	import { resolveMessage } from '../../core/FF_Validators.js'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import FF_DateInput from '../ui/FF_DateInput.svelte'
 	import FF_OptionList from './FF_OptionList.svelte'
 	import { datePresets, loadOptions, type FilterField, type FilterValue } from './filterModel.js'

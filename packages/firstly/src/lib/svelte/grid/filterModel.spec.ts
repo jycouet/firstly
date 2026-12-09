@@ -113,7 +113,21 @@ class TestNote {
 	@Fields.integer({ allowNull: true })
 	weight: number | null = null
 
+	@Fields.string({ includeInApi: false })
+	secret = ''
+
+	@Fields.string({ includeInApi: false })
+	code = ''
+
+	@Fields.json<TestNote, string[]>({
+		inputType: 'selectArrayEnum',
+		valueConverter: { values: [TicketStatus.OPEN, TicketStatus.DONE] } as never,
+	})
+	tags: string[] = []
+
 	static titleFilter = (search: string) => ({ title: { $contains: `^${search}` } })
+	static codeFilter = (search: string) => ({ title: { $contains: search } })
+	static tagsFilter = (ids: string[]) => ({ title: { $in: ids } })
 }
 
 const fields = filterFieldsOf(
@@ -153,6 +167,20 @@ describe('filterFieldsOf', () => {
 			],
 		)
 		expect(f.map((x) => x.key)).toEqual(['qty'])
+	})
+
+	it('should offer no filter on a field the caller cannot read, unless the entity says how', () => {
+		const f = repo(TestNote).fields
+		const offered = filterFieldsOf(repo(TestNote), [{ field: f.secret }, { field: f.code }], [])
+		expect(offered.map((x) => x.key)).toEqual(['code'])
+	})
+
+	it('should take a list of enum values as one filter that gets every picked id', () => {
+		const [tags] = filterFieldsOf(repo(TestNote), [{ field: repo(TestNote).fields.tags }], [])
+		expect([tags.kind, tags.multi]).toEqual(['enum', true])
+		expect(clauseOf(TestNote, tags, pick('OPEN', 'DONE'))).toEqual(
+			TestNote.tagsFilter(['OPEN', 'DONE']),
+		)
 	})
 
 	it('filterFieldsOf labels a duplicate name with the English kind word', () => {

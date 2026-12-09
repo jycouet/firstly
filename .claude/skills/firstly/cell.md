@@ -44,16 +44,20 @@ Key rules:
   via `FF_CellValue`. Grid-only cell keys: `width`, `min`, `grow`, `wrap`, `hideBelow` (px), `sub`,
   `copy`, `cellClass`, `cellTitle`, and kinds `entity_link`, `baseItem`.
 - **Bar.** Shown only when it has `filters` (`true`: what columns can filter; a list: pinned first),
-  `searchFields`, `views` or a `toolbar`; else hidden and the grid is `compact`. Link keys: `view`
+  `searchFields`, `views` or a `toolbar`; else hidden and the grid is `compact` (`compact={false}`
+  keeps the count). A field the caller cannot read (`includeInApi`) is no search field and no filter.
+  A relation bound by id alone (`{ set: [{ id }] }`) gets its name from the grid. Link keys: `view`
   (`?view=<id>`), `search`, one per enum / boolean / relation filter. `params` is read once. Users keep pins and views in
   `ff.grid:<userId>:<gridKey>` (`prefs` swaps it).
 - **Form seam.** `onCreate` / `onEdit`, then the action's `component`, then
   `FF_Config.grid.openForm`, then the default `GroupFields` dialog (inputs: text, number, day,
-  boolean). Labels: `FF_Config.messages.grid` over English defaults; locale: `FF_Config.date.locale`.
+  boolean). Labels: `FF_Config.messages.grid` over English defaults; the bar's locale: `FF_Config.date.locale`.
 - **Remult options** firstly declares: field `suffix`, `suffixWithS`, `filterable`, `sortable`,
   `enumValues`, `filterNobodyLabel`, `skipForDefaultField`, `findOptionsForEdit`, `findOptionsLimit`;
   entity `displayValue`, `searchableFind`; a `static <key>Filter(value)` replaces a field's clause for
-  the search (typed text) and for an enum filter (picked id).
+  the search (typed text) and for an enum filter (picked id). A list of enum values
+  (`inputType: 'selectArrayEnum'` + `valueConverter.values`) filters through `static <key>Filter(ids)`.
+  The delete confirm names the row with `delete.title(row)`, else the entity's `displayValue`.
 - **UI naming ≠ security.** Dropping a field from `insert.cells` is UX only. Enforce on the field:
   `@Fields.boolean({ allowApiUpdate: (t) => !getEntityRef(t).isNew() })` makes it settable on edit but
   not insert (the API rejects it). The two are complementary - lock on the field, mirror in the UI.

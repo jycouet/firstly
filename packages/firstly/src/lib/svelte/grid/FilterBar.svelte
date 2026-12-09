@@ -6,7 +6,7 @@
 	import type { ClassType, EntityFilter } from 'remult'
 
 	import { resolveMessage } from '../../core/FF_Validators.js'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import FF_FilterSlot from './FF_FilterSlot.svelte'
 	import FilterEditor from './FilterEditor.svelte'
 	import {

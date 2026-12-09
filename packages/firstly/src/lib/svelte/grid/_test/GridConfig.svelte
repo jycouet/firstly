@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { setFFConfig, type FF_ConfigValue } from '../../FF_Config.svelte.js'
+	import { setFFConfig, type FF_ConfigValue } from '../../ffConfig.svelte.js'
 	import FF_Grid from '../FF_Grid.svelte'
 	import type { FF_GridProps } from '../gridConfig.js'
 

@@ -83,7 +83,7 @@ const sound = (v: FilterValue): FilterValue => {
 	})
 	return {
 		...(set.length
-			? { set: set.map((p) => ({ ...p, caption: String(p.caption ?? p.id ?? '') })) }
+			? { set: set.map((p) => ({ ...p, caption: typeof p.caption === 'string' ? p.caption : '' })) }
 			: {}),
 		...(Number.isFinite(v.min) ? { min: v.min } : {}),
 		...(Number.isFinite(v.max) ? { max: v.max } : {}),
@@ -181,6 +181,7 @@ export const filterFieldsOf = <E>(
 	) => {
 		if (!field || out.has(field.key) || field.options.filterable === false) return
 		const entity = repoCurrent.metadata.entityType as ClassType<unknown>
+		if (!askable(entity, field)) return
 		// a value computed on the server has no column to filter on: a relation has its key, an enum may say how
 		if (field.isServerExpression && !getRelationFieldInfo(field) && !saysHow(entity, field)) return
 		const meta = getFieldMetaType(field, true)
@@ -230,6 +231,10 @@ const customOf = (entity: ClassType<unknown>, key: string) =>
 	(entity as unknown as Record<string, ((v: unknown) => EntityFilter<unknown>) | undefined>)[
 		`${key}Filter`
 	]
+
+/** The server drops a clause on a field the caller cannot read, and an `$or` left with a hole matches every row. */
+export const askable = (entity: ClassType<unknown>, field: Field) =>
+	field.includedInApi() || !!customOf(entity, field.key)
 
 /** An enum that filters without a column: the entity's `<key>Filter`, or a `where` on each value. */
 const saysHow = (entity: ClassType<unknown>, field: Field) => {
@@ -425,6 +430,8 @@ export const enumFilter = <E>(entity: ClassType<E>, key: keyof E & string, ids: 
 
 /** A relation value known by its id alone, until its caption is read. */
 const UNNAMED = '…'
+/** A pick known by its id alone: from a link, or bound by a screen that gave no caption. */
+const unnamed = (p: Picked) => p.id !== null && (!p.caption || p.caption === UNNAMED)
 
 /** Read only: a page hands its query string as it is, one that cannot be written. */
 export type LinkParams = Pick<URLSearchParams, 'get'>
@@ -475,7 +482,7 @@ export const namePicked = async (
 	for (const f of fields) {
 		const set = values[f.key]?.set
 		const meta = getFieldMetaType(f.field)
-		if (meta.kind !== 'relation' || !set?.some((p) => p.caption === UNNAMED)) continue
+		if (meta.kind !== 'relation' || !set?.some(unnamed)) continue
 		const target = meta.repoTarget
 		const ids = set.filter((p) => p.id !== null).map((p) => p.id)
 		const rows = await target.find({
@@ -489,7 +496,7 @@ export const namePicked = async (
 		)
 		out[f.key] = {
 			set: set.map((p) =>
-				p.caption === UNNAMED ? { ...p, caption: names.get(String(p.id)) ?? String(p.id) } : p,
+				unnamed(p) ? { ...p, caption: names.get(String(p.id)) ?? String(p.id) } : p,
 			),
 		}
 	}
@@ -501,13 +508,11 @@ export const withNames = (values: FilterValues, named: FilterValues): FilterValu
 	const out = { ...values }
 	for (const [key, v] of Object.entries(named)) {
 		const set = values[key]?.set
-		if (!set?.some((p) => p.caption === UNNAMED)) continue
+		if (!set?.some(unnamed)) continue
 		const names = new Map(v?.set?.map((p) => [p.id, p.caption]))
 		out[key] = {
 			...values[key],
-			set: set.map((p) =>
-				p.caption === UNNAMED ? { ...p, caption: names.get(p.id) ?? String(p.id) } : p,
-			),
+			set: set.map((p) => (unnamed(p) ? { ...p, caption: names.get(p.id) ?? String(p.id) } : p)),
 		}
 	}
 	return out

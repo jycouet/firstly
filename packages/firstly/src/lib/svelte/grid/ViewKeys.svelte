@@ -3,7 +3,7 @@
 	import { Popover, PopoverContent, PopoverTrigger } from '@ui-sdk/svelte/popover'
 
 	import { resolveMessage } from '../../core/FF_Validators.js'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import GridIcon from './GridIcon.svelte'
 	import type { GridUse } from './gridUsage.js'
 	import type { GridViews } from './gridViews.svelte.js'

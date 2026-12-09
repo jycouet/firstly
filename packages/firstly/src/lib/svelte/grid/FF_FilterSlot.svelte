@@ -5,7 +5,7 @@
 
 	import type { FF_Icon } from '../../core/BaseEnum.js'
 	import { resolveMessage } from '../../core/FF_Validators.js'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import Icon from '../ui/Icon.svelte'
 	import GridIcon from './GridIcon.svelte'
 

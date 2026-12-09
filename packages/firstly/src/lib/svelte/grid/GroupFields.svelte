@@ -6,7 +6,7 @@
 	// Delete action row. Reused by the published FF_Grid + the boutique App_Group.
 	import type { EntityMetadata } from 'remult'
 
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import Icon from '../ui/Icon.svelte'
 	import { LibIcon_Delete, LibIcon_Save } from '../ui/LibIcon.js'
 	import { buildCells } from './buildCells.js'

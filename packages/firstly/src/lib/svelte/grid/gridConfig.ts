@@ -13,6 +13,7 @@ import type { AggregateOptions, ManyStrategy } from '../ff.svelte.js'
 import { buildCells } from './buildCells.js'
 import type { ActionConfig, Cell, CellInput, CellMode, HubConfig } from './cellTypes.js'
 import {
+	askable,
 	searchClause,
 	viewOf,
 	type FilterValues,
@@ -160,7 +161,7 @@ export const resolveGrid = <T>(
 		.filter((f) => f.field)
 	const searchFields = (p.searchFields ?? hub.searchFields ?? [])
 		.map((k) => fields[k])
-		.filter(Boolean)
+		.filter((f) => f && askable(p.entity as ClassType<unknown>, f))
 	const defaultWhere = p.where ?? hub.where
 	const readonly = p.mode === 'readonly'
 

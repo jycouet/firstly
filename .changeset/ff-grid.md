@@ -6,6 +6,8 @@
 
 A paginated `ff().many()` keeps the pages it has loaded after a write.
 
+`ffConfig`, `setFFConfig` and the config types are typed again in the published package.
+
 Breaking:
 
 - the `data-ff-grid*` hooks and the bundled grid skin are gone: import `firstly/svelte/skin.css`

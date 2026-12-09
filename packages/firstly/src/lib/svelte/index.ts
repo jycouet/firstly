@@ -53,8 +53,8 @@ export type { LocalizedMessage } from '../core/FF_Validators.js'
 export { default as FF_DialogManager } from './FF_DialogManager.svelte'
 export { default as FF_DialogActions } from './FF_DialogActions.svelte'
 export { default as FF_Config } from './FF_Config.svelte'
-export { ffConfig, setFFConfig } from './FF_Config.svelte.js'
-export type { FF_ConfigValue } from './FF_Config.svelte.js'
+export { ffConfig, setFFConfig } from './ffConfig.svelte.js'
+export type { FF_ConfigValue } from './ffConfig.svelte.js'
 export { toast } from './toast.js'
 export type { ToastKind, ToastOptions } from './toast.js'
 export { default as FF_ToastManager } from './FF_ToastManager.svelte'
@@ -106,6 +106,8 @@ export type {
 	CellMode,
 	HubConfig,
 	ActionConfig,
+	GridOpenForm,
+	GridMessages,
 	FF_GridProps,
 	FilterInput,
 	GridViewInput,

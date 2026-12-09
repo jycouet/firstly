@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte'
 
-	import { setFFConfig, type FF_ConfigValue } from './FF_Config.svelte.js'
+	import { setFFConfig, type FF_ConfigValue } from './ffConfig.svelte.js'
 
 	let { children, ...config }: { children: Snippet } & FF_ConfigValue = $props()
 

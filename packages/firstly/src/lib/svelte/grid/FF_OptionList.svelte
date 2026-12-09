@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte'
 
 	import { resolveMessage } from '../../core/FF_Validators.js'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import Icon from '../ui/Icon.svelte'
 	import type { FilterOption, Picked } from './filterModel.js'
 	import GridIcon from './GridIcon.svelte'
