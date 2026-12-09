@@ -1,0 +1,469 @@
+/* Import after Tailwind (or alone); an app overrides any --ff-* variable after the import to brand it. */
+@layer theme {
+	:root {
+		--ff-bg: #1b2124;
+		--ff-panel: #252c30;
+		--ff-panel-2: #2f383d;
+		--ff-well: #181d20;
+		--ff-band: #1f2529;
+		--ff-line: #323b40;
+		--ff-line-2: #3f4a51;
+		--ff-tx: #dde6ec;
+		--ff-tx-2: #a3b3bd;
+		--ff-tx-3: #93a2ad;
+		--ff-pri: #1c8639;
+		--ff-pri-edge: #2cab52;
+		--ff-pri-lip: #0e4a1e;
+		--ff-pri-fg: #63d089;
+		--ff-key: #323c41;
+		--ff-key-edge: #46525a;
+		--ff-key-lip: #0f1416;
+		--ff-link: #5cc3ee;
+		--ff-warn: #ecc04a;
+		--ff-err: #f68b80;
+		--ff-r: 7px;
+		--ff-r-lg: 12px;
+		--ff-sunk: inset 0 2px 3px rgb(0 0 0 / 0.28);
+		--ff-float: 0 14px 34px rgb(0 0 0 / 0.5), 0 0 0 1px var(--ff-line-2);
+		--ff-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	}
+}
+
+@layer components {
+	/* a key: raised, lifts on hover, sinks when pressed */
+	.ff-key {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 7px;
+		flex: none;
+		height: 38px;
+		padding: 0 13px;
+		border-radius: var(--ff-r);
+		border: 1px solid var(--ff-key-edge);
+		background: var(--ff-key);
+		box-shadow: 0 2px 0 var(--ff-key-lip);
+		color: var(--ff-tx);
+		font-weight: 600;
+		line-height: 1;
+		white-space: nowrap;
+		text-decoration: none;
+		transition:
+			transform 0.14s var(--ff-ease),
+			box-shadow 0.14s var(--ff-ease);
+	}
+	.ff-key:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 3px 0 var(--ff-key-lip);
+	}
+	.ff-key:active {
+		transform: translateY(2px);
+		box-shadow: 0 0 0 var(--ff-key-lip);
+	}
+	.ff-key.sq {
+		width: 38px;
+		padding: 0;
+	}
+	.ff-key.sm {
+		height: 28px;
+		padding: 0 9px;
+		gap: 5px;
+		font-size: 0.9em;
+	}
+	.ff-key.sm.sq {
+		width: 28px;
+		padding: 0;
+	}
+	.ff-key.pri {
+		--ff-key-lip: var(--ff-pri-lip);
+		border-color: var(--ff-pri-edge);
+		background: var(--ff-pri);
+		color: #fff;
+	}
+	.ff-key > svg {
+		flex: none;
+		width: 18px;
+		height: 18px;
+	}
+	.ff-key.sm > svg {
+		width: 15px;
+		height: 15px;
+	}
+	/* a tone on a neutral key: the glyph and the word carry it, the key stays a key */
+	.ff-key.err {
+		color: var(--ff-err);
+	}
+	.ff-key.err:hover {
+		border-color: var(--ff-err);
+	}
+	.ff-key.warn {
+		color: var(--ff-warn);
+	}
+	.ff-key.ok {
+		color: var(--ff-pri-fg);
+	}
+	.ff-key.info {
+		color: var(--ff-link);
+	}
+	/* working: the ring takes the place of the content, the key keeps its size */
+	.ff-key.busy {
+		color: transparent !important;
+	}
+	/* flat: a key inside a row, a header or a title line */
+	.ff-key.flat,
+	.ff-key.flat:hover,
+	.ff-key.flat:active {
+		transform: none;
+		border-color: transparent;
+		background: none;
+		box-shadow: none;
+		color: var(--ff-tx-2);
+	}
+	.ff-key.flat:hover {
+		background: var(--ff-panel-2);
+		color: var(--ff-tx);
+	}
+	.ff-key.flat:active {
+		background: var(--ff-well);
+	}
+	/* a key that stays down while what it opened is open */
+	.ff-key:is([data-open], [aria-pressed='true'], .on),
+	.ff-key:is([data-open], [aria-pressed='true'], .on):hover {
+		transform: translateY(2px);
+		box-shadow: 0 0 0 var(--ff-key-lip);
+		border-color: var(--ff-pri-fg);
+		color: var(--ff-pri-fg);
+	}
+	/* nothing to do: flat, at the same place as when it is raised */
+	.ff-key:disabled,
+	.ff-key:disabled:hover,
+	.ff-key[aria-disabled='true'],
+	.ff-key[aria-disabled='true']:hover {
+		transform: none;
+		box-shadow: 0 0 0 var(--ff-key-lip);
+		border-color: var(--ff-line);
+		background: var(--ff-panel-2);
+		color: var(--ff-tx-3);
+		cursor: default;
+	}
+	.ff-key.flat:disabled,
+	.ff-key.flat:disabled:hover {
+		border-color: transparent;
+		background: none;
+	}
+	:is(.ff-key, .ff-opt-main, .ff-chk, .ff-link):focus-visible {
+		outline: 2px solid var(--ff-pri-fg);
+		outline-offset: 2px;
+	}
+
+	/* a field: sunk. A wrapper around an input, or the input / select / textarea itself */
+	.ff-ctl {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		height: 38px;
+		padding: 0 12px;
+		border-radius: var(--ff-r);
+		border: 1px solid transparent;
+		background: var(--ff-well);
+		box-shadow: var(--ff-sunk);
+		color: var(--ff-tx);
+	}
+	:is(input, select, textarea).ff-ctl {
+		display: block;
+		width: 100%;
+		outline: 0;
+	}
+	textarea.ff-ctl {
+		height: auto;
+		min-height: 76px;
+		padding: 8px 12px;
+		line-height: 1.45;
+		resize: vertical;
+	}
+	select.ff-ctl {
+		padding-right: 34px;
+		appearance: none;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393a2ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: right 10px center;
+		background-size: 16px;
+	}
+	.ff-ctl .suf {
+		flex: none;
+		color: var(--ff-tx-3);
+	}
+	.ff-ctl :is(input, select, textarea) {
+		flex: 1;
+		min-width: 0;
+		width: 100%;
+		padding: 0;
+		border: 0;
+		outline: 0;
+		background: none;
+		box-shadow: none;
+	}
+	/* a select beside an input in one field: its own width, a line after it */
+	.ff-ctl select {
+		flex: none;
+		width: auto;
+		align-self: stretch;
+		padding-right: 26px;
+		border-right: 1px solid var(--ff-line-2);
+		appearance: none;
+		background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393a2ad' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+			no-repeat right 8px center / 14px;
+	}
+	.ff-ctl ::placeholder,
+	.ff-ctl::placeholder {
+		/* tx-3 reads as a typed value next to tx-2 values; as dim as FF_Select's (preflight) */
+		color: color-mix(in oklab, var(--ff-tx) 45%, transparent);
+	}
+	.ff-ctl.num,
+	.ff-ctl.num input {
+		text-align: right;
+	}
+	.ff-ctl.sm {
+		height: 30px;
+		padding: 0 9px;
+		font-size: 0.92em;
+	}
+	.ff-ctl:focus-within,
+	:is(input, select, textarea).ff-ctl:focus {
+		border-color: var(--ff-pri-fg);
+		box-shadow:
+			var(--ff-sunk),
+			0 0 0 3px color-mix(in srgb, var(--ff-pri-fg) 24%, transparent);
+	}
+	.ff-ctl.bad,
+	.ff-ctl[aria-invalid='true'],
+	.ff-ctl:has([aria-invalid='true']) {
+		border-color: var(--ff-err);
+	}
+	/* read only: flat, a value to read and not a place to type */
+	.ff-ctl.ro,
+	:is(input, select, textarea).ff-ctl:disabled,
+	.ff-ctl:has(> :is(input, select, textarea):disabled) {
+		border-color: var(--ff-line);
+		background: none;
+		box-shadow: none;
+		color: var(--ff-tx-2);
+	}
+
+	/* a box: sunk when empty, a small green key when checked */
+	.ff-chk {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 22px;
+		height: 22px;
+		margin: 0;
+		padding: 0;
+		border-radius: 6px;
+		border: 1px solid var(--ff-line-2);
+		background: var(--ff-well);
+		box-shadow: var(--ff-sunk);
+	}
+	input.ff-chk {
+		appearance: none;
+		cursor: pointer;
+	}
+	input[type='radio'].ff-chk {
+		border-radius: 50%;
+	}
+	.ff-chk[aria-checked='true'],
+	input.ff-chk:checked {
+		border-color: var(--ff-pri-edge);
+		background: var(--ff-pri);
+		box-shadow: 0 2px 0 var(--ff-pri-lip);
+	}
+	input[type='checkbox'].ff-chk:checked {
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+		background-repeat: no-repeat;
+		background-position: center;
+		background-size: 15px;
+	}
+	input[type='radio'].ff-chk:checked {
+		background-image: radial-gradient(circle, #fff 0 3.5px, transparent 4.5px);
+	}
+	.ff-chk:disabled {
+		border-color: var(--ff-line);
+		box-shadow: none;
+		opacity: 0.6;
+		cursor: default;
+	}
+
+	.ff-link {
+		color: var(--ff-link);
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.ff-link:hover {
+		text-decoration: underline;
+		text-underline-offset: 3px;
+	}
+
+	/* an icon in a tile tinted with its own colour: the mark of a row or of a title */
+	.ff-tile {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 28px;
+		height: 28px;
+		border-radius: var(--ff-r);
+		background: color-mix(in srgb, currentColor 13%, transparent);
+		text-decoration: none;
+	}
+	.ff-tile.lg {
+		width: 36px;
+		height: 36px;
+	}
+
+	/* a popover hangs over the content and moves nothing. It sits in the top layer: reset what the browser gives it */
+	.ff-pop {
+		margin: 0;
+		padding: 6px;
+		border: 0;
+		border-radius: 10px;
+		outline: 0;
+		background: var(--ff-panel-2);
+		box-shadow: var(--ff-float);
+		color: var(--ff-tx);
+		overflow: visible;
+		transform-origin: var(--transform-origin);
+		transition:
+			opacity 0.1s,
+			transform 0.1s;
+	}
+	.ff-pop[data-starting-style],
+	.ff-pop[data-ending-style] {
+		opacity: 0;
+		transform: translateY(-3px);
+	}
+	.ff-pop-one {
+		width: max(var(--anchor-width), 320px);
+	}
+	.ff-div {
+		height: 1px;
+		margin: 5px 0;
+		border: 0;
+		background: var(--ff-line-2);
+	}
+
+	/* a slot's trigger: the name on top, the value under it; the whole slot is the target, not only the words */
+	.ff-st {
+		display: grid;
+		grid-template-rows: 15px 19px;
+		align-content: center;
+		min-width: 0;
+		padding: 0;
+		border: 0;
+		outline: 0;
+		background: none;
+		text-align: left;
+	}
+	.ff-st::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: var(--ff-r);
+	}
+
+	/* the one surface of a screen, on the page background */
+	.ff-panel {
+		min-width: 0;
+		border-radius: var(--ff-r-lg);
+		background: var(--ff-panel);
+	}
+	.ff-panel.pad {
+		padding: 14px;
+	}
+
+	/* a small label with a tone: `ok`, `warn`, `err`, `info` */
+	.ff-tag {
+		--ff-tone: var(--ff-tx-2);
+		display: inline-flex;
+		align-items: center;
+		gap: 5px;
+		height: 22px;
+		padding: 0 7px;
+		border-radius: 5px;
+		background: color-mix(in srgb, var(--ff-tone) 16%, transparent);
+		color: var(--ff-tone);
+		font-size: 0.84em;
+		font-weight: 600;
+		line-height: 1;
+		white-space: nowrap;
+	}
+	.ff-tag.ok {
+		--ff-tone: var(--ff-pri-fg);
+	}
+	.ff-tag.warn {
+		--ff-tone: var(--ff-warn);
+	}
+	.ff-tag.err {
+		--ff-tone: var(--ff-err);
+	}
+	.ff-tag.info {
+		--ff-tone: var(--ff-link);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ff-key,
+		.ff-pop {
+			transition: none;
+		}
+	}
+}
+
+@layer components {
+	/* FF_DateInput: the .ff-ctl on it or around it is its box and its focus ring */
+	:where(.ff-date) {
+		flex: 1;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+	}
+	.ff-date:focus-within {
+		outline: 0;
+	}
+	.ff-date-cal {
+		color: var(--ff-tx-3);
+	}
+	.ff-date-cal:hover:not(:disabled) {
+		background: var(--ff-key);
+		color: var(--ff-tx);
+	}
+}
+
+/* FF_Select is a sunk field like the others (firstly skins it shadcn style) */
+@layer utilities {
+	div:has(> [data-slot='combobox-input'], > [data-slot='combobox-chips']) {
+		min-height: 38px;
+		padding-inline: 12px;
+		border-color: transparent;
+		border-radius: var(--ff-r);
+		background-color: var(--ff-well);
+		box-shadow: var(--ff-sunk);
+		font-size: inherit;
+		/* single: fixed like an input; multiple: grows with its chips */
+		&:has(> [data-slot='combobox-input']) {
+			height: 38px;
+		}
+		&:focus-within {
+			border-color: var(--ff-pri-fg);
+			box-shadow:
+				var(--ff-sunk),
+				0 0 0 3px color-mix(in srgb, var(--ff-pri-fg) 24%, transparent);
+			outline: 0;
+		}
+	}
+	[data-slot='combobox-content'] {
+		border: 0;
+		border-radius: 10px;
+		background-color: var(--ff-panel-2);
+		box-shadow: var(--ff-float);
+	}
+}
