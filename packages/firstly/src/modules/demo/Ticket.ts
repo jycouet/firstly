@@ -1,5 +1,4 @@
 import { Entity, Field, Fields, Relations, ValueListFieldType } from 'remult'
-
 import { BaseEnum } from 'firstly'
 
 @ValueListFieldType()
