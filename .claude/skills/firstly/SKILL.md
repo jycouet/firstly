@@ -399,6 +399,13 @@ Override per app with `<FF_Config icon={{ ssr, strokeWidth }}>`: `false` sends a
 empty sized box, drawn in the browser; `true` inlines everything (heaviest). The browser always draws
 inline after hydration.
 
+## Skin - the default look as CSS (Svelte)
+
+`@import 'firstly/svelte/skin.css';` after Tailwind (plain CSS, works alone). Variables are `--ff-*`
+(`--ff-panel`, `--ff-pri`, `--ff-tx`...), classes are `ff-*` (`ff-key`, `ff-ctl`, `ff-chk`, `ff-pop`,
+`ff-tag`, `ff-panel`...); `FF_Select` and `FF_DateInput` wear it once imported. An app brands it by
+overriding `--ff-*` after the import. The full list lives in the docs page `/docs/svelte/skin`.
+
 ## `stackHandleClientError` - stack `hooks.client.js` error handlers
 
 `stackHandleClientError` (from `firstly/svelte`) composes `handleError` middlewares, mirroring

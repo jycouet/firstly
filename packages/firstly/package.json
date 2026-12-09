@@ -128,6 +128,7 @@
       "default": "./esm/svelte/server/index.js"
     },
     "./svelte/layer.css": "./esm/svelte/layer.css",
+    "./svelte/skin.css": "./esm/svelte/skin.css",
     "./vite": {
       "types": "./esm/vite/index.d.ts",
       "default": "./esm/vite/index.js"
