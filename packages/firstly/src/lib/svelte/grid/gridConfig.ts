@@ -10,6 +10,7 @@ import type {
 } from 'remult'
 
 import type { AggregateOptions, ManyStrategy } from '../ff.svelte.js'
+import type { FF_MenuItem } from '../ui/FF_Menu.svelte'
 import { buildCells } from './buildCells.js'
 import type { ActionConfig, Cell, CellInput, CellMode, HubConfig } from './cellTypes.js'
 import {
@@ -65,6 +66,12 @@ export type FF_GridProps<T> = {
 	rowFilter?: (row: T) => boolean
 	/** Whether a row's pencil is on. Default: the update permission, always with `onEdit`. */
 	editable?: (row: T) => boolean
+	/** A list in tree order: the level of a row indents its first column. */
+	level?: (row: T) => number
+	/** The screen's own actions on a row, behind a ⋮ key beside the pencil. */
+	rowMenu?: (row: T) => FF_MenuItem[]
+	/** What the `+` offers in place of the form: the screen's own creations. Each item says itself whether it is disabled. */
+	createMenu?: FF_MenuItem[]
 	/** Replace the built-in forms and delete: the screen refreshes the grid itself. */
 	onCreate?: () => void
 	onEdit?: (row: T) => void

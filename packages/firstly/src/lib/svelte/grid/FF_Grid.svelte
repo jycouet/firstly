@@ -17,6 +17,7 @@
 	import FF_Config from '../FF_Config.svelte'
 	import { ffConfig } from '../ffConfig.svelte.js'
 	import { toast } from '../toast.js'
+	import FF_Menu from '../ui/FF_Menu.svelte'
 	import Icon from '../ui/Icon.svelte'
 	import { resolveCellComponent } from './cellComponent.js'
 	import type { ActionConfig, Cell, HubConfig } from './cellTypes.js'
@@ -76,6 +77,9 @@
 	const KEYS = '.ff-key, button:not(.cg)'
 	/** A header's letter, on average. */
 	const HEAD_CHAR_PX = 7.4
+	/** A level's step in, in a list in tree order. */
+	const LEVEL_PX = 14
+	const MAX_LEVEL = 6
 
 	let {
 		entity,
@@ -95,6 +99,9 @@
 		defaults,
 		rowFilter,
 		editable,
+		level,
+		rowMenu,
+		createMenu,
 		onCreate,
 		onEdit,
 		onDelete,
@@ -292,6 +299,11 @@
 	const rows = $derived(rowFilter ? m.items.filter(rowFilter) : m.items)
 	const empty = $derived(!m.loading.init && m.items.length === 0)
 	const idOf = (row: T) => m.meta.idMetadata.getId(row)
+	// a sort by hand undoes the tree order: no row steps in then
+	const levelOf = (row: T) => {
+		const n = level && !userSorts ? level(row) : 0
+		return Number.isFinite(n) ? Math.min(Math.max(n, 0), MAX_LEVEL) : 0
+	}
 
 	/** Reads the rows on screen again, the pages already loaded included. */
 	const reload = async (added = 0) => {
@@ -408,10 +420,14 @@
 	const canDelete = $derived(!!fullMeta.delete)
 	// the edit dialog deletes too: a row gets a trash of its own only when it has no dialog, or when the screen deletes itself
 	const rowDelete = $derived(canDelete && (!canEdit || !!onDelete))
-	const hasActions = $derived(canInsert || canEdit || rowDelete)
+	const createItems = $derived(createMenu?.length ? createMenu : undefined)
+	// a menu is the screen's own: it shows whatever the grid itself allows
+	const hasActions = $derived(canInsert || canEdit || rowDelete || !!rowMenu || !!createItems)
 	const actionsFirst = $derived(actions === 'first')
-	/** One key wide, two when a row carries both. */
-	const actionsWidth = $derived(canEdit && rowDelete ? 74 : 46)
+	/** One key wide, and one more per other key a row carries. */
+	const actionsWidth = $derived(
+		46 + 28 * Math.max(0, (canEdit ? 1 : 0) + (rowDelete ? 1 : 0) + (rowMenu ? 1 : 0) - 1),
+	)
 	/** Px a cell's content takes on one line, cut or not: from its first word or glyph to its last. `zoom`: how much what holds the table is scaled on screen (a dialog while it opens). */
 	const contentWidth = (td: HTMLElement, zoom: number) => {
 		let left = Infinity
@@ -506,7 +522,11 @@
 						flat[c.id] = wrapped.line
 						grew = true
 					}
-					const w = wrapped ? wrapped.word : contentWidth(td, zoom || 1)
+					// a wrapped measure starts at the cell's edge: only the extent misses the step in
+					const w = wrapped
+						? wrapped.word
+						: contentWidth(td, zoom || 1) +
+							(i === 0 ? LEVEL_PX * Number(tr.style.getPropertyValue('--ff-level') || 0) : 0)
 					if (w <= (px[c.id] ?? -1)) return
 					px[c.id] = w
 					if (td.querySelector(KEYS) && !keys.includes(c.id)) keys.push(c.id)
@@ -864,9 +884,23 @@
 {/snippet}
 
 {#snippet actionsHead()}
+	{@const addLabel = fullMeta.insert?.label ?? resolveMessage(t.add)}
+	{#snippet addIcon()}
+		{#if fullMeta.insert?.icon}
+			<Icon data={fullMeta.insert.icon} size={18} />
+		{:else}
+			<GridIcon name="plus" />
+		{/if}
+	{/snippet}
 	<th class="act" class:first={actionsFirst}>
-		{#if canInsert}
-			{@const addLabel = fullMeta.insert?.label ?? resolveMessage(t.add)}
+		<!-- the screen's own creations: each item says itself whether it can, not the entity -->
+		{#if createItems}
+			<span class="cm" title={addLabel}>
+				<FF_Menu items={createItems} class="ff-key pri sm sq" aria-label={addLabel}>
+					{@render addIcon()}
+				</FF_Menu>
+			</span>
+		{:else if canInsert}
 			<button
 				type="button"
 				class="ff-key pri sm sq"
@@ -875,11 +909,7 @@
 				disabled={!repoCurrent.metadata.apiInsertAllowed()}
 				onclick={insert}
 			>
-				{#if fullMeta.insert?.icon}
-					<Icon data={fullMeta.insert.icon} size={18} />
-				{:else}
-					<GridIcon name="plus" />
-				{/if}
+				{@render addIcon()}
 			</button>
 		{/if}
 	</th>
@@ -922,6 +952,20 @@
 					<GridIcon name="trash" small />
 				{/if}
 			</button>
+		{/if}
+		{#if rowMenu}
+			{@const items = rowMenu(row)}
+			{@const moreLabel = resolveMessage(t.more)}
+			{#if items.length}
+				<span class="rm" title={moreLabel}>
+					<FF_Menu {items} aria-label="{moreLabel} {name}">
+						<GridIcon name="more" small />
+					</FF_Menu>
+				</span>
+			{:else}
+				<!-- the keys of every row stay in line -->
+				<span class="rowgap" aria-hidden="true"></span>
+			{/if}
 		{/if}
 	</td>
 {/snippet}
@@ -1030,12 +1074,13 @@
 						{/each}
 					{:else}
 						{#each rows as row (idOf(row))}
-							<tr class="row">
+							<tr class="row" style:--ff-level={levelOf(row) || undefined}>
 								{#if hasActions && actionsFirst}{@render actionsCell(row)}{/if}
-								{#each columns as c (c.id)}
+								{#each columns as c, i (c.id)}
 									{@const title = c.b.cellTitle?.(row)}
 									<td
 										class="{c.b.cellClass?.(row) ?? ''} {c.b.class ?? ''}"
+										class:lv={!!level && i === 0}
 										class:r={c.align === 'right'}
 										class:c={c.align === 'center'}
 										class:wrap={c.b.wrap}
@@ -1165,6 +1210,10 @@
 		line-height: 1.3;
 		overflow-wrap: anywhere;
 		white-space: normal;
+	}
+	/* a list in tree order: its first column steps in by the row's level */
+	td.lv {
+		padding-left: calc(12px + var(--ff-level, 0) * 14px);
 	}
 	/* a link is a box of its own: its cell would cut it bare, so it ends in the ellipsis itself. In the components layer: a class given by the page wins */
 	@layer components {
@@ -1363,7 +1412,9 @@
 		color: var(--ff-pri-fg);
 	}
 
-	.rowbtn {
+	/* a menu's trigger brings utilities of its own: unlayered, these rules outrank them, the key keeps the grid's look */
+	.rowbtn,
+	.rm :global(button) {
 		display: inline-grid;
 		place-items: center;
 		width: 28px;
@@ -1373,9 +1424,12 @@
 		border-radius: var(--ff-r);
 		background: none;
 		color: var(--ff-tx-3);
+		font-size: inherit;
 		vertical-align: middle;
 	}
-	.rowbtn:hover:not(:disabled) {
+	.rowbtn:hover:not(:disabled),
+	.rm :global(button:hover),
+	.rm :global(button[data-open]) {
 		background: var(--ff-key);
 		color: var(--ff-tx);
 	}
@@ -1383,8 +1437,27 @@
 		opacity: 0.35;
 		cursor: default;
 	}
-	.rowbtn:focus-visible {
+	.rowbtn:focus-visible,
+	.rm :global(button:focus-visible) {
 		outline: 2px solid var(--ff-pri-fg);
+	}
+	.rm,
+	.rowgap {
+		display: inline-grid;
+		width: 28px;
+		height: 28px;
+		vertical-align: middle;
+	}
+	.cm {
+		display: inline-grid;
+	}
+	/* the `+` that opens a menu: the skin's key over the trigger's utilities */
+	.cm :global(.ff-key) {
+		gap: 5px;
+		padding: 0;
+		border-radius: var(--ff-r);
+		background: var(--ff-pri);
+		font-size: 0.9em;
 	}
 	.rowbtn.del:hover:not(:disabled) {
 		color: var(--ff-err);
@@ -1467,6 +1540,9 @@
 		th,
 		td {
 			padding-inline: 9px;
+		}
+		td.lv {
+			padding-left: calc(9px + var(--ff-level, 0) * 14px);
 		}
 	}
 </style>

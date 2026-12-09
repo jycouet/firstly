@@ -22,6 +22,8 @@
 		reset: 'M4 9h10a5 5 0 0 1 0 10H8M4 9l4-4M4 9l4 4',
 		refresh: 'M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5',
 		lock: 'M6.5 11h11v9h-11zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+		more:
+			'M13 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 19a1 1 0 1 1-2 0 1 1 0 0 1 2 0z',
 	}
 	export type GridIconName = keyof typeof PATHS
 </script>

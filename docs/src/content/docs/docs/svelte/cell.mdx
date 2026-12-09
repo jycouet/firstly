@@ -163,6 +163,12 @@ disabling, on a `ff(E).many` handle. It needs [`skin.css`](/docs/svelte/skin).
   permission the server enforces.
 - `include` / `aggregate` / `defaults` / `rowFilter` / `editable` - relations to load, sums (`aggregate: { sum: ['effort'] }`
   shows a line under the names), values a new row starts with, a client-side row filter, a row's pencil.
+- `level(row)` - a list in tree order: the first column steps in by the row's level (up to 6), none
+  while a header sorts.
+- `rowMenu(row)` - the screen's own actions on a row (`FF_MenuItem[]`), behind a ⋮ key beside the
+  pencil; an empty list shows no key. Shows in `mode="readonly"` too.
+- `createMenu` - what the `+` offers in place of the form (`FF_MenuItem[]`). Each item says itself
+  whether it is disabled: the `+` skips the insert permission, `insert: false` and `readonly`.
 - `onCreate` / `onEdit` / `onDelete` / `onSaved` / `onItems` - take over a form, or hear the result.
   The delete confirm names the row with `delete.title(row)`, else with the entity's `displayValue`.
 - `compact`, `bar`, `actions` (`'first'` / `'last'`), `hideSums`, `hideIfNoData` + `nodata`,

@@ -43,6 +43,8 @@ Key rules:
   `+` / pencil disable from `meta.apiInsertAllowed()` / `apiUpdateAllowed(row)`. Cell values render
   via `FF_CellValue`. Grid-only cell keys: `width`, `min`, `grow`, `wrap`, `hideBelow` (px), `sub`,
   `copy`, `cellClass`, `cellTitle`, and kinds `entity_link`, `baseItem`.
+  `level(row)` indents the first column (tree order, off while sorted); `rowMenu(row)` / `createMenu`
+  (`FF_MenuItem[]`) are the screen's own menus on a row and on the `+`, shown even when readonly.
 - **Bar.** Shown only when it has `filters` (`true`: what columns can filter; a list: pinned first),
   `searchFields`, `views` or a `toolbar`; else hidden and the grid is `compact`. `bar` decides
   instead: `true` always (the count at least), `false` never. A field the caller cannot read (`includeInApi`) is no search field and no filter.

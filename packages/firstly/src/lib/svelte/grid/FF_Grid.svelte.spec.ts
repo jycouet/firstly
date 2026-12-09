@@ -1,5 +1,6 @@
 import { createRawSnippet, mount, unmount } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 
 import { Entity, Fields, InMemoryDataProvider, Relations, remult, repo } from 'remult'
 
@@ -11,6 +12,12 @@ const REGEX_FRUIT = /^the fruit (Kiwi|Mango)$/
 
 @Entity('ffg_owner', { allowApiCrud: true })
 class Owner {
+	@Fields.id() id = ''
+	@Fields.string() name = ''
+}
+
+@Entity('ffg_folder', { allowApiCrud: true, allowApiInsert: false })
+class Folder {
 	@Fields.id() id = ''
 	@Fields.string() name = ''
 }
@@ -69,6 +76,22 @@ const seed = () =>
 		{ name: 'Kiwi', done: true, size: 2 },
 		{ name: 'Mango', done: false, size: 5 },
 	])
+const rowOf = (name: string) =>
+	[...rows()].find((r) => r.textContent?.includes(name)) as HTMLTableRowElement
+const firstDataPad = (name: string) =>
+	parseFloat(getComputedStyle(rowOf(name).querySelector('td:not(.act)')!).paddingLeft)
+/** Opens a menu by its trigger and picks the item of that caption (the menu is portaled to the body). */
+const pick = async (trigger: Element, caption: string) => {
+	await userEvent.click(trigger)
+	const item = await vi.waitFor(() => {
+		const found = [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) =>
+			i.textContent?.includes(caption),
+		)
+		expect(found).toBeTruthy()
+		return found!
+	})
+	await userEvent.click(item)
+}
 
 describe('FF_Grid', () => {
 	it('renders the default columns of an entity without hub or cells', async () => {
@@ -333,6 +356,56 @@ describe('FF_Grid', () => {
 		await seed()
 		await grid({ searchFields: ['name'], cells: [{ col: 'name', caption: 'Fruit' }, 'size'] })
 		expect(searchBox()!.placeholder).toBe('Fruit')
+	})
+
+	it('steps the first column of a row in by its level', async () => {
+		await seed()
+		await grid({ cells: ['name', 'size'], level: (r: Row) => (r.name === 'Mango' ? 2 : 0) })
+		expect(firstDataPad('Mango') - firstDataPad('Kiwi')).toBe(28)
+	})
+
+	it('drops the steps once a header sorts', async () => {
+		await seed()
+		await grid({ cells: ['name', 'size'], level: (r: Row) => (r.name === 'Mango' ? 2 : 0) })
+		const th = [...target.querySelectorAll('thead th')].find((t) => t.textContent?.includes('Name'))!
+		th.querySelector('button')!.click()
+		await vi.waitFor(() => expect(firstDataPad('Mango')).toBe(firstDataPad('Kiwi')))
+	})
+
+	it('gives a row its menu key only when it has items, and runs the picked one', async () => {
+		await seed()
+		const onSelect = vi.fn()
+		const rowMenu = (r: Row) => (r.name === 'Mango' ? [{ caption: 'Move', onSelect }] : [])
+		await grid({ rowMenu })
+		expect(target.querySelector('[aria-label="More Kiwi"]')).toBeNull()
+		await pick(target.querySelector('[aria-label="More Mango"]')!, 'Move')
+		await vi.waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1))
+	})
+
+	it('gives a row its menu key in readonly mode', async () => {
+		await seed()
+		await grid({ mode: 'readonly', rowMenu: () => [{ caption: 'Open' }] })
+		expect(target.querySelector('[aria-label="More Kiwi"]')).not.toBeNull()
+		expect(target.querySelector('button[aria-label="Add"]')).toBeNull()
+	})
+
+	it('opens the createMenu from the + of an entity that refuses insert', async () => {
+		const onSelect = vi.fn()
+		await grid({ entity: Folder, createMenu: [{ caption: 'New folder', onSelect }] })
+		const add = target.querySelector<HTMLButtonElement>('button[aria-label="Add"]')!
+		expect(add.disabled).toBe(false)
+		await pick(add, 'New folder')
+		await vi.waitFor(() => expect(onSelect).toHaveBeenCalledTimes(1))
+	})
+
+	it('keeps the + disabled on an entity that refuses insert, without createMenu', async () => {
+		await grid({ entity: Folder })
+		expect(target.querySelector<HTMLButtonElement>('button[aria-label="Add"]')!.disabled).toBe(true)
+	})
+
+	it('shows the createMenu with insert: false and in readonly mode', async () => {
+		await grid({ mode: 'readonly', insert: false, createMenu: [{ caption: 'New task' }] })
+		expect(target.querySelector('button[aria-label="Add"]')).not.toBeNull()
 	})
 
 	it('searches no field the caller cannot read', async () => {

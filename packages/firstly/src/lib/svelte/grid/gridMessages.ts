@@ -27,6 +27,8 @@ export type GridMessages = {
 	/** The pencil's tooltip when the `update` action gives no `label`. */
 	edit: LocalizedMessage
 	delete: LocalizedMessage
+	/** The key of a row's own menu (`rowMenu`). */
+	more: LocalizedMessage
 	/** The default form's save key on a new row. */
 	create: LocalizedMessage
 	copy: LocalizedMessage
@@ -97,6 +99,7 @@ export const BUILTIN_GRID_MESSAGES: GridMessages = {
 	add: 'Add',
 	edit: 'Edit',
 	delete: 'Delete',
+	more: 'More',
 	create: 'Create',
 	copy: 'Copy',
 	copyValue: (text) => `Copy ${text}`,
