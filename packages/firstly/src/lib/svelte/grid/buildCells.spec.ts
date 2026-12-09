@@ -30,6 +30,12 @@ class Task {
 	@Fields.string({ serverExpression: (t: Task) => t.title }) label = ''
 }
 
+@Entity('bc_sorted')
+class Sorted {
+	@Fields.id() id = ''
+	@Fields.string({ sortable: false }) name = ''
+}
+
 describe('buildCells', () => {
 	const meta = repo(Item).metadata
 
@@ -116,6 +122,47 @@ describe('buildCells', () => {
 		const visible = (r: Item) => r.done
 		expect(buildCells(meta, [{ col: 'title', visible }])[0].visible).toBe(visible)
 		expect(buildCells(meta, ['title'])[0].visible).toBeUndefined()
+	})
+
+	it('carries the grid place and rendering of a cell', () => {
+		const sub = (r: Item) => r.title
+		const cellClass = (r: Item) => (r.done ? 'x' : undefined)
+		const cellTitle = (r: Item) => r.ref
+		const c = buildCells(meta, [
+			{
+				col: 'title',
+				width: 120,
+				min: 80,
+				grow: 2,
+				wrap: true,
+				hideBelow: 600,
+				sub,
+				copy: true,
+				cellClass,
+				cellTitle,
+			},
+		])[0]
+		expect(c).toMatchObject({ width: 120, min: 80, grow: 2, wrap: true, hideBelow: 600, copy: true })
+		expect(c.sub).toBe(sub)
+		expect(c.cellClass).toBe(cellClass)
+		expect(c.cellTitle).toBe(cellTitle)
+		expect(buildCells(meta, ['title'])[0].width).toBeUndefined()
+	})
+
+	it('keeps an entity_link or baseItem kind', () => {
+		expect(buildCells(meta, [{ col: 'title', kind: 'entity_link' }])[0].kind).toBe('entity_link')
+		expect(buildCells(meta, [{ col: 'title', kind: 'baseItem' }])[0].kind).toBe('baseItem')
+	})
+
+	it('aligns a day right, a cell align wins', () => {
+		expect(buildCells(meta, ['createdAt'])[0].align).toBe('right')
+		expect(buildCells(meta, [{ col: 'amount', align: 'center' }])[0].align).toBe('center')
+	})
+
+	it('sortable: the field option counts when the cell says nothing', () => {
+		const sMeta = repo(Sorted).metadata
+		expect(buildCells(sMeta, ['name'])[0].sortable).toBe(false)
+		expect(buildCells(sMeta, [{ col: 'name', sortable: true }])[0].sortable).toBe(true)
 	})
 
 	it('a toOne relation stays editable and replaces its key; computed fields do not', () => {

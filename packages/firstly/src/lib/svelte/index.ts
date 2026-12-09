@@ -63,11 +63,23 @@ export type { ParamDefinition } from './class/SP.svelte'
 export { initRemultSvelteReactivity } from './initRemultSvelteReactivity'
 export { loadRepo, repoFetch, type Repo } from './remultApiLoad.js'
 
-// Headless cell primitives (FF_Grid / FF_Group are boutique-only — copy from src/boutique/grid).
 export {
 	FF_Cell,
 	FF_CellValue,
 	FF_Grid,
+	FF_FilterSlot,
+	FF_OptionList,
+	FF_FilterChoice,
+	enumFilter,
+	matches,
+	slotNeed,
+	filterFieldsOf,
+	valuesFromParams,
+	enumValuesOf,
+	onceEach,
+	entityItem,
+	relationOptions,
+	relationTotal,
 	GroupFields,
 	DefaultInput,
 	buildCells,
@@ -94,6 +106,20 @@ export type {
 	CellMode,
 	HubConfig,
 	ActionConfig,
+	FF_GridProps,
+	FilterInput,
+	GridViewInput,
+	FilterValue,
+	FilterValues,
+	FilterField,
+	FilterKind,
+	GridView,
+	GridPrefs,
+	LinkParams,
+	Picked,
+	FilterOption,
+	GridUse,
+	GridPrefsStore,
 } from './grid/index.js'
 export { default as Icon } from './ui/Icon.svelte'
 export type { IconData, IconNode, IconOptions, IconSsr } from './ui/icon.js'

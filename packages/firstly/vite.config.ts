@@ -26,6 +26,7 @@ const config = defineConfig(({ mode }) => {
 				'@ui-sdk/svelte/combobox',
 				'@ui-sdk/svelte/dialog',
 				'@ui-sdk/svelte/menu',
+				'@ui-sdk/svelte/popover',
 				'@ui-sdk/svelte/toast',
 			],
 		},

@@ -15,9 +15,16 @@ function defaultCells<E>(meta: EntityMetadata<E>): (keyof E & string)[] {
 		.map((f) => f.key as keyof E & string)
 }
 
-function alignFor(field: FieldMetadata | undefined, ui: CellUI): 'left' | 'center' | 'right' {
+function alignFor(
+	field: FieldMetadata | undefined,
+	ui: CellUI,
+	own?: 'left' | 'center' | 'right',
+): 'left' | 'center' | 'right' {
+	if (own) return own
 	if (ui.align) return ui.align
-	if (field?.inputType === 'number') return 'right'
+	if (field?.inputType === 'number' || field?.valueType === Number) return 'right'
+	// a day lines up with the one above it
+	if (field?.valueType === Date) return 'right'
 	return 'left'
 }
 
@@ -59,9 +66,11 @@ export function buildCells<E>(
 		const fieldUI = field?.options.ui ?? {}
 		const ui: CellUI = { ...fieldUI, ...(isObj ? item.ui : undefined) }
 		const kind = spacer ? 'spacer' : resolveKind(field, isObj ? item.kind : undefined)
-		// per-cell `sortable` wins; else the configured default (FF_Config / hub via opts), else on.
+		// per-cell `sortable` wins; then the field's; else the configured default (FF_Config / hub via opts), else on.
 		const sortable =
-			isObj && item.sortable !== undefined ? item.sortable : (opts?.defaultSortable ?? true)
+			isObj && item.sortable !== undefined
+				? item.sortable
+				: (field?.options.sortable ?? opts?.defaultSortable ?? true)
 		return {
 			col: spacer ? undefined : (colRaw as keyof E & string),
 			field,
@@ -70,7 +79,7 @@ export function buildCells<E>(
 			ui,
 			inputType: field ? getInputType(field, ui) : 'text',
 			computed: field ? isComputedField(field) : false,
-			align: alignFor(field, ui),
+			align: alignFor(field, ui, isObj ? item.align : undefined),
 			sortable,
 			firstSort: (isObj && item.firstSort) || firstSortFor(field),
 			class: isObj ? item.class : undefined,
@@ -79,6 +88,15 @@ export function buildCells<E>(
 			props: isObj ? item.props : undefined,
 			rowToProps: isObj ? item.rowToProps : undefined,
 			visible: isObj ? item.visible : undefined,
+			width: isObj ? item.width : undefined,
+			min: isObj ? item.min : undefined,
+			grow: isObj ? item.grow : undefined,
+			wrap: isObj ? item.wrap : undefined,
+			hideBelow: isObj ? item.hideBelow : undefined,
+			sub: isObj ? item.sub : undefined,
+			copy: isObj ? item.copy : undefined,
+			cellClass: isObj ? item.cellClass : undefined,
+			cellTitle: isObj ? item.cellTitle : undefined,
 		}
 	})
 }

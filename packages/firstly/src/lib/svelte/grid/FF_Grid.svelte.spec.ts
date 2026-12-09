@@ -1,60 +1,218 @@
-import { mount, unmount } from 'svelte'
+import { createRawSnippet, mount, unmount } from 'svelte'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Entity, Fields, InMemoryDataProvider, remult, repo } from 'remult'
+import { Entity, Fields, InMemoryDataProvider, Relations, remult, repo } from 'remult'
 
+import GridConfig from './_test/GridConfig.svelte'
 import FF_Grid from './FF_Grid.svelte'
 
-@Entity('pub_grid_row', { allowApiCrud: true })
+@Entity('ffg_owner', { allowApiCrud: true })
+class Owner {
+	@Fields.id() id = ''
+	@Fields.string() name = ''
+}
+
+@Entity('ffg_row', { allowApiCrud: true })
 class Row {
 	@Fields.id() id = ''
-	@Fields.string({ caption: 'Name' }) name = ''
+	@Fields.string() name = ''
+	@Fields.boolean() done = false
+	@Fields.number() size = 0
+	@Fields.string() ownerId = ''
+	@Relations.toOne<Row, Owner>(() => Owner, 'ownerId') owner?: Owner
 }
 
-@Entity('pub_grid_sorted', { allowApiCrud: true, defaultOrderBy: { name: 'desc' } })
-class SortedRow {
-	@Fields.id() id = ''
-	@Fields.string({ caption: 'Name' }) name = ''
-}
+const PAUSE_MS = 450
 
 let target: HTMLElement
+let shown: Record<string, unknown> | undefined
+
 beforeEach(() => {
 	remult.dataProvider = new InMemoryDataProvider()
+	localStorage.clear()
 })
-afterEach(() => target?.remove())
+afterEach(() => {
+	if (shown) void unmount(shown)
+	shown = undefined
+	target?.remove()
+})
 
-describe('FF_Grid (published, batteries-included)', () => {
-	it('renders rows with ZERO setup — no <FF_Config>, no registered input', async () => {
-		await repo(Row).insert([{ name: 'a' }, { name: 'b' }])
-		target = document.createElement('div')
-		document.body.appendChild(target)
-		// mounted bare: ffConfig() falls back to defaults, the grid bundles its own input + skin.
-		const comp = mount(FF_Grid, { target, props: { entity: Row, cells: ['name'] } as never })
-		await vi.waitFor(() => expect(target.querySelector('tbody tr td[data-col]')).not.toBeNull())
-		expect(target.querySelectorAll('tbody tr').length).toBe(2)
-		unmount(comp)
+const settled = () =>
+	vi.waitFor(() => expect(target.querySelector('tbody tr.row, tbody tr.none')).not.toBeNull())
+
+const grid = async (props: Record<string, unknown>) => {
+	target = document.createElement('div')
+	document.body.appendChild(target)
+	shown = mount(FF_Grid, { target, props: { entity: Row, ...props } as never })
+	await settled()
+}
+const configured = async (config: Record<string, unknown>, props: Record<string, unknown>) => {
+	target = document.createElement('div')
+	document.body.appendChild(target)
+	shown = mount(GridConfig, { target, props: { config, grid: { entity: Row, ...props } } as never })
+	await settled()
+}
+
+const rows = () => target.querySelectorAll('tbody tr.row')
+const type = (input: HTMLInputElement, text: string) => {
+	input.value = text
+	input.dispatchEvent(new Event('input', { bubbles: true }))
+}
+const searchBox = () => target.querySelector<HTMLInputElement>('input[type="search"]')
+const slotLabels = () => Array.from(target.querySelectorAll('.sl'), (s) => s.textContent?.trim())
+const seed = () =>
+	repo(Row).insert([
+		{ name: 'Kiwi', done: true, size: 2 },
+		{ name: 'Mango', done: false, size: 5 },
+	])
+
+describe('FF_Grid', () => {
+	it('renders the default columns of an entity without hub or cells', async () => {
+		await seed()
+		await grid({})
+		await vi.waitFor(() => expect(rows().length).toBe(2))
+		const heads = Array.from(target.querySelectorAll('thead th'), (t) => t.textContent?.trim())
+		expect(heads).toEqual(expect.arrayContaining(['Name', 'Done', 'Size']))
 	})
 
-	it('shows the entity defaultOrderBy arrow on first landing', async () => {
-		target = document.createElement('div')
-		document.body.appendChild(target)
-		const comp = mount(FF_Grid, { target, props: { entity: SortedRow, cells: ['name'] } as never })
-		await vi.waitFor(() =>
-			expect(target.querySelector('th[data-col="name"] [data-sort]')?.textContent).toBe(' ▼'),
-		)
-		unmount(comp)
+	it('hides the bar and is compact when nothing feeds the bar', async () => {
+		await seed()
+		await grid({})
+		expect(searchBox()).toBeNull()
+		expect(target.querySelector('[role="group"]')).toBeNull()
+		expect(target.querySelector('.gv.dense')).not.toBeNull()
 	})
 
-	it('hides the sort arrow on a non-sortable column', async () => {
-		await repo(SortedRow).insert([{ name: 'a' }])
-		target = document.createElement('div')
-		document.body.appendChild(target)
-		const comp = mount(FF_Grid, {
-			target,
-			props: { entity: SortedRow, cells: [{ col: 'name', sortable: false }] } as never,
+	it('shows the bar with searchFields and narrows on what is typed', async () => {
+		await seed()
+		await grid({ searchFields: ['name'] })
+		expect(target.querySelector('.gv.dense')).toBeNull()
+		type(searchBox()!, 'man')
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		expect(rows()[0].textContent).toContain('Mango')
+	})
+
+	it('offers a declared filter in the bar', async () => {
+		await seed()
+		await grid({ filters: ['done'] })
+		expect(slotLabels()).toEqual(['Done'])
+	})
+
+	it('filters: true offers what the columns can filter', async () => {
+		await seed()
+		await grid({ cells: ['name', 'done'], filters: true })
+		expect(target.querySelector('[role="group"][aria-label="Filters"]')).not.toBeNull()
+		expect(slotLabels()).toEqual([])
+		expect(target.querySelector('button[aria-label="All filters"]')).not.toBeNull()
+	})
+
+	it('opens on a view given by the filters shorthand', async () => {
+		await seed()
+		await grid({
+			filters: ['done'],
+			views: [{ id: 'open', name: 'Open', filters: { done: ['false'] } }],
+			view: 'open',
 		})
-		await vi.waitFor(() => expect(target.querySelector('tbody tr td[data-col]')).not.toBeNull())
-		expect(target.querySelector('th[data-col="name"] [data-sort]')).toBeNull()
-		unmount(comp)
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		expect(rows()[0].textContent).toContain('Mango')
+	})
+
+	it('sorts on a header click and says so with aria-sort', async () => {
+		await seed()
+		await grid({ cells: ['name', 'size'] })
+		const th = [...target.querySelectorAll('thead th')].find((t) => t.textContent?.includes('Name'))!
+		th.querySelector('button')!.click()
+		await vi.waitFor(() => expect(th.getAttribute('aria-sort')).toBe('ascending'))
+		th.querySelector('button')!.click()
+		await vi.waitFor(() => expect(th.getAttribute('aria-sort')).toBe('descending'))
+		await vi.waitFor(() => expect(rows()[0].textContent).toContain('Mango'))
+	})
+
+	it('gives no sort key to a column with sortable: false', async () => {
+		await seed()
+		await grid({ cells: [{ col: 'name', sortable: false }, 'size'] })
+		const [name, size] = target.querySelectorAll('thead th:not(.act)')
+		expect(name.querySelector('button')).toBeNull()
+		expect(size.querySelector('button')).not.toBeNull()
+	})
+
+	it('has no action column when mode is readonly', async () => {
+		await seed()
+		await grid({ mode: 'readonly' })
+		expect(target.querySelector('.act')).toBeNull()
+		expect(target.querySelector('button[aria-label="Add"]')).toBeNull()
+	})
+
+	it('asks FF_Config grid.openForm for the insert form', async () => {
+		const openForm = vi.fn(async () => ({ ok: false }) as const)
+		await configured({ grid: { openForm } }, { defaults: { size: 3 } })
+		target.querySelector<HTMLButtonElement>('button[aria-label="Add"]')!.click()
+		await vi.waitFor(() => expect(openForm).toHaveBeenCalledTimes(1))
+		expect(openForm).toHaveBeenCalledWith(
+			expect.objectContaining({ type: 'insert', row: { size: 3 }, canDelete: false }),
+		)
+	})
+
+	it('lets onCreate win over FF_Config grid.openForm', async () => {
+		const openForm = vi.fn(async () => ({ ok: false }) as const)
+		const onCreate = vi.fn()
+		await configured({ grid: { openForm } }, { onCreate })
+		target.querySelector<HTMLButtonElement>('button[aria-label="Add"]')!.click()
+		await vi.waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1))
+		expect(openForm).not.toHaveBeenCalled()
+	})
+
+	it('labels in English by default and through messages.grid when given', async () => {
+		await grid({})
+		expect(target.querySelector('button[aria-label="Add"]')).not.toBeNull()
+		void unmount(shown!)
+		target.remove()
+		await configured({ messages: { grid: { add: 'Ajouter' } } }, {})
+		expect(target.querySelector('button[aria-label="Ajouter"]')).not.toBeNull()
+	})
+
+	it('tells onUse once for a search typed twice', async () => {
+		await seed()
+		const onUse = vi.fn()
+		await grid({ searchFields: ['name'], onUse })
+		type(searchBox()!, 'k')
+		await vi.waitFor(() => expect(onUse).toHaveBeenCalledTimes(1))
+		type(searchBox()!, 'ki')
+		await new Promise((r) => setTimeout(r, PAUSE_MS))
+		expect(onUse).toHaveBeenCalledTimes(1)
+		expect(onUse).toHaveBeenCalledWith({ by: 'search' })
+	})
+
+	it('reads the name of a relation that came by id in values', async () => {
+		await repo(Owner).insert({ id: 'o1', name: 'Ada' })
+		await repo(Row).insert({ name: 'Kiwi', ownerId: 'o1' })
+		await grid({
+			filters: ['owner'],
+			values: { owner: { set: [{ id: 'o1', caption: '…' }] } },
+		})
+		await vi.waitFor(() => expect(target.querySelector('.slot .vt')?.textContent).toBe('Ada'))
+		expect(rows().length).toBe(1)
+	})
+
+	it('renders the empty snippet with the message and the clear action', async () => {
+		await repo(Row).insert({ name: 'Kiwi', done: false })
+		const empty = createRawSnippet(
+			(a: () => { message: string; clear?: { label: string; run: () => void } }) => ({
+				render: () => `<p class="mine">${a().message} <button>${a().clear?.label ?? ''}</button></p>`,
+				setup: (el: Element) => {
+					el.querySelector('button')!.addEventListener('click', () => a().clear?.run())
+				},
+			}),
+		)
+		await grid({
+			filters: ['done'],
+			values: { done: { set: [{ id: 'true', caption: 'Yes' }] } },
+			empty,
+		})
+		const mine = target.querySelector('.mine')!
+		expect(mine.textContent).toContain('Nothing with these filters.')
+		expect(mine.textContent).toContain('Clear all')
+		mine.querySelector('button')!.click()
+		await vi.waitFor(() => expect(rows().length).toBe(1))
 	})
 })

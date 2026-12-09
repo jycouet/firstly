@@ -21,7 +21,32 @@ export { default as FF_Cell } from './FF_Cell.svelte'
 export { default as FF_CellValue } from './FF_CellValue.svelte'
 export { default as GroupFields } from './GroupFields.svelte'
 export { default as DefaultInput } from './DefaultInput.svelte'
-// FF_Grid = the batteries-included demo grid (default skin + input). For a fully-owned grid, copy the
-// boutique App_Grid (src/boutique/grid) instead.
 export { default as FF_Grid } from './FF_Grid.svelte'
-// App_Grid / App_Group are the copy-own boutique shells (src/boutique/grid) — NOT published.
+export { default as FF_FilterSlot } from './FF_FilterSlot.svelte'
+export { default as FF_OptionList } from './FF_OptionList.svelte'
+export { default as FF_FilterChoice } from './FF_FilterChoice.svelte'
+export type { FF_GridProps, FilterInput, GridViewInput } from './gridConfig.js'
+export {
+	enumFilter,
+	matches,
+	slotNeed,
+	filterFieldsOf,
+	valuesFromParams,
+	enumValuesOf,
+} from './filterModel.js'
+export type {
+	FilterValue,
+	FilterValues,
+	FilterField,
+	FilterKind,
+	GridView,
+	GridPrefs,
+	LinkParams,
+	Picked,
+	FilterOption,
+} from './filterModel.js'
+export { onceEach } from './gridUsage.js'
+export type { GridUse } from './gridUsage.js'
+export type { GridPrefsStore } from './gridPrefs.svelte.js'
+export { entityItem } from './entityItem.js'
+export { relationOptions, relationTotal } from './relationOptions.js'

@@ -3,7 +3,7 @@
 	//   • mode 'edit'      → cells are inputs (registered via FF_Config.cell.inputs)
 	//   • mode 'readonly'  → cells show their values
 	// Give it `onsave` (in edit mode) and the group BECOMES a form, with a Save + optional
-	// Delete action row. Reused by the published FF_Grid + the boutique App_Grid / App_Group.
+	// Delete action row. Reused by the published FF_Grid + the boutique App_Group.
 	import type { EntityMetadata } from 'remult'
 
 	import { ffConfig } from '../FF_Config.svelte.js'
