@@ -41,7 +41,8 @@
 			<button class="ff-key warn">Warn</button>
 			<button class="ff-key ok">Ok</button>
 			<button class="ff-key info">Info</button>
-			<button class="ff-key busy">Busy</button>
+			<button class="ff-key busy">Busy<span class="ff-spin"></span></button>
+			<button class="ff-key pri busy">Busy<span class="ff-spin"></span></button>
 			<button class="ff-key on">On</button>
 			<button class="ff-key" aria-pressed="true">Pressed</button>
 			<button class="ff-key" disabled>Disabled</button>
@@ -54,6 +55,12 @@
 		<h2 class="font-semibold">ff-ctl</h2>
 		<div class="grid max-w-2xl gap-3">
 			<label class="ff-ctl"><input placeholder="In a wrapper" /><span class="suf">kg</span></label>
+			<label class="ff-ctl">
+				<svg class="ff-ic" viewBox="0 0 24 24" aria-hidden="true"
+					><path d="M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM20 20l-3.6-3.6" /></svg
+				>
+				<input placeholder="With an ff-ic glyph" />
+			</label>
 			<label class="ff-ctl sm"><input placeholder="Small" /></label>
 			<label class="ff-ctl num"><input value="1 234,50" /></label>
 			<label class="ff-ctl bad"><input value="Bad value" /></label>
@@ -85,6 +92,13 @@
 			<input type="checkbox" class="ff-chk" aria-label="Disabled checked" disabled checked />
 			<input type="radio" name="skin-radio" class="ff-chk" aria-label="Radio" />
 			<input type="radio" name="skin-radio" class="ff-chk" aria-label="Radio checked" checked />
+			{#each ['false', 'true'] as checked (checked)}
+				<span class="ff-chk" role="checkbox" aria-checked={checked === 'true'} tabindex="0">
+					<svg class="ff-ic" viewBox="0 0 24 24" aria-hidden="true"
+						><path d="M5 12.5l4.5 4.5L19 7.5" /></svg
+					>
+				</span>
+			{/each}
 		</div>
 	</section>
 

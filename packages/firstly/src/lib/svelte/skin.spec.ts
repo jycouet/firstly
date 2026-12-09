@@ -29,6 +29,8 @@ const TOKENS = [
 	'ease',
 ]
 const CLASSES = [
+	'ic',
+	'spin',
 	'key',
 	'ctl',
 	'chk',
@@ -63,7 +65,7 @@ describe('skin.css', () => {
 		expect(css).toContain('--ff-r: 7px')
 	})
 
-	it('has the 12 classes', () => {
+	it('has every class', () => {
 		for (const c of CLASSES) {
 			expect(new RegExp(`\\.ff-${c}(?![a-z0-9-])`).test(css), `.ff-${c}`).toBe(true)
 		}

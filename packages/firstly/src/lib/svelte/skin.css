@@ -30,6 +30,21 @@
 }
 
 @layer components {
+	.ff-ic {
+		width: 18px;
+		height: 18px;
+		flex: none;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.75;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.ff-ic.sm {
+		width: 15px;
+		height: 15px;
+	}
+
 	/* a key: raised, lifts on hover, sinks when pressed */
 	.ff-key {
 		position: relative;
@@ -109,6 +124,13 @@
 	/* working: the ring takes the place of the content, the key keeps its size */
 	.ff-key.busy {
 		color: transparent !important;
+	}
+	.ff-key.busy > .ff-spin {
+		position: absolute;
+		color: var(--ff-tx-2);
+	}
+	.ff-key.pri.busy > .ff-spin {
+		color: #fff;
 	}
 	/* flat: a key inside a row, a header or a title line */
 	.ff-key.flat,
@@ -191,6 +213,7 @@
 		background-position: right 10px center;
 		background-size: 16px;
 	}
+	.ff-ctl .ff-ic,
 	.ff-ctl .suf {
 		flex: none;
 		color: var(--ff-tx-3);
@@ -273,6 +296,13 @@
 	input[type='radio'].ff-chk {
 		border-radius: 50%;
 	}
+	.ff-chk .ff-ic {
+		width: 15px;
+		height: 15px;
+		stroke-width: 3.2;
+		color: #fff;
+		visibility: hidden;
+	}
 	.ff-chk[aria-checked='true'],
 	input.ff-chk:checked {
 		border-color: var(--ff-pri-edge);
@@ -287,6 +317,9 @@
 	}
 	input[type='radio'].ff-chk:checked {
 		background-image: radial-gradient(circle, #fff 0 3.5px, transparent 4.5px);
+	}
+	.ff-chk[aria-checked='true'] .ff-ic {
+		visibility: visible;
 	}
 	.ff-chk:disabled {
 		border-color: var(--ff-line);
@@ -408,6 +441,23 @@
 	}
 	.ff-tag.info {
 		--ff-tone: var(--ff-link);
+	}
+
+	/* working: a ring where an action runs */
+	.ff-spin {
+		display: inline-block;
+		flex: none;
+		width: 18px;
+		height: 18px;
+		border-radius: 50%;
+		border: 2px solid color-mix(in srgb, currentColor 26%, transparent);
+		border-top-color: currentColor;
+		animation: ff-spin 0.7s linear infinite;
+	}
+	@keyframes ff-spin {
+		to {
+			transform: rotate(360deg);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
