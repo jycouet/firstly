@@ -33,7 +33,7 @@
 
 	<section class="flex flex-col gap-3" data-demo="compact">
 		<h2 class="font-semibold">Compact</h2>
-		<p style="color: var(--ff-tx-2)">No filter, no search: no bar, one line per row.</p>
+		<p style="color: var(--ff-tx-2)">No filter, no search: one line per row, and only the count once there is more than a page.</p>
 		<FF_Grid entity={Ticket} cells={['title', 'status', 'due']} pageSize={5} />
 	</section>
 </div>
