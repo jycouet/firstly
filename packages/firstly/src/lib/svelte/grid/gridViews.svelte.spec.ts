@@ -1,0 +1,87 @@
+import { describe, expect, it, vi } from 'vitest'
+
+import type { FilterField, FilterValues, GridView } from './filterModel.js'
+import { BUILTIN_GRID_MESSAGES } from './gridMessages.js'
+import { gridViews } from './gridViews.svelte.js'
+
+const fields = [
+	{ key: 'status', kind: 'relation' },
+	{ key: 'type', kind: 'relation' },
+] as FilterField[]
+const set = (id: string) => ({ set: [{ id, caption: id }] })
+
+const setup = (start: FilterValues) => {
+	let values = $state<FilterValues>(start)
+	const vw = gridViews({
+		declared: () => [{ id: 'confirmed', name: 'All confirmed', values: { status: set('C') } }],
+		mine: () => [],
+		keep: () => {},
+		fields: () => fields,
+		values: () => values,
+		search: () => '',
+		apply: (next) => (values = next),
+	})
+	return { vw, change: (next: FilterValues) => ((values = next), undefined) }
+}
+
+describe('gridViews', () => {
+	it('should keep the view filters landed on when a hand adds one', () => {
+		const { vw, change } = setup({ status: set('C') })
+		expect(vw.current?.id).toBe('confirmed')
+
+		vw.hold()
+		change({ status: set('C'), type: set('X') })
+		expect(vw.current?.id).toBe('confirmed')
+		expect(vw.changed).toBe(1)
+
+		vw.clear()
+		expect(vw.current?.id).toBe('confirmed')
+		expect(vw.changed).toBe(0)
+	})
+
+	it('should hold nothing when no view says the filters', () => {
+		const { vw, change } = setup({ type: set('X') })
+		vw.hold()
+		change({ type: set('X'), status: set('C') })
+		expect(vw.current).toBeUndefined()
+	})
+
+	it('opens a saved view that names a field the grid no longer has', () => {
+		const mine: GridView[] = [{ id: 'u1', name: 'Old', values: { gone: { text: 'x' } } }]
+		const apply = vi.fn()
+		const vw = gridViews({
+			declared: () => [],
+			mine: () => mine,
+			keep: () => {},
+			fields: () => fields,
+			values: () => ({}),
+			search: () => '',
+			apply,
+		})
+		expect(() => vw.pick('u1')).not.toThrow()
+		expect(apply).toHaveBeenCalledWith({}, '')
+		expect(Object.keys(apply.mock.calls[0][0])).not.toContain('gone')
+	})
+
+	it('says "clear all", or the way back to the view, in English by default', () => {
+		const { vw, change } = setup({})
+		expect(vw.clearLabel).toBe('Clear all')
+		vw.pick('confirmed')
+		change({})
+		expect(vw.clearLabel).toBe('Back to "All confirmed"')
+	})
+
+	it('says it through the messages it is given', () => {
+		const vw = gridViews({
+			declared: () => [{ id: 'a', name: 'A', values: { status: set('C') } }],
+			mine: () => [],
+			keep: () => {},
+			fields: () => fields,
+			values: () => ({}),
+			search: () => '',
+			apply: () => {},
+			t: () => ({ ...BUILTIN_GRID_MESSAGES, clearAll: 'Reset all' }),
+		})
+		expect(vw.clearLabel).toBe('Reset all')
+	})
+})

@@ -1,0 +1,464 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { Entity, Field, Fields, Relations, ValueListFieldType, repo } from 'remult'
+
+import { BaseEnum } from '../../core/BaseEnum.js'
+import type { BaseEnumOptions } from '../../core/BaseEnum.js'
+import { FF_Filter } from '../../core/FF_Filter.js'
+import {
+	changedKeys,
+	clauseOf,
+	datePresets,
+	enumFilter,
+	filterFieldsOf,
+	isOn,
+	searchClause,
+	slotNeed,
+	summaryOf,
+	valuesFromParams,
+	valuesOf,
+	viewOf,
+	withNames,
+} from './filterModel.js'
+import type { FilterField, FilterValue } from './filterModel.js'
+import { BUILTIN_GRID_MESSAGES } from './gridMessages.js'
+
+@ValueListFieldType()
+class TicketStatus extends BaseEnum<TestTicket> {
+	static OPEN = new TicketStatus('OPEN', { caption: 'Open' })
+	static DONE = new TicketStatus('DONE', { caption: 'Done' })
+	static LATE = new TicketStatus('LATE', {
+		caption: 'Late',
+		where: { qty: { $gt: 100 } },
+	})
+
+	constructor(id: string, o?: BaseEnumOptions<TestTicket>) {
+		super(id, o)
+	}
+}
+
+@Entity<TestSite>('filter_model_test_sites', { allowApiCrud: true })
+class TestSite {
+	@Fields.integer()
+	id = 0
+
+	@Fields.string()
+	name = ''
+}
+
+@Entity<TestTicket>('filter_model_test_tickets', { allowApiCrud: true })
+class TestTicket {
+	@Fields.id()
+	id = ''
+
+	@Field(() => TicketStatus)
+	status = TicketStatus.OPEN
+
+	@Fields.string()
+	label = ''
+
+	@Fields.integer()
+	siteId = 0
+
+	@Relations.toOne<TestTicket, TestSite>(() => TestSite, { field: 'siteId' })
+	site?: TestSite
+
+	@Fields.boolean()
+	active = false
+
+	@Fields.integer()
+	qty = 0
+
+	@Fields.date()
+	due = new Date(0)
+
+	@Fields.dateOnly()
+	endOn = new Date(0)
+}
+
+@Entity<TestPair>('filter_model_test_pairs', { allowApiCrud: true })
+class TestPair {
+	@Fields.id()
+	id = ''
+
+	@Fields.integer({ caption: 'Size' })
+	small = 0
+
+	@Fields.integer({ caption: 'Size' })
+	large = 0
+}
+
+@Entity<TestNote>('filter_model_test_notes', { allowApiCrud: true })
+class TestNote {
+	@Fields.id()
+	id = ''
+
+	@Fields.string()
+	title = ''
+
+	@Fields.integer()
+	rank = 0
+
+	static titleFilter = (search: string) => ({ title: { $contains: `^${search}` } })
+}
+
+const fields = filterFieldsOf(
+	repo(TestTicket),
+	['status', 'site', 'active', 'qty', 'due', 'label'].map((key) => ({
+		field: repo(TestTicket).fields.find(key),
+	})),
+	[],
+)
+const by = (key: string) => fields.find((f) => f.key === key) as FilterField
+const where = (key: string, v: FilterValue | undefined) => clauseOf(TestTicket, by(key), v)
+const pick = (...ids: (string | number | null)[]) => ({
+	set: ids.map((id) => ({ id, caption: String(id) })),
+})
+const params = (q: string) => new URLSearchParams(q)
+
+describe('filterFieldsOf', () => {
+	it('should map each declared field to its kind', () => {
+		expect(fields.map((f) => [f.key, f.kind])).toEqual([
+			['status', 'enum'],
+			['site', 'relation'],
+			['active', 'boolean'],
+			['qty', 'number'],
+			['due', 'date'],
+			['label', 'text'],
+		])
+	})
+
+	it('should skip text and relation columns unless declared, since search covers them', () => {
+		const f = filterFieldsOf(
+			repo(TestTicket),
+			[],
+			[
+				repo(TestTicket).fields.find('label'),
+				repo(TestTicket).fields.find('site'),
+				repo(TestTicket).fields.find('qty'),
+			],
+		)
+		expect(f.map((x) => x.key)).toEqual(['qty'])
+	})
+
+	it('filterFieldsOf labels a duplicate name with the English kind word', () => {
+		const f = filterFieldsOf(
+			repo(TestPair),
+			[{ field: repo(TestPair).fields.find('small') }, { field: repo(TestPair).fields.find('large') }],
+			[],
+		)
+		expect(f.map((x) => x.label)).toEqual(['Size', 'Size (value)'])
+	})
+
+	it('should say the kind word through the messages it is given', () => {
+		const f = filterFieldsOf(
+			repo(TestPair),
+			[{ field: repo(TestPair).fields.find('small') }, { field: repo(TestPair).fields.find('large') }],
+			[],
+			{ ...BUILTIN_GRID_MESSAGES, kindValue: 'amount' },
+		)
+		expect(f.map((x) => x.label)).toEqual(['Size', 'Size (amount)'])
+	})
+})
+
+describe('valuesFromParams', () => {
+	it('should read one or several enum ids and ignore unknown ones', () => {
+		const v = valuesFromParams(fields, params('status=OPEN,NOPE,DONE'))
+		expect(v.status?.set?.map((p) => [p.id, p.caption])).toEqual([
+			['OPEN', 'Open'],
+			['DONE', 'Done'],
+		])
+	})
+
+	it('should leave a filter off when no enum id is known', () => {
+		expect(valuesFromParams(fields, params('status=NOPE'))).toEqual({})
+	})
+
+	it('should read a relation id as a number with a placeholder caption, and null as nobody', () => {
+		const v = valuesFromParams(fields, params('site=12,null'))
+		expect(v.site?.set).toEqual([
+			{ id: 12, caption: '…' },
+			{ id: null, caption: '-' },
+		])
+	})
+
+	it('should keep only true / false for a boolean and ignore params matching no field', () => {
+		const v = valuesFromParams(fields, params('active=true,maybe&other=1'))
+		expect(v).toEqual({ active: { set: [{ id: 'true', caption: 'Yes' }] } })
+	})
+})
+
+describe('clauseOf', () => {
+	it('should filter an enum by its value, or by its own where', () => {
+		expect(where('status', pick('OPEN'))).toEqual({ status: TicketStatus.OPEN })
+		expect(where('status', pick('LATE'))).toEqual({ qty: { $gt: 100 } })
+	})
+
+	it('should or several enum picks together', () => {
+		expect(where('status', pick('OPEN', 'DONE'))).toEqual({
+			$or: [{ status: TicketStatus.OPEN }, { status: TicketStatus.DONE }],
+		})
+	})
+
+	it('should filter a relation on its foreign key, with nobody as null', () => {
+		expect(where('site', pick(1, 2))).toEqual({ siteId: [1, 2] })
+		expect(where('site', pick(1, null))).toEqual({ $or: [{ siteId: [1] }, { siteId: null }] })
+		expect(where('site', pick(null))).toEqual({ siteId: null })
+	})
+
+	it('should filter a boolean, and nothing when both are ticked', () => {
+		expect(where('active', pick('false'))).toEqual({ active: false })
+		expect(where('active', pick('true', 'false'))).toBeUndefined()
+	})
+
+	it('should build a number range with open ends', () => {
+		expect(where('qty', { min: 0, max: 5 })).toEqual({ qty: { $gte: 0, $lte: 5 } })
+		expect(where('qty', { max: 5 })).toEqual({ qty: { $lte: 5 } })
+	})
+
+	it('should build a text contains', () => {
+		expect(where('label', { text: 'abc' })).toEqual({ label: { $contains: 'abc' } })
+	})
+
+	it('should build no clause for an empty value', () => {
+		expect(where('status', { set: [] })).toBeUndefined()
+		expect(where('label', { text: '' })).toBeUndefined()
+		expect(where('qty', undefined)).toBeUndefined()
+	})
+
+	it('should keep the whole last day of a range on a date with a time', () => {
+		expect(where('due', { from: '2026-03-01', to: '2026-03-31' })).toEqual({
+			due: { $gte: new Date(2026, 2, 1), $lt: new Date(2026, 3, 1) },
+		})
+	})
+
+	it('should include the last day itself on a date without time', () => {
+		const [endOn] = filterFieldsOf(
+			repo(TestTicket),
+			[{ field: repo(TestTicket).fields.find('endOn') }],
+			[],
+		)
+		const clause = clauseOf(TestTicket, endOn, { from: '2026-03-01', to: '2026-03-31' }) as {
+			endOn: { $gte: Date; $lte: Date }
+		}
+		expect(Object.keys(clause.endOn)).toEqual(['$gte', '$lte'])
+		expect(repo(TestTicket).fields.endOn.valueConverter.toJson(clause.endOn.$lte)).toBe('2026-03-31')
+	})
+})
+
+describe('searchClause', () => {
+	it('searchClause uses the entity static <key>Filter when there is one', () => {
+		const f = repo(TestNote).fields
+		const clause = searchClause(TestNote, [f.title, f.rank], 'ab') as { $or: unknown[] }
+		expect(clause.$or).toEqual([TestNote.titleFilter('ab'), { rank: 'ab' }])
+	})
+
+	it('should look for every word in a field that has no filter of its own', () => {
+		const label = repo(TestTicket).fields.label
+		const clause = searchClause(TestTicket, [label], 'a b') as { $or: unknown[] }
+		expect(clause.$or).toEqual([FF_Filter.containsWords([label], 'a b')])
+	})
+})
+
+describe('withNames', () => {
+	const asked = valuesFromParams(fields, params('site=12,13'))
+	const named = { site: pick(12, 13) }
+
+	it('should give a link pick its name once read', () => {
+		expect(withNames(asked, named).site?.set?.map((p) => p.caption)).toEqual(['12', '13'])
+	})
+
+	it('should not bring back a pick the user removed meanwhile', () => {
+		expect(withNames({}, named)).toEqual({})
+		const one = { site: { set: asked.site?.set?.slice(0, 1) } }
+		expect(withNames(one, named).site?.set?.map((p) => p.id)).toEqual([12])
+	})
+})
+
+describe('isOn', () => {
+	it('should count empty values as off, and a zero bound as on', () => {
+		expect(isOn(undefined)).toBe(false)
+		expect(isOn({})).toBe(false)
+		expect(isOn({ set: [], text: '', from: '' })).toBe(false)
+		expect(isOn({ min: 0 })).toBe(true)
+		expect(isOn(pick('OPEN'))).toBe(true)
+	})
+})
+
+describe('date presets', () => {
+	beforeEach(() => {
+		vi.useFakeTimers()
+		vi.setSystemTime(new Date('2026-03-31T10:00:00Z'))
+	})
+	afterEach(() => vi.useRealTimers())
+
+	const range = (id: string) =>
+		datePresets()
+			.find((p) => p.id === id)!
+			.range()
+
+	it('should resolve each preset against today', () => {
+		expect(range('past')).toEqual({ to: '2026-03-30' })
+		expect(range('d30')).toEqual({ from: '2026-03-31', to: '2026-04-30' })
+		expect(range('year')).toEqual({ from: '2026-01-01', to: '2026-12-31' })
+	})
+
+	it('should end a month shift on the last day of a shorter month', () => {
+		// June has 30 days: the 31st plus 3 months must not roll over to July
+		expect(range('m3')).toEqual({ from: '2026-03-31', to: '2026-06-30' })
+	})
+
+	it('should give a view preset today days in valuesOf', () => {
+		const v = valuesOf(fields, { due: { preset: 'past' } })
+		expect(v.due).toEqual({ preset: 'past', to: '2026-03-30' })
+	})
+
+	it('should name each preset in English by default', () => {
+		expect(datePresets().map((p) => p.label)).toEqual([
+			'Past',
+			'Next 30 days',
+			'Next 3 months',
+			'This year',
+		])
+	})
+})
+
+describe('summaryOf', () => {
+	const due = () => by('due')
+	const qty = () => by('qty')
+
+	it('should write a range of days in the locale it is given', () => {
+		const v = { from: '2026-03-01', to: '2026-03-31' }
+		expect(summaryOf(due(), v)?.text).toBe('03/01/26 - 03/31/26')
+		expect(summaryOf(due(), v, BUILTIN_GRID_MESSAGES, 'fr')?.text).toBe('01/03/26 - 31/03/26')
+	})
+
+	it('should say an open end of a range in English by default', () => {
+		expect(summaryOf(due(), { from: '2026-03-01' })?.text).toBe('from 03/01/26')
+		expect(summaryOf(due(), { to: '2026-03-31' })?.text).toBe('until 03/31/26')
+	})
+
+	it('should name a preset', () => {
+		const year = { preset: 'year', from: '2026-01-01', to: '2026-12-31' }
+		expect(summaryOf(due(), year)?.text).toBe('This year')
+	})
+
+	it('should write a number in the locale it is given', () => {
+		expect(summaryOf(qty(), { min: 1500 })?.text).toBe('≥ 1,500')
+		expect(summaryOf(qty(), { min: 1500, max: 2500 }, BUILTIN_GRID_MESSAGES, 'de')?.text).toBe(
+			'1.500 - 2.500',
+		)
+	})
+})
+
+describe('valuesOf', () => {
+	it('should resolve declared enum ids to the same shape the UI produces', () => {
+		const fromView = valuesOf(fields, { status: { set: [{ id: 'DONE', caption: '' }] } })
+		expect(fromView.status).toEqual(enumFilter(TestTicket, 'status', ['DONE']))
+	})
+
+	it('should drop off values and copy the others', () => {
+		const set = [{ id: 1, caption: 'Site A' }]
+		const out = valuesOf(fields, { site: { set }, qty: {}, label: { text: '' } })
+		expect(Object.keys(out)).toEqual(['site'])
+		expect(out.site?.set).toEqual(set)
+		expect(out.site?.set).not.toBe(set)
+	})
+})
+
+describe('enumFilter', () => {
+	it('should pick the values by id, in declaration order, ignoring unknown ids', () => {
+		expect(enumFilter(TestTicket, 'status', ['DONE', 'NOPE', 'OPEN']).set.map((p) => p.id)).toEqual([
+			'OPEN',
+			'DONE',
+		])
+	})
+})
+
+describe('changedKeys', () => {
+	it('should report nothing for equal values, whatever the order of picked ids', () => {
+		expect(changedKeys({ site: pick(1, 2) }, { site: pick(2, 1) })).toEqual([])
+	})
+
+	it('should treat off values as absent', () => {
+		expect(changedKeys({ label: { text: '' }, qty: undefined }, {})).toEqual([])
+	})
+
+	it('should report the keys that differ, added or removed', () => {
+		expect(
+			changedKeys(
+				{ qty: { min: 1 }, label: { text: 'a' } },
+				{ qty: { min: 2 }, active: pick('true') },
+			),
+		).toEqual(['qty', 'label', 'active'])
+	})
+
+	it('should compare a preset by name, not by its days', () => {
+		expect(
+			changedKeys(
+				{ due: { preset: 'past', to: '2026-03-30' } },
+				{ due: { preset: 'past', to: '2026-03-01' } },
+			),
+		).toEqual([])
+	})
+})
+
+describe('viewOf', () => {
+	it('should turn the ids a list declares into filter values', () => {
+		const view = viewOf<TestTicket>({
+			id: 'open',
+			name: 'Opened',
+			filters: { status: ['OPEN', 'LATE'] },
+		})
+		expect(view).toEqual({
+			id: 'open',
+			name: 'Opened',
+			values: {
+				status: {
+					set: [
+						{ id: 'OPEN', caption: 'OPEN' },
+						{ id: 'LATE', caption: 'LATE' },
+					],
+				},
+			},
+		})
+		// the same ids picked by hand are the same view
+		expect(
+			changedKeys(view.values!, {
+				status: {
+					set: [
+						{ id: 'OPEN', caption: 'Open' },
+						{ id: 'LATE', caption: 'Late' },
+					],
+				},
+			}),
+		).toEqual([])
+	})
+
+	it('should keep a view without a filter as it is', () => {
+		expect(viewOf({ id: 'all', name: 'All', search: 'abc' })).toEqual({
+			id: 'all',
+			name: 'All',
+			search: 'abc',
+			values: {},
+		})
+	})
+})
+
+describe('slotNeed', () => {
+	it('should size an enum slot on its longest caption, within bounds', () => {
+		expect(slotNeed('enum', 'Status', ['Open', 'Done'])).toBe(128)
+		expect(slotNeed('enum', 'Status', ['In the middle of something'])).toBe(212)
+	})
+
+	it('should never be narrower than its label', () => {
+		expect(slotNeed('relation', 'Team of great things')).toBe(180)
+		expect(slotNeed('boolean', 'Active')).toBe(116)
+		expect(slotNeed('boolean', 'Precisely the unselected')).toBe(208)
+		expect(slotNeed('enum', 'A filter name that is too long', ['Yes'])).toBe(250)
+	})
+
+	it('should take a value named by a number or by nothing', () => {
+		expect(slotNeed('enum', 'An', [2026, undefined, null])).toBe(128)
+	})
+})

@@ -1,8 +1,16 @@
 import type { Component, Snippet } from 'svelte'
 
-import type { ClassType, EntityFilter, EntityOrderBy, FieldMetadata } from 'remult'
+import type {
+	ClassType,
+	EntityFilter,
+	EntityOrderBy,
+	FieldMetadata,
+	FindOptionsBase,
+	Repository,
+} from 'remult'
 
-import type { IconData } from '../../core/BaseEnum.js'
+import type { BaseItem, IconData } from '../../core/BaseEnum.js'
+import type { DialogResult } from '../dialog.svelte.js'
 
 /**
  * A component to render in a cell or as a form input. Always a THUNK, so an isomorphic entity `hub`
@@ -127,6 +135,22 @@ declare module 'remult' {
 		valueTypeArray?: ClassType<valueType>
 		/** When set, the field renders as a link (field_link kind). */
 		href?: (row: entityType) => string
+		/** `true` offers the field as a filter in every grid of its entity, `false` in none. Unset: the grid decides (its `filters`, its columns). */
+		filterable?: boolean
+		/** `true` sorts on a header click, `false` never. Unset: the grid decides. */
+		sortable?: boolean
+		/** Enum field: the values it offers (edit and filter) when not all of its enum's. */
+		enumValues?: (row?: any) => { id: string }[]
+		/** The label of a relation filter's "no value" pick. */
+		filterNobodyLabel?: string
+		/** Never the caption of a row without `displayValue`. */
+		skipForDefaultField?: boolean
+		/** Narrows a relation's options (`findOptions` narrows every read). */
+		findOptionsForEdit?:
+			| ((entity: entityType) => FindOptionsBase<valueType>)
+			| FindOptionsBase<valueType>
+		/** A relation's options list shows at most this many rows, the search does the rest. */
+		findOptionsLimit?: number
 	}
 }
 
@@ -175,8 +199,24 @@ declare module 'remult' {
 	interface EntityOptions<entityType> {
 		/** firstly grid/form config — read as defaults by FF_Grid / App_Grid, overridable per call. */
 		hub?: HubConfig<entityType>
+		/** The row as a link: caption, icon, href. */
+		displayValue?: (item: entityType) => BaseItem
+		/** A relation select's options for the typed text. */
+		searchableFind?: (str: string) => FindOptionsBase<entityType>
 	}
 }
+
+/** Opens the form of the grid's `+` and pencil; `FF_Config.grid.openForm` swaps firstly's default dialog. */
+export type GridOpenForm = <T>(args: {
+	type: 'insert' | 'update'
+	repo: Repository<T>
+	/** update: the row, read again with `action.include` if present. insert: `defaults`. */
+	row?: Partial<T>
+	action: ActionConfig<T>
+	cells?: CellInput<T>[]
+	canDelete: boolean
+	deleteTopic: string
+}) => Promise<DialogResult<T>>
 
 export interface CellContentProps {
 	component?: Component
