@@ -278,12 +278,45 @@ describe('FF_Grid', () => {
 		await vi.waitFor(() => expect(target.querySelector('.slot .vt')?.textContent).toBe('Ada'))
 	})
 
-	it('keeps its count when it is told it is no list inside a record', async () => {
+	it('keeps its count when the screen asks for the bar, dense or not', async () => {
+		await seed()
+		await grid({ bar: true, compact: true })
+		expect(target.querySelector('.gv.dense')).not.toBeNull()
+		await vi.waitFor(() => expect(target.querySelector('.count')?.textContent?.trim()).toBe('2'))
+		expect(searchBox()).toBeNull()
+	})
+
+	it('has no bar for a grid that is only told it is not dense', async () => {
 		await seed()
 		await grid({ compact: false })
 		expect(target.querySelector('.gv.dense')).toBeNull()
-		await vi.waitFor(() => expect(target.querySelector('.count')?.textContent?.trim()).toBe('2'))
+		expect(target.querySelector('.count')).toBeNull()
+	})
+
+	it('has no bar when the screen says so, even with a search', async () => {
+		await seed()
+		await grid({ bar: false, searchFields: ['name'] })
+		expect(target.querySelector('.count')).toBeNull()
 		expect(searchBox()).toBeNull()
+	})
+
+	it('styles the way to clear that the app gives in empty', async () => {
+		await repo(Row).insert({ name: 'Kiwi', done: false })
+		const empty = createRawSnippet(() => ({
+			render: () => `<button type="button" class="ff-link">Clear</button>`,
+		}))
+		await grid({
+			filters: ['done'],
+			values: { done: { set: [{ id: 'true', caption: 'Yes' }] } },
+			empty,
+		})
+		const key = await vi.waitFor(() => {
+			const found = target.querySelector<HTMLElement>('tr.none button.ff-link')
+			expect(found).not.toBeNull()
+			return found!
+		})
+		expect(getComputedStyle(key).borderTopWidth).toBe('0px')
+		expect(getComputedStyle(key).paddingLeft).toBe('0px')
 	})
 
 	it('names the row in the delete confirm with delete.title', async () => {

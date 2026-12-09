@@ -20,6 +20,7 @@ import {
 	clauseOf,
 	datePresets,
 	enumFilter,
+	enumValuesOf,
 	filterFieldsOf,
 	isOn,
 	searchClause,
@@ -125,6 +126,13 @@ class TestNote {
 	})
 	tags: string[] = []
 
+	@Fields.json<TestNote, TicketStatus[]>({ valueTypeArray: TicketStatus as never })
+	states: TicketStatus[] = []
+
+	@Fields.json<TestNote, TicketStatus[]>({ valueTypeArray: TicketStatus as never })
+	marks: TicketStatus[] = []
+
+	static statesFilter = (ids: string[]) => ({ title: { $in: ids } })
 	static titleFilter = (search: string) => ({ title: { $contains: `^${search}` } })
 	static codeFilter = (search: string) => ({ title: { $contains: search } })
 	static tagsFilter = (ids: string[]) => ({ title: { $in: ids } })
@@ -180,6 +188,19 @@ describe('filterFieldsOf', () => {
 		expect([tags.kind, tags.multi]).toEqual(['enum', true])
 		expect(clauseOf(TestNote, tags, pick('OPEN', 'DONE'))).toEqual(
 			TestNote.tagsFilter(['OPEN', 'DONE']),
+		)
+	})
+
+	it('should read the values of a list from valueTypeArray, and offer it once the entity says how', () => {
+		const f = repo(TestNote).fields
+		const offered = filterFieldsOf(repo(TestNote), [{ field: f.states }, { field: f.marks }], [])
+		expect(offered.map((x) => [x.key, x.kind, x.multi])).toEqual([['states', 'enum', true]])
+		expect(enumValuesOf(f.states).map((v) => v.id)).toEqual(['OPEN', 'DONE', 'LATE'])
+		expect(valuesFromParams(offered, params('states=DONE,NOPE')).states?.set).toEqual([
+			{ id: 'DONE', caption: 'Done' },
+		])
+		expect(clauseOf(TestNote, offered[0], pick('OPEN', 'DONE'))).toEqual(
+			TestNote.statesFilter(['OPEN', 'DONE']),
 		)
 	})
 

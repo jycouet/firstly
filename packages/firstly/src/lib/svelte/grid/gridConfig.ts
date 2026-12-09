@@ -92,6 +92,8 @@ export type FF_GridProps<T> = {
 	prefs?: GridPrefsStore<GridPrefs>
 	/** One line per row, nothing sticky: a grid inside a record. Default: when the bar is hidden. */
 	compact?: boolean
+	/** `true`: the bar is always there, the count at least. `false`: never. Unset: when something feeds it, or past one page. */
+	bar?: boolean
 	/** Where the `+` and the row keys sit: before the first column unless said otherwise. */
 	actions?: 'first' | 'last'
 	hideSums?: boolean

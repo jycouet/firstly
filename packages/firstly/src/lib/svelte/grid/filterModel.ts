@@ -1,4 +1,4 @@
-import { repo } from 'remult'
+import { getValueList, repo } from 'remult'
 import type { ClassType, EntityFilter, FieldMetadata, Repository } from 'remult'
 import { getRelationFieldInfo } from 'remult/internals'
 
@@ -186,8 +186,9 @@ export const filterFieldsOf = <E>(
 		if (field.isServerExpression && !getRelationFieldInfo(field) && !saysHow(entity, field)) return
 		const meta = getFieldMetaType(field, true)
 		// no column to compare an enum list with: the entity says how to filter it, or it is no filter
-		const multi = meta.kind === 'enum' && meta.subKind === 'multi' && !!customOf(entity, field.key)
-		const kind = multi ? 'enum' : kindOf(field)
+		const list = !!listValues(field) || (meta.kind === 'enum' && meta.subKind === 'multi')
+		const multi = list && !!customOf(entity, field.key)
+		const kind = multi ? 'enum' : list ? undefined : kindOf(field)
 		// a text or a relation column is what the search box is for, unless the field asks
 		if (!kind || (!asked && (kind === 'text' || kind === 'relation'))) return
 		const name = label ?? field.caption ?? field.key
@@ -214,6 +215,12 @@ export const isOn = (v: FilterValue | undefined) =>
 	(!!v.set?.length || v.min !== undefined || v.max !== undefined || !!v.from || !!v.to || !!v.text)
 
 /** A filter offers every value, hidden ones included. */
+/** A list of enum values, by the field's own `valueTypeArray`: the values of that class. */
+const listValues = (field: Field) => {
+	const type = (field.options as { valueTypeArray?: ClassType<unknown> }).valueTypeArray
+	return type ? (getValueList(type) as BaseEnum[]) : undefined
+}
+
 export const enumValuesOf = (field: Field): BaseEnum[] => {
 	const o = field.options as {
 		enumValues?: () => BaseEnum[]
@@ -222,6 +229,7 @@ export const enumValuesOf = (field: Field): BaseEnum[] => {
 	const meta = getFieldMetaType(field, true)
 	return (
 		o.enumValues?.() ??
+		listValues(field) ??
 		(o.valueConverter ?? (field.valueConverter as { values?: BaseEnum[] }))?.values ??
 		(meta.kind === 'enum' ? meta.values : [])
 	)

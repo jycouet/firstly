@@ -109,6 +109,7 @@
 		gridKey,
 		prefs: prefsProp,
 		compact: compactProp,
+		bar: barProp,
 		actions = 'first',
 		hideSums = false,
 		hideIfNoData = false,
@@ -390,16 +391,16 @@
 		!filterFields.length && !fullMeta.searchFields.length && !fullMeta.views.length && !toolbar,
 	)
 	// a grid without a bar is a list inside a record
-	const compact = $derived(compactProp ?? barHidden)
+	const compact = $derived(compactProp ?? !(barProp ?? !barHidden))
 	// a field is searched under the name its column shows
 	const searchNames = $derived(
 		fullMeta.searchFields
 			.map((f) => fullMeta.cells.find((c) => c.field?.key === f.key)?.caption ?? f.caption)
 			.join(', '),
 	)
-	// without a bar, the count still shows once there is more than a page, or when the grid is told it is a screen
+	// the screen decides, else: without a bar, the count still shows once there is more than a page
 	const showBar = $derived(
-		!barHidden || compactProp === false || (strategy === 'paginate' && count > fullMeta.pageSize),
+		barProp ?? (!barHidden || (strategy === 'paginate' && count > fullMeta.pageSize)),
 	)
 
 	const canInsert = $derived(!!fullMeta.insert)
@@ -1054,7 +1055,7 @@
 									{:else}
 										{emptyMessage}
 										{#if emptyClear}
-											<button type="button" class="ff-link clr" onclick={emptyClear.run}>
+											<button type="button" class="ff-link" onclick={emptyClear.run}>
 												{emptyClear.label}
 											</button>
 										{/if}
@@ -1402,7 +1403,8 @@
 		margin: 0 auto 6px;
 		object-fit: contain;
 	}
-	.clr {
+	/* the way to clear, ours or the one the app gives in `empty` */
+	.none :global(button.ff-link) {
 		margin-left: 6px;
 		padding: 0;
 		border: 0;

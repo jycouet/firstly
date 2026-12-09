@@ -44,8 +44,8 @@ Key rules:
   via `FF_CellValue`. Grid-only cell keys: `width`, `min`, `grow`, `wrap`, `hideBelow` (px), `sub`,
   `copy`, `cellClass`, `cellTitle`, and kinds `entity_link`, `baseItem`.
 - **Bar.** Shown only when it has `filters` (`true`: what columns can filter; a list: pinned first),
-  `searchFields`, `views` or a `toolbar`; else hidden and the grid is `compact` (`compact={false}`
-  keeps the count). A field the caller cannot read (`includeInApi`) is no search field and no filter.
+  `searchFields`, `views` or a `toolbar`; else hidden and the grid is `compact`. `bar` decides
+  instead: `true` always (the count at least), `false` never. A field the caller cannot read (`includeInApi`) is no search field and no filter.
   A relation bound by id alone (`{ set: [{ id }] }`) gets its name from the grid. Link keys: `view`
   (`?view=<id>`), `search`, one per enum / boolean / relation filter. `params` is read once. Users keep pins and views in
   `ff.grid:<userId>:<gridKey>` (`prefs` swaps it).
@@ -56,7 +56,8 @@ Key rules:
   `enumValues`, `filterNobodyLabel`, `skipForDefaultField`, `findOptionsForEdit`, `findOptionsLimit`;
   entity `displayValue`, `searchableFind`; a `static <key>Filter(value)` replaces a field's clause for
   the search (typed text) and for an enum filter (picked id). A list of enum values
-  (`inputType: 'selectArrayEnum'` + `valueConverter.values`) filters through `static <key>Filter(ids)`.
+  (`valueTypeArray: MyEnum`, or `inputType: 'selectArrayEnum'` + `valueConverter.values`) filters
+  through `static <key>Filter(ids)`.
   The delete confirm names the row with `delete.title(row)`, else the entity's `displayValue`.
 - **UI naming ≠ security.** Dropping a field from `insert.cells` is UX only. Enforce on the field:
   `@Fields.boolean({ allowApiUpdate: (t) => !getEntityRef(t).isNew() })` makes it settable on edit but
