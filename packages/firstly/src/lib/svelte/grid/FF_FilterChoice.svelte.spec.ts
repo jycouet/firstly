@@ -22,7 +22,7 @@ describe('FF_FilterChoice', () => {
 		expect(choice.getBoundingClientRect().width).toBeLessThanOrEqual(NARROW_PX)
 		expect(choice.scrollWidth).toBeLessThanOrEqual(choice.clientWidth)
 
-		const keys = Array.from(choice.querySelectorAll('button'))
+		const keys = [...choice.querySelectorAll('button')]
 		expect(new Set(keys.map((k) => k.getBoundingClientRect().top)).size).toBeGreaterThan(1)
 		for (const key of keys) {
 			const box = key.getBoundingClientRect()
