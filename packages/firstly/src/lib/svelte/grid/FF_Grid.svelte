@@ -585,7 +585,7 @@
 		const item = r.data ? entityItem(repoCurrent, r.data) : undefined
 		// a new row with a page of its own opens it
 		if (openNew && item?.href && item.href !== window.location.pathname) {
-			// SvelteKit only when asked: the grid works without it
+			// lazy: only a grid whose new rows have a page needs the router
 			const { goto } = await import('$app/navigation')
 			await goto(item.href)
 		} else await follow(before, 1)
