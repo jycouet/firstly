@@ -33,10 +33,14 @@ test('grid: search, filter and sort narrow and order the rows', async ({ page })
 	for (const text of await rows.allTextContents()) expect(text).toContain('Done')
 	await page.keyboard.press('Escape')
 
-	const first = await rows.first().textContent()
-	await grid.locator('thead th', { hasText: 'Title' }).getByRole('button').click()
+	// the seeded ids are random: only the titles say which row comes first
+	const title = grid.locator('thead th', { hasText: 'Title' }).getByRole('button')
+	await title.click()
 	await expect(grid.locator('thead th[aria-sort="ascending"]')).toHaveText('Title')
-	await expect.poll(() => rows.first().textContent()).not.toBe(first)
+	await expect(rows.first()).toContainText('Ship the landing page')
+	await title.click()
+	await expect(grid.locator('thead th[aria-sort="descending"]')).toHaveText('Title')
+	await expect(rows.first()).toContainText('Test the weekly digest')
 })
 
 test('grid: a view saved by the user comes back after a reload', async ({ page }) => {
