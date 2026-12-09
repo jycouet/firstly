@@ -200,7 +200,7 @@
 	untrack(() => {
 		const asked = params ? valuesFromParams(filterFields, params, t) : {}
 		// a view that is gone (an old bookmark) asks for nothing: the screen's own view opens
-		const askedView = vw.all.find((v) => v.id === params?.get('vue'))?.id
+		const askedView = vw.all.find((v) => v.id === params?.get('view'))?.id
 		const askedSearch = params?.get('search') ?? ''
 		if (askedView || askedSearch || Object.keys(asked).length) vw.open(askedView, asked, askedSearch)
 		else if (view && !Object.keys(values).length) vw.pick(view)

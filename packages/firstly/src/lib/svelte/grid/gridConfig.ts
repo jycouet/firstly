@@ -83,7 +83,7 @@ export type FF_GridProps<T> = {
 	search?: string
 	/** The id of the view the grid opens on. None: no filter. */
 	view?: string
-	/** What the link asks for, read once: `vue`, `search`, filters by field key. It wins over `view`. */
+	/** What the link asks for, read once: `view`, `search`, filters by field key. It wins over `view`. */
 	params?: LinkParams
 	/** Names this grid for the user's favourites and views, the entity key by default. */
 	gridKey?: string
