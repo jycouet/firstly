@@ -26,6 +26,7 @@
 		{ path: route('/ff-repo'), text: 'Demo Grid' },
 		{ path: '/dialog', text: 'Dialogs' },
 		{ path: route('/select'), text: 'Select & Menu' },
+		{ path: route('/skin'), text: 'Skin' },
 		{ path: '/remult-api-universal', text: 'API load (universal)' },
 		{ path: '/remult-api-server', text: 'API load (server)' },
 		{ path: route('remult_admin'), text: '🌐 Remult Admin', target: '_blank' },
