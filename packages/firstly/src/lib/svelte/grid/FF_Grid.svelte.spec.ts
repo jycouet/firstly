@@ -80,7 +80,7 @@ const rowOf = (name: string) =>
 	[...rows()].find((r) => r.textContent?.includes(name)) as HTMLTableRowElement
 const firstDataPad = (name: string) =>
 	parseFloat(getComputedStyle(rowOf(name).querySelector('td:not(.act)')!).paddingLeft)
-/** Opens a menu by its trigger and picks the item of that caption (the menu is portaled to the body). */
+/** Opens a menu by its trigger and picks the item of that caption. */
 const pick = async (trigger: Element, caption: string) => {
 	await userEvent.click(trigger)
 	const item = await vi.waitFor(() => {

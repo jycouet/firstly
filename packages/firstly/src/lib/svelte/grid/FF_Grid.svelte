@@ -424,6 +424,8 @@
 	// a menu is the screen's own: it shows whatever the grid itself allows
 	const hasActions = $derived(canInsert || canEdit || rowDelete || !!rowMenu || !!createItems)
 	const actionsFirst = $derived(actions === 'first')
+	// a menu opens over the grid, not off its edge
+	const menuAlign = $derived(actionsFirst ? 'start' : 'end')
 	/** One key wide, and one more per other key a row carries. */
 	const actionsWidth = $derived(
 		46 + 28 * Math.max(0, (canEdit ? 1 : 0) + (rowDelete ? 1 : 0) + (rowMenu ? 1 : 0) - 1),
@@ -896,7 +898,7 @@
 		<!-- the screen's own creations: each item says itself whether it can, not the entity -->
 		{#if createItems}
 			<span class="cm" title={addLabel}>
-				<FF_Menu items={createItems} class="ff-key pri sm sq" aria-label={addLabel}>
+				<FF_Menu items={createItems} class="ff-key pri sm sq" aria-label={addLabel} align={menuAlign}>
 					{@render addIcon()}
 				</FF_Menu>
 			</span>
@@ -958,7 +960,7 @@
 			{@const moreLabel = resolveMessage(t.more)}
 			{#if items.length}
 				<span class="rm" title={moreLabel}>
-					<FF_Menu {items} aria-label="{moreLabel} {name}">
+					<FF_Menu {items} aria-label="{moreLabel} {name}" align={menuAlign}>
 						<GridIcon name="more" small />
 					</FF_Menu>
 				</span>
