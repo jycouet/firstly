@@ -87,6 +87,8 @@ test('grid: a row is created, edited and deleted through the form', async ({ pag
 	const rows = grid.locator('tbody tr.row')
 	const count = grid.locator('b.count')
 	const form = page.locator('form[data-ff-form]')
+	// the form leaves before its dialog has faded out, and a dialog still fading shows the next form too
+	const dialogs = page.getByRole('dialog')
 	await expect(count).toHaveText('60')
 
 	try {
@@ -94,7 +96,7 @@ test('grid: a row is created, edited and deleted through the form', async ({ pag
 		await form.getByLabel('Title').fill(ROW)
 		await form.getByRole('button', { name: 'Create' }).click()
 		await expect(count).toHaveText('61')
-		await expect(form).toHaveCount(0)
+		await expect(dialogs).toHaveCount(0)
 
 		await grid.locator('input[type="search"]').fill(ROW)
 		await expect(count).toHaveText('1')
@@ -102,8 +104,7 @@ test('grid: a row is created, edited and deleted through the form', async ({ pag
 		await form.getByLabel('Title').fill(`${ROW} twice`)
 		await form.getByRole('button', { name: 'Save' }).click()
 		await expect(rows.first()).toContainText(`${ROW} twice`)
-		// the form fades out: the next one must be alone
-		await expect(form).toHaveCount(0)
+		await expect(dialogs).toHaveCount(0)
 
 		await rows.first().getByRole('button', { name: REGEX_EDIT }).click()
 		await form.getByTitle('Delete').click()
