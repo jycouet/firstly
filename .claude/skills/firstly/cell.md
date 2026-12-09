@@ -45,15 +45,15 @@ Key rules:
   `copy`, `cellClass`, `cellTitle`, and kinds `entity_link`, `baseItem`.
 - **Bar.** Shown only when it has `filters` (`true`: what columns can filter; a list: pinned first),
   `searchFields`, `views` or a `toolbar`; else hidden and the grid is `compact`. Link keys: `view`
-  (`?view=<id>`), `search`, one per filter field. `params` is read once. Users keep pins and views in
+  (`?view=<id>`), `search`, one per enum / boolean / relation filter. `params` is read once. Users keep pins and views in
   `ff.grid:<userId>:<gridKey>` (`prefs` swaps it).
 - **Form seam.** `onCreate` / `onEdit`, then the action's `component`, then
   `FF_Config.grid.openForm`, then the default `GroupFields` dialog (inputs: text, number, day,
   boolean). Labels: `FF_Config.messages.grid` over English defaults; locale: `FF_Config.date.locale`.
 - **Remult options** firstly declares: field `suffix`, `suffixWithS`, `filterable`, `sortable`,
   `enumValues`, `filterNobodyLabel`, `skipForDefaultField`, `findOptionsForEdit`, `findOptionsLimit`;
-  entity `displayValue`, `searchableFind`; a `static <key>Filter(value)` says how to filter or search
-  a field.
+  entity `displayValue`, `searchableFind`; a `static <key>Filter(value)` replaces a field's clause for
+  the search (typed text) and for an enum filter (picked id).
 - **UI naming ≠ security.** Dropping a field from `insert.cells` is UX only. Enforce on the field:
   `@Fields.boolean({ allowApiUpdate: (t) => !getEntityRef(t).isNew() })` makes it settable on edit but
   not insert (the API rejects it). The two are complementary - lock on the field, mirror in the UI.

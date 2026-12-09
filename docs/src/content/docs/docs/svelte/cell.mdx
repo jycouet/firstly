@@ -191,11 +191,11 @@ Three props feed the bar, each also readable from the entity `hub`:
 - No `filters`, no `searchFields`, no `views`, no `toolbar`: the bar is hidden, the grid is `compact`
   (a list inside a record), and the count stays only when there is more than one page.
 - A view is whole (`{ id, name, values?, search?, where? }`) or uses the `filters` shorthand: ids by
-  field key.
+  field key. It only sets fields the grid offers as filters: what no filter can say goes in `where`.
 - `values` and `search` are bindable. `params` is read once at open: pass `page.url.searchParams`.
-- The link keys are `view` (`?view=<id>`), `search`, and one per filter field:
+- The link keys are `view` (`?view=<id>`), `search`, and one per enum, boolean or relation filter:
   `?view=open&search=fix&status=OPEN,DOING&assignee=12`. A boolean takes `true` / `false`, a relation
-  `null` for nobody.
+  `null` for nobody. A number, date or text filter has no link key.
 - Users keep their pins and saved views in this browser (`ff.grid:<userId>:<gridKey>`, `gridKey`
   defaults to the entity key). `prefs` swaps the store: `{ value, set(patch) }`.
 - `onUse(use)` is told once per use when a hand narrows the grid: a filter, the search, a view.
@@ -326,11 +326,12 @@ On top of `ui`, `placeholder` and `href`, firstly adds to remult's options what 
   `filterNobodyLabel`, `skipForDefaultField`, `findOptionsForEdit`, `findOptionsLimit`.
 - Entity: `displayValue(row): BaseItem` (the row as a link: caption, icon, `href`), `searchableFind(str)`
   (what a relation's options look up for the typed text), and `hub`.
-- A `static <key>Filter(value)` on the entity says how to filter or search that field:
+- A `static <key>Filter(value)` on the entity replaces the default clause of that field: the search
+  box calls it with the typed text, an enum filter with the picked id.
 
 ```ts
 export class Ticket {
-	// the search box and the filter of `ref` both call it
+	// the search box calls it for `ref`
 	static refFilter = (value: string) => ({ ref: { $startsWith: value } })
 }
 ```

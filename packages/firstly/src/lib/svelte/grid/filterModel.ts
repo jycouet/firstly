@@ -12,6 +12,7 @@ import { getFieldMetaType } from './metaKind.js'
 import { relationOptions, relationTotal } from './relationOptions.js'
 
 const REGEX_DIACRITICS = /\p{Diacritic}/gu
+const REGEX_ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 export type FilterKind = 'enum' | 'relation' | 'boolean' | 'number' | 'date' | 'text'
 export type Id = string | number | null
@@ -68,6 +69,52 @@ export const viewOf = <E>({ filters, ...view }: ListView<E>): GridView<E> => ({
 })
 /** What a user keeps for one grid. */
 export type GridPrefs = { pinned: string[]; views: GridView[] }
+
+const isId = (id: unknown): id is Id =>
+	id === null || typeof id === 'string' || typeof id === 'number'
+const isDay = (day: unknown): day is string => typeof day === 'string' && REGEX_ISO_DAY.test(day)
+/** A value as a store hands it back: what does not parse is dropped, the grid never throws on it. */
+const sound = (v: FilterValue): FilterValue => {
+	const seen = new Set<Id>()
+	const set = (Array.isArray(v.set) ? v.set : []).filter((p) => {
+		if (!p || typeof p !== 'object' || !isId(p.id) || seen.has(p.id)) return false
+		seen.add(p.id)
+		return true
+	})
+	return {
+		...(set.length
+			? { set: set.map((p) => ({ ...p, caption: String(p.caption ?? p.id ?? '') })) }
+			: {}),
+		...(Number.isFinite(v.min) ? { min: v.min } : {}),
+		...(Number.isFinite(v.max) ? { max: v.max } : {}),
+		...(isDay(v.from) ? { from: v.from } : {}),
+		...(isDay(v.to) ? { to: v.to } : {}),
+		...(typeof v.preset === 'string' ? { preset: v.preset } : {}),
+		...(typeof v.text === 'string' && v.text ? { text: v.text } : {}),
+	}
+}
+/** A store can hold anything (an older shape, another app's key): only what has the shape stays, and a kept view never carries a `where`. */
+export const soundPrefs = (found: unknown): Partial<GridPrefs> => {
+	const { pinned, views } = (found && typeof found === 'object' ? found : {}) as Record<
+		string,
+		unknown
+	>
+	return {
+		...(Array.isArray(pinned) ? { pinned: pinned.filter((k) => typeof k === 'string') } : {}),
+		...(Array.isArray(views)
+			? {
+					views: views
+						.filter((v) => v && typeof v.id === 'string' && typeof v.name === 'string')
+						.map((v) => ({
+							id: v.id,
+							name: v.name,
+							...(v.values && typeof v.values === 'object' ? { values: v.values } : {}),
+							...(typeof v.search === 'string' && v.search ? { search: v.search } : {}),
+						})),
+				}
+			: {}),
+	}
+}
 
 const NOBODY = '\u0000nobody'
 /** A relation list shows this many rows, the search does the rest. */
@@ -215,7 +262,9 @@ export const searchClause = <E>(
 		$or: fields.map((f) => {
 			const custom = customOf(entity as ClassType<unknown>, f.key)
 			if (custom) return custom(search)
-			if (f.inputType === 'number') return { [f.key]: search }
+			// a word sent as a number reads as "no value" and would match every row without one
+			if (f.inputType === 'number')
+				return { [f.key]: search.trim() && Number.isFinite(Number(search)) ? search : [] }
 			return FF_Filter.containsWords([f as FieldMetadata<unknown, E>], search)
 		}),
 	}) as EntityFilter<E>
@@ -388,7 +437,8 @@ export const valuesFromParams = (
 ): FilterValues => {
 	const out: FilterValues = {}
 	for (const f of fields) {
-		const ids = (params.get(f.key) ?? '').split(',').filter(Boolean)
+		// an id written twice is one pick
+		const ids = [...new Set((params.get(f.key) ?? '').split(',').filter(Boolean))]
 		let set: Picked[] = []
 		if (f.kind === 'enum') {
 			// an id that is gone filters nothing, as the API reads it
@@ -467,7 +517,8 @@ export const withNames = (values: FilterValues, named: FilterValues): FilterValu
 export const valuesOf = (fields: FilterField[], values: FilterValues | undefined): FilterValues => {
 	const out: FilterValues = {}
 	for (const f of fields) {
-		const v = values?.[f.key]
+		const raw = values?.[f.key]
+		const v = raw && typeof raw === 'object' ? sound(raw) : undefined
 		const preset = datePresets().find((p) => p.id === v?.preset)
 		if (!v || (!preset && !isOn(v))) continue
 		const known = f.kind === 'enum' ? enumValuesOf(f.field) : []

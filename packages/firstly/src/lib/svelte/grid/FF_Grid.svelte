@@ -29,13 +29,14 @@
 		clauseOf,
 		filterFieldsOf,
 		namePicked,
+		soundPrefs,
 		valuesFromParams,
 		withNames,
 		type GridPrefs,
 	} from './filterModel.js'
 	import { resolveGrid, type FF_GridProps } from './gridConfig.js'
 	import GridIcon from './GridIcon.svelte'
-	import { gridPrefs } from './gridPrefs.svelte.js'
+	import { gridPrefs, type GridPrefsStore } from './gridPrefs.svelte.js'
 	import { onceEach } from './gridUsage.js'
 	import { gridViews } from './gridViews.svelte.js'
 	import GroupFields from './GroupFields.svelte'
@@ -179,7 +180,16 @@
 				)
 			: [],
 	)
-	const prefs = untrack(() => prefsProp ?? gridPrefs<GridPrefs>(gridKey ?? repoCurrent.metadata.key))
+	const stored = untrack(
+		() => prefsProp ?? gridPrefs<GridPrefs>(gridKey ?? repoCurrent.metadata.key),
+	)
+	// a store is read through `soundPrefs`: what it holds may not be what this grid wrote
+	const prefs: GridPrefsStore<GridPrefs> = {
+		get value() {
+			return soundPrefs(stored.value)
+		},
+		set: (patch) => stored.set(patch),
+	}
 	const vw = gridViews<T>({
 		declared: () => fullMeta.views,
 		mine: () => prefs.value.views ?? [],
@@ -670,6 +680,13 @@
 		}
 	}
 
+	// once a search or a filter narrowed the grid it stays: its bar is the way back from nothing found
+	let narrowed = $state(false)
+	$effect(() => {
+		if (vw.changed || vw.current || search) narrowed = true
+	})
+	const gone = $derived(hideIfNoData && empty && !narrowed)
+
 	const emptyMessage = $derived(
 		resolveMessage(vw.changed ? t.emptyFiltered : vw.current ? t.emptyView : t.emptyNone),
 	)
@@ -833,15 +850,20 @@
 {#snippet actionsHead()}
 	<th class="act" class:first={actionsFirst}>
 		{#if canInsert}
+			{@const addLabel = fullMeta.insert?.label ?? resolveMessage(t.add)}
 			<button
 				type="button"
 				class="ff-key pri sm sq"
-				title={resolveMessage(t.add)}
-				aria-label={resolveMessage(t.add)}
+				title={addLabel}
+				aria-label={addLabel}
 				disabled={!repoCurrent.metadata.apiInsertAllowed()}
 				onclick={insert}
 			>
-				<GridIcon name="plus" />
+				{#if fullMeta.insert?.icon}
+					<Icon data={fullMeta.insert.icon} size={18} />
+				{:else}
+					<GridIcon name="plus" />
+				{/if}
 			</button>
 		{/if}
 	</th>
@@ -851,7 +873,7 @@
 	{@const name = entityItem(repoCurrent, row).caption ?? ''}
 	{@const noPencil = trashOnly(row)}
 	{@const editLabel = fullMeta.update?.label ?? resolveMessage(t.edit)}
-	{@const deleteLabel = resolveMessage(t.delete)}
+	{@const deleteLabel = fullMeta.delete?.label ?? resolveMessage(t.delete)}
 	<td class="act" class:first={actionsFirst}>
 		{#if canEdit && !noPencil}
 			<button
@@ -862,7 +884,11 @@
 				disabled={!canEditRow(row)}
 				onclick={() => edit(row)}
 			>
-				<GridIcon name="pencil" small />
+				{#if fullMeta.update?.icon}
+					<Icon data={fullMeta.update.icon} size={15} />
+				{:else}
+					<GridIcon name="pencil" small />
+				{/if}
 			</button>
 		{/if}
 		{#if rowDelete || noPencil}
@@ -874,22 +900,20 @@
 				disabled={!repoCurrent.metadata.apiDeleteAllowed(row)}
 				onclick={() => (onDelete ? onDelete(row) : remove(row))}
 			>
-				<GridIcon name="trash" small />
+				{#if fullMeta.delete?.icon}
+					<Icon data={fullMeta.delete.icon} size={15} />
+				{:else}
+					<GridIcon name="trash" small />
+				{/if}
 			</button>
 		{/if}
 	</td>
 {/snippet}
 
-{#if hideIfNoData && empty}
+{#if gone}
 	{@render nodata?.()}
 {/if}
-<div
-	class="gv"
-	class:dense={compact}
-	class:tall
-	class:gone={hideIfNoData && empty}
-	bind:clientWidth={gridWidth}
->
+<div class="gv" class:dense={compact} class:tall class:gone bind:clientWidth={gridWidth}>
 	{#if tagline}<p class="tag">{@render tagline()}</p>{/if}
 	<section class="panel">
 		{#if showBar}
@@ -934,7 +958,7 @@
 								class:c={c.align === 'center'}
 								class:s={s >= 0}
 								class:own={!!header}
-								aria-sort={s < 0 ? undefined : sorts[s].dir === 'asc' ? 'ascending' : 'descending'}
+								aria-sort={s !== 0 ? undefined : sorts[0].dir === 'asc' ? 'ascending' : 'descending'}
 								title={header ? undefined : c.caption}
 							>
 								{#if c.sortable && c.key}

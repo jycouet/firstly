@@ -316,6 +316,20 @@ describe('ff().many - paginate', () => {
 		await vi.waitFor(() => expect(m.items.length).toBe(4))
 	})
 
+	it('keeps the pages already loaded after a save', async () => {
+		await seed(5)
+		const m = root(() => ff(Row).many(() => ({ pageSize: 2 }), 'paginate'))
+		await vi.waitFor(() => expect(m.items.length).toBe(2))
+		await m.more()
+		await vi.waitFor(() => expect(m.items.length).toBe(4))
+		m.edit(m.items[0])
+		m.draft!.name = 'edited'
+		await m.save()
+		// the draft is a clone: the list says 'edited' once it has been read again
+		await vi.waitFor(() => expect(m.items.some((r) => r.name === 'edited')).toBe(true))
+		expect(m.items.length).toBe(4)
+	})
+
 	it('computes a requested aggregate (sum) alongside the page', async () => {
 		await seed(5) // order 1..5 -> sum 15
 		const m = root(() =>

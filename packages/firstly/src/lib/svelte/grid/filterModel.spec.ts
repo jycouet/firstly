@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { Entity, Field, Fields, Relations, ValueListFieldType, repo } from 'remult'
+import {
+	Entity,
+	Field,
+	Fields,
+	Filter,
+	InMemoryDataProvider,
+	Relations,
+	Remult,
+	ValueListFieldType,
+	repo,
+} from 'remult'
 
 import { BaseEnum } from '../../core/BaseEnum.js'
 import type { BaseEnumOptions } from '../../core/BaseEnum.js'
@@ -14,6 +24,7 @@ import {
 	isOn,
 	searchClause,
 	slotNeed,
+	soundPrefs,
 	summaryOf,
 	valuesFromParams,
 	valuesOf,
@@ -99,6 +110,9 @@ class TestNote {
 	@Fields.integer()
 	rank = 0
 
+	@Fields.integer({ allowNull: true })
+	weight: number | null = null
+
 	static titleFilter = (search: string) => ({ title: { $contains: `^${search}` } })
 }
 
@@ -182,6 +196,12 @@ describe('valuesFromParams', () => {
 		])
 	})
 
+	it('should read an id written twice as one pick', () => {
+		expect(valuesFromParams(fields, params('site=12,12')).site?.set).toEqual([
+			{ id: 12, caption: '…' },
+		])
+	})
+
 	it('should keep only true / false for a boolean and ignore params matching no field', () => {
 		const v = valuesFromParams(fields, params('active=true,maybe&other=1'))
 		expect(v).toEqual({ active: { set: [{ id: 'true', caption: 'Yes' }] } })
@@ -250,7 +270,26 @@ describe('searchClause', () => {
 	it('searchClause uses the entity static <key>Filter when there is one', () => {
 		const f = repo(TestNote).fields
 		const clause = searchClause(TestNote, [f.title, f.rank], 'ab') as { $or: unknown[] }
-		expect(clause.$or).toEqual([TestNote.titleFilter('ab'), { rank: 'ab' }])
+		expect(clause.$or).toEqual([TestNote.titleFilter('ab'), { rank: [] }])
+	})
+
+	it('should look for a number only when a number is typed', async () => {
+		const notes = new Remult(new InMemoryDataProvider()).repo(TestNote)
+		await notes.insert([
+			{ title: 'a', weight: null },
+			{ title: 'b', weight: 3 },
+		])
+		const found = async (search: string) => {
+			const where = searchClause(TestNote, [notes.fields.weight], search)
+			// through json too, as the API reads it
+			const sent = Filter.entityFilterFromJson(
+				notes.metadata,
+				JSON.parse(JSON.stringify(Filter.entityFilterToJson(notes.metadata, where))),
+			)
+			return [await notes.count(where), await notes.count(sent)]
+		}
+		expect(await found('3')).toEqual([1, 1])
+		expect(await found('ab')).toEqual([0, 0])
 	})
 
 	it('should look for every word in a field that has no filter of its own', () => {
@@ -363,6 +402,32 @@ describe('valuesOf', () => {
 		expect(Object.keys(out)).toEqual(['site'])
 		expect(out.site?.set).toEqual(set)
 		expect(out.site?.set).not.toBe(set)
+	})
+
+	it('should drop what does not parse in a stored value, and a pick written twice', () => {
+		const a = { id: 1, caption: 'A' }
+		const out = valuesOf(fields, {
+			due: { from: 'garbage', to: '2026-01-31' },
+			qty: { min: 'x' as never, max: 5 },
+			site: { set: [a, a, 'junk' as never] },
+			label: 3 as never,
+			active: { set: 'junk' as never },
+		})
+		expect(out).toEqual({ due: { to: '2026-01-31' }, qty: { max: 5 }, site: { set: [a] } })
+	})
+})
+
+describe('soundPrefs', () => {
+	it('should keep only what has the shape of pins and views', () => {
+		expect(soundPrefs('x')).toEqual({})
+		expect(soundPrefs({ pinned: 3, views: {} })).toEqual({})
+		const mine = { id: 'u1', name: 'Mine', values: { qty: { max: 5 } } }
+		expect(
+			soundPrefs({
+				pinned: ['qty', 1],
+				views: [{ ...mine, search: 3, where: { qty: 1 } }, { id: 1, name: 'No id' }, null],
+			}),
+		).toEqual({ pinned: ['qty'], views: [mine] })
 	})
 })
 

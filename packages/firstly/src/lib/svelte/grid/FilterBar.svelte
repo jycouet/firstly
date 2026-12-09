@@ -64,6 +64,8 @@
 	const t = $derived(cfg.messages.grid)
 	const locale = $derived(cfg.date.locale ?? 'en-US')
 
+	// declared views are picked from the bar even when the grid offers no filter field
+	const keyed = $derived(fields.length > 0 || vw.all.some((v) => !vw.isMine(v)))
 	const byKey = $derived(new Map(fields.map((f) => [f.key, f])))
 	const pinnedKeys = $derived(
 		prefs.value.pinned ?? fields.filter((f) => f.pinnedByDefault).map((f) => f.key),
@@ -177,7 +179,7 @@
 		{#if toolbar}<div class="tb">{@render toolbar()}</div>{/if}
 	</div>
 
-	{#if fields.length}
+	{#if keyed}
 		<div class="keys">
 			<ViewKeys {vw} {onuse} />
 			<!-- one step back at a time: the badge counts the filters that are not the view's, what this key undoes -->
@@ -193,47 +195,49 @@
 				{#if vw.changed}<b class="bdg">{vw.changed}</b>{/if}
 			</button>
 			<!-- what the bar is made of comes last -->
-			<Popover bind:open={panelOpen}>
-				<PopoverTrigger
-					class="ff-key sq"
-					title={resolveMessage(t.allFilters)}
-					aria-label={resolveMessage(t.allFilters)}
-				>
-					<GridIcon name="filters" />
-				</PopoverTrigger>
-				<PopoverContent class="ff-pop" side="bottom" align="end" sideOffset={9}>
-					<div class="panel">
-						<div class="pl">
-							<p class="ph">{resolveMessage(t.onScreen)}</p>
-							{#each pinned as f (f.key)}{@render fieldRow(f, true)}{/each}
-							{#if others.length}
-								<p class="ph">{resolveMessage(t.otherFields)}</p>
-								{#each others as f (f.key)}{@render fieldRow(f, false)}{/each}
-							{/if}
-							{#if prefs.value.pinned}
-								<button type="button" class="rst" onclick={() => prefs.set({ pinned: undefined })}>
-									<GridIcon name="reset" small />
-									{resolveMessage(t.defaultLayout)}
-								</button>
-							{/if}
+			{#if fields.length}
+				<Popover bind:open={panelOpen}>
+					<PopoverTrigger
+						class="ff-key sq"
+						title={resolveMessage(t.allFilters)}
+						aria-label={resolveMessage(t.allFilters)}
+					>
+						<GridIcon name="filters" />
+					</PopoverTrigger>
+					<PopoverContent class="ff-pop" side="bottom" align="end" sideOffset={9}>
+						<div class="panel">
+							<div class="pl">
+								<p class="ph">{resolveMessage(t.onScreen)}</p>
+								{#each pinned as f (f.key)}{@render fieldRow(f, true)}{/each}
+								{#if others.length}
+									<p class="ph">{resolveMessage(t.otherFields)}</p>
+									{#each others as f (f.key)}{@render fieldRow(f, false)}{/each}
+								{/if}
+								{#if prefs.value.pinned}
+									<button type="button" class="rst" onclick={() => prefs.set({ pinned: undefined })}>
+										<GridIcon name="reset" small />
+										{resolveMessage(t.defaultLayout)}
+									</button>
+								{/if}
+							</div>
+							<div class="pr">
+								{#if panelField}
+									<p class="pt">{panelField.label}</p>
+									{#key panelField.key}
+										<FilterEditor
+											{entity}
+											f={panelField}
+											value={values[panelField.key]}
+											scope={scopeFor(panelField.key)}
+											onchange={(v) => setValue(panelField.key, v)}
+										/>
+									{/key}
+								{/if}
+							</div>
 						</div>
-						<div class="pr">
-							{#if panelField}
-								<p class="pt">{panelField.label}</p>
-								{#key panelField.key}
-									<FilterEditor
-										{entity}
-										f={panelField}
-										value={values[panelField.key]}
-										scope={scopeFor(panelField.key)}
-										onchange={(v) => setValue(panelField.key, v)}
-									/>
-								{/key}
-							{/if}
-						</div>
-					</div>
-				</PopoverContent>
-			</Popover>
+					</PopoverContent>
+				</Popover>
+			{/if}
 		</div>
 	{/if}
 

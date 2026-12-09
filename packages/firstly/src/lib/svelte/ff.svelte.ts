@@ -33,7 +33,7 @@ import { dialog, type DialogClose, type DialogOptions, type DialogResult } from 
  * (liveQuery, auto-updates), or 'load' (a static one-shot). The handle
  * owns the list (`items`) AND the editing `draft`: `edit(id)` / `create()` / `cancel()`,
  * argless `save()` / `remove()` act on the draft, `save(row)` / `remove(row)` target a row,
- * and the list reconciles itself (load = sorted upsert, paginate = refresh, listen = liveQuery).
+ * and the list reconciles itself (load = sorted upsert, paginate = re-read, pages kept, listen = liveQuery).
  *
  * The options getter is reactive: change `where` / `orderBy` / `enabled` / `pageSize` and the
  * query re-runs (stale in-flight responses dropped; `listen` re-subscribes). `orderBy` defaults
@@ -668,7 +668,8 @@ class FF_RepoHandle<Entity, O extends FF_RepoOptions<Entity> = FF_RepoOptions<En
 	reconcile(item: Entity) {
 		if (this.#mode === 'live') return
 		if (this.#mode === 'paginate') {
-			void this.refresh()
+			// the pages already loaded stay: a write never sends the reader back to the first one
+			void this.#resync()
 			return
 		}
 		const id = this.#repo.metadata.idMetadata.getId(item)

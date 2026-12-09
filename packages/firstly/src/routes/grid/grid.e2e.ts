@@ -66,6 +66,21 @@ test('grid: a view saved by the user comes back after a reload', async ({ page }
 	await expect(count).toHaveText('20')
 })
 
+test('grid: a save keeps the pages already loaded', async ({ page }) => {
+	await page.goto('/grid')
+	const grid = page.locator('[data-demo="full"]')
+	const rows = grid.locator('tbody tr.row')
+	const form = page.locator('form[data-ff-form]')
+	await expect(rows).toHaveCount(25)
+	await rows.last().scrollIntoViewIfNeeded()
+	await expect(rows).toHaveCount(50)
+
+	await rows.first().getByRole('button', { name: REGEX_EDIT }).click()
+	await form.getByRole('button', { name: 'Save' }).click()
+	await expect(form).toHaveCount(0)
+	await expect(rows).toHaveCount(50)
+})
+
 test('grid: a row is created, edited and deleted through the form', async ({ page, request }) => {
 	await page.goto('/grid')
 	const grid = page.locator('[data-demo="full"]')

@@ -92,6 +92,52 @@ describe('FF_Grid', () => {
 		expect(rows()[0].textContent).toContain('Mango')
 	})
 
+	it('keeps its bar when a search finds nothing in a grid that hides when empty', async () => {
+		await seed()
+		await grid({ searchFields: ['name'], hideIfNoData: true })
+		type(searchBox()!, 'zzz')
+		await vi.waitFor(() => expect(rows().length).toBe(0))
+		expect(target.querySelector('.gv.gone')).toBeNull()
+	})
+
+	it('hides when it has no row and nothing narrows it', async () => {
+		await grid({ searchFields: ['name'], hideIfNoData: true })
+		expect(target.querySelector('.gv.gone')).not.toBeNull()
+	})
+
+	it('offers its views in the bar when it has no filter field', async () => {
+		await seed()
+		await grid({ searchFields: ['name'], views: [{ id: 'k', name: 'Kiwis', search: 'kiwi' }] })
+		expect(target.querySelector('[aria-label="Views and favourites"]')).not.toBeNull()
+		expect(target.querySelector('[aria-label="All filters"]')).toBeNull()
+	})
+
+	it('opens on a store that holds something else', async () => {
+		await seed()
+		localStorage.setItem('ff.grid:-:ffg_row', JSON.stringify({ pinned: 3, views: {} }))
+		await grid({ filters: ['done'] })
+		expect(rows().length).toBe(2)
+	})
+
+	it('opens on a kept view whose values do not parse', async () => {
+		await seed()
+		const views = [{ id: 'u1', name: 'Mine', values: { done: { set: 'junk' }, size: { min: 'x' } } }]
+		localStorage.setItem('ff.grid:-:ffg_row', JSON.stringify({ views }))
+		await grid({ filters: ['done', 'size'], view: 'u1' })
+		expect(rows().length).toBe(2)
+	})
+
+	it('says the first sort only with aria-sort', async () => {
+		await seed()
+		await grid({ orderBy: { name: 'asc', size: 'desc' } })
+		expect(target.querySelectorAll('th[aria-sort]').length).toBe(1)
+	})
+
+	it('names the add key from insert.label', async () => {
+		await grid({ insert: { label: 'New row' } })
+		expect(target.querySelector('th.act button')?.getAttribute('aria-label')).toBe('New row')
+	})
+
 	it('offers a declared filter in the bar', async () => {
 		await seed()
 		await grid({ filters: ['done'] })
