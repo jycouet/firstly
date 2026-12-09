@@ -1,0 +1,72 @@
+---
+title: skin
+---
+
+The default skin is one stylesheet: `--ff-*` variables for the colours, radii and shadows, a dozen
+`ff-*` classes (keys, fields, checkboxes, popovers...), and the look of `FF_Select` and
+`FF_DateInput`. Keys are raised, fields are sunk, green marks what is on.
+
+Import it after Tailwind in the app stylesheet (or alone, it is plain CSS):
+
+```css
+@import 'tailwindcss';
+@import 'firstly/svelte/skin.css';
+```
+
+`FF_Select` and `FF_DateInput` wear it as soon as it is imported. The classes are yours to use:
+
+```svelte
+<button class="ff-key pri">Save</button>
+<label class="ff-ctl"><input placeholder="Name" /></label>
+```
+
+## Variables
+
+| Variable                                    | Paints                                        |
+| ------------------------------------------- | --------------------------------------------- |
+| `--ff-bg`                                   | The page                                      |
+| `--ff-panel`, `--ff-panel-2`                | A surface, a raised surface (popover, hover)  |
+| `--ff-well`                                 | The bottom of a sunk field                    |
+| `--ff-band`                                 | A header band                                 |
+| `--ff-line`, `--ff-line-2`                  | A soft line, a stronger one                   |
+| `--ff-tx`, `--ff-tx-2`, `--ff-tx-3`         | Text, secondary text, hints                   |
+| `--ff-pri`, `--ff-pri-edge`, `--ff-pri-lip` | The primary key: face, edge, bottom lip       |
+| `--ff-pri-fg`                               | What is on: focus ring, checked, picked text  |
+| `--ff-key`, `--ff-key-edge`, `--ff-key-lip` | A neutral key: face, edge, bottom lip         |
+| `--ff-link`, `--ff-warn`, `--ff-err`        | Link and info tone, warning tone, error tone  |
+| `--ff-r`, `--ff-r-lg`                       | Radius of a control, of a panel               |
+| `--ff-sunk`, `--ff-float`                   | Shadow of a sunk field, of something floating |
+| `--ff-ease`                                 | Easing of a key                               |
+
+## Classes
+
+| Class         | Is                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `ff-key`      | A raised key. `pri`, `sm`, `sq`, `flat`, `err`, `warn`, `ok`, `info`, `busy`, `on` |
+| `ff-ctl`      | A sunk field: a wrapper around an input, or the input, select, textarea itself     |
+| `ff-chk`      | A checkbox or radio: sunk empty, a small green key when checked                    |
+| `ff-pop`      | A popover surface, `ff-pop-one` as wide as its anchor, 320px at least              |
+| `ff-opt-main` | The main target of an option row (gets the focus ring)                             |
+| `ff-link`     | A link                                                                             |
+| `ff-tile`     | An icon on a tint of its own colour, `lg` for the larger one                       |
+| `ff-tag`      | A small label, `ok`, `warn`, `err`, `info` for its tone                            |
+| `ff-st`       | A slot trigger: the name on top, the value under it                                |
+| `ff-panel`    | The one surface of a screen, `pad` to pad it                                       |
+| `ff-div`      | A divider line                                                                     |
+
+## Your colours
+
+Override the variables after the import:
+
+```css
+@import 'firstly/svelte/skin.css';
+
+:root {
+	--ff-panel: var(--card);
+	--ff-line: var(--border);
+	--ff-pri: var(--primary);
+	--ff-tx: var(--foreground);
+}
+```
+
+The variables sit in `@layer theme`, so a `:root` rule of the app wins with no `!important`.
