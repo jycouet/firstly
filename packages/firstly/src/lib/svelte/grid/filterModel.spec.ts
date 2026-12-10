@@ -9,11 +9,14 @@ import {
 	Relations,
 	Remult,
 	ValueListFieldType,
+	remult,
 	repo,
+	type EntityFilter,
 } from 'remult'
 
 import { BaseEnum } from '../../core/BaseEnum.js'
 import type { BaseEnumOptions } from '../../core/BaseEnum.js'
+import { FF_Entity } from '../../core/FF_Entity.js'
 import { FF_Filter } from '../../core/FF_Filter.js'
 import {
 	changedKeys,
@@ -23,6 +26,9 @@ import {
 	enumValuesOf,
 	filterFieldsOf,
 	isOn,
+	keyStateOf,
+	loadOptions,
+	nextKeyValue,
 	searchClause,
 	slotNeed,
 	soundPrefs,
@@ -136,6 +142,43 @@ class TestNote {
 	static titleFilter = (search: string) => ({ title: { $contains: `^${search}` } })
 	static codeFilter = (search: string) => ({ title: { $contains: search } })
 	static tagsFilter = (ids: string[]) => ({ title: { $in: ids } })
+}
+
+const ME = 'me'
+
+@FF_Entity<TestChore>('filter_model_test_chores', {
+	allowApiCrud: true,
+	filters: {
+		// nobody's chores are on the "no" side
+		mine: {
+			caption: 'Mine',
+			where: (on) => (on ? { ownerId: ME } : { $or: [{ ownerId: { $ne: ME } }, { ownerId: null }] }),
+		},
+		role: {
+			caption: 'My role',
+			values: () => [
+				{ id: 'owner', caption: 'Owner' },
+				{ id: 'reviewer', caption: 'Reviewer' },
+			],
+			where: (ids: string[]) =>
+				({ $or: ids.map((id) => ({ [`${id}Id`]: ME })) }) as EntityFilter<TestChore>,
+		},
+		done: { caption: 'Finished', where: (on) => ({ done: on }) },
+	},
+})
+class TestChore {
+	@Fields.id() id = ''
+	@Fields.string({ allowNull: true }) ownerId: string | null = null
+	@Fields.string({ allowNull: true }) reviewerId: string | null = null
+	@Fields.boolean() done = false
+	@Fields.boolean() urgent = false
+
+	// the older way: a computed boolean with its own filter
+	@Fields.boolean<TestChore>({ serverExpression: (c) => c.ownerId === ME })
+	isMine = false
+	static isMineFilter = Filter.createCustom<TestChore, boolean>(async (on) =>
+		on ? { ownerId: ME } : { $or: [{ ownerId: { $ne: ME } }, { ownerId: null }] },
+	)
 }
 
 const fields = filterFieldsOf(
@@ -574,5 +617,127 @@ describe('slotNeed', () => {
 
 	it('should take a value named by a number or by nothing', () => {
 		expect(slotNeed('enum', 'An', [2026, undefined, null])).toBe(128)
+	})
+})
+
+describe('named filters', () => {
+	const chores = () => repo(TestChore).fields
+	const named = filterFieldsOf(
+		repo(TestChore),
+		[{ filter: 'mine', key: true }, { filter: 'role' }, { field: chores().urgent, key: true }],
+		[],
+	)
+	const chore = (key: string) => named.find((f) => f.key === key) as FilterField
+
+	it('should offer a named filter without values as a yes / no, and one with values as a list', () => {
+		expect(named.map((f) => [f.key, f.label, f.kind, !!f.field, !!f.multi])).toEqual([
+			['mine', 'Mine', 'boolean', false, false],
+			['role', 'My role', 'enum', false, true],
+			['urgent', 'Urgent', 'boolean', true, false],
+		])
+	})
+
+	it('should show a yes / no filter or a boolean field as a key when asked', () => {
+		expect(named.filter((f) => f.asKey).map((f) => f.key)).toEqual(['mine', 'urgent'])
+	})
+
+	it('should throw for a name the entity does not declare', () => {
+		expect(() => filterFieldsOf(repo(TestChore), [{ filter: 'nope' }], [])).toThrow(
+			'FF_Grid: no filter named "nope" on filter_model_test_chores',
+		)
+	})
+
+	it('should not offer a field under the name of a named filter the grid shows', () => {
+		const done = chores().done
+		const both = filterFieldsOf(repo(TestChore), [{ field: done }, { filter: 'done' }], [])
+		expect(both.map((f) => [f.key, f.label, !!f.named])).toEqual([['done', 'Finished', true]])
+		// not shown by the grid: the field is a field again
+		const field = filterFieldsOf(repo(TestChore), [{ field: done }], [])
+		expect(field.map((f) => [f.key, !!f.field])).toEqual([['done', true]])
+	})
+
+	it('should never be added by the columns alone', () => {
+		expect(filterFieldsOf(repo(TestChore), [], [chores().done]).map((f) => f.key)).toEqual(['done'])
+		expect(filterFieldsOf(repo(TestChore), [], [chores().done])[0].named).toBeUndefined()
+	})
+
+	it('should filter through the static <name>Filter, a side or every picked id', () => {
+		const mine = (v: FilterValue) => clauseOf(TestChore, chore('mine'), v)
+		expect(mine(pick('true'))).toEqual({ $custom$mineFilter: true })
+		expect(mine(pick('false'))).toEqual({ $custom$mineFilter: false })
+		expect(mine(pick('true', 'false'))).toBeUndefined()
+		expect(clauseOf(TestChore, chore('role'), pick('owner', 'reviewer'))).toEqual({
+			$custom$roleFilter: ['owner', 'reviewer'],
+		})
+	})
+
+	it('should read a link: a side, or the ids it knows', () => {
+		expect(valuesFromParams(named, params('mine=false&role=owner,nope'))).toEqual({
+			mine: { set: [{ id: 'false', caption: 'No' }] },
+			role: { set: [{ id: 'owner', caption: 'Owner', icon: undefined }] },
+		})
+	})
+
+	it('should say Yes and No for a view declared by ids, a field or a named filter', () => {
+		const view = viewOf<TestChore>({
+			id: 'mine',
+			name: 'Mine',
+			filters: { mine: ['true'], urgent: ['false'] },
+		})
+		const v = valuesOf(named, view.values)
+		expect([v.mine?.set, v.urgent?.set]).toEqual([
+			[{ id: 'true', caption: 'Yes' }],
+			[{ id: 'false', caption: 'No' }],
+		])
+		expect(summaryOf(chore('mine'), v.mine)?.text).toBe('Yes')
+	})
+
+	it('should cycle a key: everything, yes, no, everything', () => {
+		const steps: string[] = []
+		let v: FilterValue | undefined
+		for (let i = 0; i < 4; i++) {
+			steps.push(keyStateOf(v))
+			v = nextKeyValue(v)
+		}
+		expect(steps).toEqual(['all', 'true', 'false', 'all'])
+		expect(nextKeyValue(undefined)?.set).toEqual([{ id: 'true', caption: 'Yes' }])
+		expect(keyStateOf(pick('true', 'false'))).toBe('all')
+	})
+
+	describe('counts', () => {
+		beforeEach(async () => {
+			remult.dataProvider = new InMemoryDataProvider()
+			await repo(TestChore).insert([
+				{ ownerId: ME, reviewerId: null },
+				{ ownerId: 'other', reviewerId: ME },
+				{ ownerId: null, reviewerId: null },
+			])
+		})
+		const counts = async (f: FilterField) =>
+			(await loadOptions(TestChore, f, {}, '')).options.map((o) => [o.id, o.count])
+
+		it('should count each side through the filter, nobody included: yes + no is everything', async () => {
+			expect(await counts(chore('mine'))).toEqual([
+				['true', 1],
+				['false', 2],
+			])
+		})
+
+		it('should count each value of a list through the filter', async () => {
+			expect(await counts(chore('role'))).toEqual([
+				['owner', 1],
+				['reviewer', 1],
+			])
+		})
+
+		it('should filter and count a computed boolean through its static <key>Filter', async () => {
+			const [isMine] = filterFieldsOf(repo(TestChore), [{ field: chores().isMine }], [])
+			expect(isMine.kind).toBe('boolean')
+			expect(clauseOf(TestChore, isMine, pick('false'))).toEqual(TestChore.isMineFilter(false))
+			expect(await counts(isMine)).toEqual([
+				['true', 1],
+				['false', 2],
+			])
+		})
 	})
 })

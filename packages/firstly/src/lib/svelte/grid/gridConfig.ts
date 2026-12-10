@@ -17,16 +17,17 @@ import {
 	askable,
 	searchClause,
 	viewOf,
+	type DeclaredFilter,
 	type FilterValues,
 	type GridPrefs,
 	type GridView,
-	type Id,
 	type LinkParams,
+	type ListViewFilters,
 } from './filterModel.js'
 import type { GridPrefsStore } from './gridPrefs.svelte.js'
 import type { GridUse } from './gridUsage.js'
 
-/** A grid filter: a key, or a key with its label. */
+/** A grid filter: a key, or a key with its label, or a filter the entity declares. */
 export type FilterInput<T> =
 	| (keyof T & string)
 	| {
@@ -34,11 +35,21 @@ export type FilterInput<T> =
 			caption?: string
 			/** `false` leaves it out of the bar until the user pins it. */
 			pinned?: boolean
+			/** A boolean field as a 3-state key among the bar's keys (everything, yes, no), not a slot. */
+			key?: boolean
+	  }
+	| {
+			/** A filter the entity declares in `filters`, by name. */
+			filter: string
+			caption?: string
+			pinned?: boolean
+			/** A yes / no filter as a 3-state key among the bar's keys (everything, yes, no), not a slot. */
+			key?: boolean
 	  }
 
 /** A view as a grid takes it: whole, or with `filters` by key and ids (their captions and icons are the field's). */
 export type GridViewInput<T> = GridView<T> & {
-	filters?: Partial<Record<keyof T & string, Id[]>>
+	filters?: ListViewFilters<T>
 }
 
 export type FF_GridProps<T> = {
@@ -162,12 +173,14 @@ export const resolveGrid = <T>(
 	const filtersIn = p.filters ?? hub.filters ?? false
 	// a key that is not a field (a getter) has nothing to filter on
 	const filters = (Array.isArray(filtersIn) ? filtersIn : [])
-		.map((f) =>
-			typeof f === 'object'
-				? { field: fields[f.col], header: f.caption, pinned: f.pinned }
-				: { field: fields[f], header: undefined, pinned: undefined },
+		.map((f): DeclaredFilter =>
+			typeof f !== 'object'
+				? { field: fields[f] }
+				: 'filter' in f
+					? { filter: f.filter, header: f.caption, pinned: f.pinned, key: f.key }
+					: { field: fields[f.col], header: f.caption, pinned: f.pinned, key: f.key },
 		)
-		.filter((f) => f.field)
+		.filter((f) => f.field || f.filter)
 	const searchFields = (p.searchFields ?? hub.searchFields ?? [])
 		.map((k) => fields[k])
 		.filter((f) => f && askable(p.entity as ClassType<unknown>, f))

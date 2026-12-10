@@ -6,6 +6,8 @@
 
 Its labels are English: translate them through `FF_Config.messages.grid`.
 
+Named filters: an entity declares `filters` with no field behind them, a grid shows one as a slot or a 3-state key (`{ filter: 'mine', key: true }`), and `FF_Filter.named(Entity, 'mine', true)` gives its `where`. Needs `@FF_Entity`.
+
 A menu too wide for the screen stays inside it: a long `hint` goes under its caption.
 
 A paginated `ff().many()` keeps the pages it has loaded after a write.

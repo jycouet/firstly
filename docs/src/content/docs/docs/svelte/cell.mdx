@@ -212,6 +212,50 @@ Three props feed the bar, each also readable from the entity `hub`:
   defaults to the entity key). `prefs` swaps the store: `{ value, set(patch) }`.
 - `onUse(use)` is told once per use when a hand narrows the grid: a filter, the search, a view.
 
+### Named filters
+
+A filter with no field behind it, declared once on the entity and resolved on the server:
+
+```ts
+@FF_Entity<Ticket>('tickets', {
+	filters: {
+		// no `values`: yes / no, the entity writes both sides
+		mine: {
+			caption: 'Mine',
+			where: (on) =>
+				on
+					? { assigneeId: remult.user!.id }
+					: { $or: [{ assigneeId: { $ne: remult.user!.id } }, { assigneeId: null }] },
+		},
+		// `values`: a list, `where` gets every picked id at once (typed: TypeScript cannot infer it here)
+		role: {
+			caption: 'My role',
+			values: () => [{ id: 'owner', caption: 'Owner' }, { id: 'reviewer', caption: 'Reviewer' }],
+			where: (ids: string[]) => ({ $or: ids.map((id) => ({ [`${id}Id`]: remult.user!.id })) }),
+		},
+	},
+})
+```
+
+```svelte
+<!-- `key: true`: a 3-state key among the bar's keys (everything, yes, no), not a slot -->
+<FF_Grid
+	entity={Ticket}
+	filters={[{ filter: 'mine', key: true }, { filter: 'role' }, 'status']}
+	views={[{ id: 'mine', name: 'Mine', filters: { mine: ['true'] } }]}
+/>
+```
+
+- Needs `@FF_Entity`: it registers each one as a `static <name>Filter` custom filter. A name the
+  entity does not declare throws.
+- Views and links set it by name: `filters: { mine: ['true'] }`, `?mine=false`, `?role=owner,reviewer`.
+- Any other `where` asks for it with `FF_Filter.named(Ticket, 'mine', true)`.
+- It shares the key space of the fields: a field of the same name is not offered.
+- Shown only when the grid lists it, never by `filters: true`.
+- The key shows people (everyone, me, not me): it suits a "mine" kind of filter. Any other yes / no
+  filter reads better as a slot.
+- The older form still works: a computed boolean field with a `static <key>Filter(on)`.
+
 ### The form seam
 
 `+` and the pencil open a form. In this order: `onCreate` / `onEdit`, then the action's `component`,

@@ -54,7 +54,7 @@ export const gridViews = <E>(o: {
 			),
 		)
 	const show = (view: GridView<E> | undefined) =>
-		o.apply(valuesOf(o.fields(), view?.values), view?.search ?? '')
+		o.apply(valuesOf(o.fields(), view?.values, o.t?.()), view?.search ?? '')
 
 	return {
 		get all() {
@@ -83,7 +83,7 @@ export const gridViews = <E>(o: {
 		/** As a link asks: a view, filters on top of it, or filters alone (then the view that says exactly that, if there is one). */
 		open: (viewId: string | undefined, values: FilterValues, text = '') => {
 			const view = all.find((v) => v.id === viewId)
-			const next = { ...valuesOf(o.fields(), view?.values), ...values }
+			const next = { ...valuesOf(o.fields(), view?.values, o.t?.()), ...values }
 			const nextSearch = text || (view?.search ?? '')
 			id = view?.id ?? all.find((v) => sayable(v) && !differs(v, next, nextSearch))?.id
 			o.apply(next, nextSearch)

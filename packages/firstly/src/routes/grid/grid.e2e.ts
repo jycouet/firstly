@@ -45,6 +45,32 @@ test('grid: search, filter and sort narrow and order the rows', async ({ page })
 	await expect(rows.first()).toContainText('Test the weekly digest')
 })
 
+test('grid: a named filter key cycles everything, yes, no, resolved by the server', async ({
+	page,
+}) => {
+	await page.goto('/grid')
+	const grid = page.locator('[data-demo="full"]')
+	const count = grid.locator('b.count')
+	await expect(count).toHaveText('60')
+
+	await grid.getByRole('button', { name: 'Mine: All' }).click()
+	await expect(grid.getByRole('button', { name: 'Mine: Yes' })).toBeVisible()
+	await expect(count).not.toHaveText('60')
+	const yes = Number(await count.textContent())
+
+	await grid.getByRole('button', { name: 'Mine: Yes' }).click()
+	await expect(grid.getByRole('button', { name: 'Mine: No' })).toBeVisible()
+	await expect(count).toHaveText(String(60 - yes))
+
+	await grid.getByRole('button', { name: 'Mine: No' }).click()
+	await expect(grid.getByRole('button', { name: 'Mine: All' })).toBeVisible()
+	await expect(count).toHaveText('60')
+
+	await page.goto('/grid?mine=false')
+	await expect(grid.getByRole('button', { name: 'Mine: No' })).toBeVisible()
+	await expect(count).toHaveText(String(60 - yes))
+})
+
 test('grid: a view saved by the user comes back after a reload', async ({ page }) => {
 	await page.goto('/grid')
 	const grid = page.locator('[data-demo="full"]')
@@ -64,7 +90,8 @@ test('grid: a view saved by the user comes back after a reload', async ({ page }
 	await page.reload()
 	await expect(count).toHaveText('60')
 	await grid.getByRole('button', { name: 'Views and favourites' }).click()
-	await page.getByRole('button', { name: 'Mine' }).click()
+	// the bar's "Mine: All" key says the name too
+	await page.getByRole('button', { name: 'Mine', exact: true }).click()
 	await expect(count).toHaveText('20')
 })
 

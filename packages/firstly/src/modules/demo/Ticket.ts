@@ -1,5 +1,8 @@
-import { Entity, Field, Fields, Relations, ValueListFieldType } from 'remult'
-import { BaseEnum } from 'firstly'
+import { Entity, Field, Fields, Relations, repo, ValueListFieldType } from 'remult'
+import { BaseEnum, FF_Entity } from 'firstly'
+
+/** The demo has no sign-in: "mine" is the tickets of this seeded person. */
+const MINE = 'Ada'
 
 @ValueListFieldType()
 export class TicketStatus extends BaseEnum {
@@ -14,9 +17,21 @@ export class Person {
 	@Fields.string({ caption: 'Name' }) name = ''
 }
 
-@Entity<Ticket>('demo_tickets', {
+@FF_Entity<Ticket>('demo_tickets', {
 	allowApiCrud: true,
+	// the demo data stays as seeded: no change log beside it
+	changeLog: false,
 	defaultOrderBy: { due: 'asc' },
+	filters: {
+		mine: {
+			caption: 'Mine',
+			where: async (on) => {
+				const id = (await repo(Person).findFirst({ name: MINE }))?.id ?? ''
+				// the tickets of nobody are on the "no" side, which a plain `$ne` would drop
+				return on ? { assigneeId: id } : { $or: [{ assigneeId: { $ne: id } }, { assigneeId: null }] }
+			},
+		},
+	},
 	hub: {
 		cells: [
 			{ col: 'title', grow: 2, min: 160 },

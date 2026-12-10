@@ -11,8 +11,10 @@
 	import FilterEditor from './FilterEditor.svelte'
 	import {
 		clauseOf,
-		enumValuesOf,
 		isOn,
+		keyStateOf,
+		nextKeyValue,
+		optionValuesOf,
 		slotNeed,
 		summaryOf,
 		type FilterField,
@@ -67,12 +69,16 @@
 	// declared views are picked from the bar even when the grid offers no filter field
 	const keyed = $derived(fields.length > 0 || vw.all.some((v) => !vw.isMine(v)))
 	const byKey = $derived(new Map(fields.map((f) => [f.key, f])))
+	// a key filter has no slot and no row in the panel: pins and the panel know the slotted ones only
+	const keyFields = $derived(fields.filter((f) => f.asKey))
+	const slotted = $derived(fields.filter((f) => !f.asKey))
 	const pinnedKeys = $derived(
-		prefs.value.pinned ?? fields.filter((f) => f.pinnedByDefault).map((f) => f.key),
+		prefs.value.pinned ?? slotted.filter((f) => f.pinnedByDefault).map((f) => f.key),
 	)
 	// the order the code declares, whatever was pinned first: a field is always found at the same place
-	const pinned = $derived(fields.filter((f) => pinnedKeys.includes(f.key)))
-	const others = $derived(fields.filter((f) => !pinnedKeys.includes(f.key)))
+	const pinned = $derived(slotted.filter((f) => pinnedKeys.includes(f.key)))
+	const others = $derived(slotted.filter((f) => !pinnedKeys.includes(f.key)))
+	const KEY_ICONS = { all: 'everyone', true: 'me', false: 'nobody' } as const
 	// on but not kept on screen: it shows for as long as it is on
 	const extra = $derived(others.filter((f) => isOn(values[f.key])))
 
@@ -112,7 +118,7 @@
 		need={slotNeed(
 			f.kind,
 			f.label,
-			enumValuesOf(f.field).map((v) => v.caption ?? v.id),
+			optionValuesOf(f).map((v) => v.caption ?? v.id),
 		)}
 		extra={!kept}
 		onclear={() => setValue(f.key, undefined)}
@@ -181,6 +187,20 @@
 
 	{#if keyed}
 		<div class="keys">
+			{#each keyFields as f (f.key)}
+				{@const state = keyStateOf(values[f.key])}
+				{@const said = `${f.label}: ${resolveMessage(state === 'all' ? t.all : state === 'true' ? t.yes : t.no)}`}
+				<button
+					type="button"
+					class="ff-key sq kf"
+					class:set={state !== 'all'}
+					title={said}
+					aria-label={said}
+					onclick={() => setValue(f.key, nextKeyValue(values[f.key], t))}
+				>
+					<GridIcon name={KEY_ICONS[state]} />
+				</button>
+			{/each}
 			<ViewKeys {vw} {onuse} />
 			<!-- one step back at a time: the badge counts the filters that are not the view's, what this key undoes -->
 			<button
@@ -195,7 +215,7 @@
 				{#if vw.changed}<b class="bdg">{vw.changed}</b>{/if}
 			</button>
 			<!-- what the bar is made of comes last -->
-			{#if fields.length}
+			{#if slotted.length}
 				<Popover bind:open={panelOpen}>
 					<PopoverTrigger
 						class="ff-key sq"
@@ -301,6 +321,12 @@
 		height: 12px;
 		border-radius: 6px;
 		background: var(--ff-panel-2);
+	}
+	/* a key filter set is tinted in the colour of a filter, raised as any key, since nothing it opened stays open */
+	.kf.set {
+		border-color: color-mix(in srgb, var(--ff-pri-fg) 60%, var(--ff-key-edge));
+		background: color-mix(in srgb, var(--ff-pri-fg) 17%, var(--ff-key));
+		color: var(--ff-pri-fg);
 	}
 	.bdg {
 		position: absolute;

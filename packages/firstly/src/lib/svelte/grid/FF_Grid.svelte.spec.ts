@@ -4,6 +4,7 @@ import { userEvent } from 'vitest/browser'
 
 import { Entity, Fields, InMemoryDataProvider, Relations, remult, repo } from 'remult'
 
+import { FF_Entity } from '../../core/FF_Entity.js'
 import { dialog } from '../dialog.svelte.js'
 import GridConfig from './_test/GridConfig.svelte'
 import FF_Grid from './FF_Grid.svelte'
@@ -31,6 +32,23 @@ class Row {
 	@Fields.string({ includeInApi: false }) secret = ''
 	@Fields.string() ownerId = ''
 	@Relations.toOne<Row, Owner>(() => Owner, 'ownerId') owner?: Owner
+}
+
+@FF_Entity<Chore>('ffg_chore', {
+	allowApiCrud: true,
+	filters: {
+		// nobody's chores are on the "no" side
+		mine: {
+			caption: 'Mine',
+			where: (on) =>
+				on ? { ownerId: 'me' } : { $or: [{ ownerId: { $ne: 'me' } }, { ownerId: null }] },
+		},
+	},
+})
+class Chore {
+	@Fields.id() id = ''
+	@Fields.string() name = ''
+	@Fields.string({ allowNull: true }) ownerId: string | null = null
 }
 
 const PAUSE_MS = 450
@@ -406,6 +424,45 @@ describe('FF_Grid', () => {
 	it('shows the createMenu with insert: false and in readonly mode', async () => {
 		await grid({ mode: 'readonly', insert: false, createMenu: [{ caption: 'New task' }] })
 		expect(target.querySelector('button[aria-label="Add"]')).not.toBeNull()
+	})
+
+	it('cycles a named filter key in the bar: everything, yes, no, everything', async () => {
+		await repo(Chore).insert([
+			{ name: 'Kiwi', ownerId: 'me' },
+			{ name: 'Mango', ownerId: null },
+			{ name: 'Pear', ownerId: 'you' },
+		])
+		await grid({ entity: Chore, filters: [{ filter: 'mine', key: true }] })
+		const key = () => target.querySelector<HTMLButtonElement>('.keys button[aria-label^="Mine"]')!
+		expect(slotLabels()).toEqual([])
+		expect(target.querySelector('[aria-label="All filters"]')).toBeNull()
+		expect(key().getAttribute('aria-label')).toBe('Mine: All')
+		await vi.waitFor(() => expect(rows().length).toBe(3))
+		for (const [label, count] of [
+			['Mine: Yes', 1],
+			['Mine: No', 2],
+			['Mine: All', 3],
+		] as const) {
+			key().click()
+			await vi.waitFor(() => expect(rows().length).toBe(count))
+			expect(key().getAttribute('aria-label')).toBe(label)
+		}
+	})
+
+	it('opens on a view that sets a named filter', async () => {
+		await repo(Chore).insert([
+			{ name: 'Kiwi', ownerId: 'me' },
+			{ name: 'Mango', ownerId: null },
+		])
+		await grid({
+			entity: Chore,
+			filters: [{ filter: 'mine', key: true }],
+			views: [{ id: 'mine', name: 'Mine', filters: { mine: ['true'] } }],
+			view: 'mine',
+		})
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		expect(rows()[0].textContent).toContain('Kiwi')
+		expect(target.querySelector('.keys button[aria-label="Mine: Yes"]')).not.toBeNull()
 	})
 
 	it('searches no field the caller cannot read', async () => {

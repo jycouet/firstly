@@ -3,6 +3,8 @@
 	import { FF_Grid } from 'firstly/svelte'
 	import type { GridViewInput } from 'firstly/svelte'
 
+	import { page } from '$app/state'
+
 	import { Ticket } from '#modules/demo/Ticket.js'
 
 	const views: GridViewInput<Ticket>[] = [
@@ -19,15 +21,17 @@
 		<h1 class="text-xl font-semibold">Grid</h1>
 		<p style="color: var(--ff-tx-2)">
 			Search, filters, views, sort and sums on one entity. The columns come from the entity
-			<code>hub</code>, the rest from props.
+			<code>hub</code>, the rest from props. The first key is a filter the entity declares, with no
+			field behind it: with no sign-in here, "Mine" is the tickets of Ada.
 		</p>
 		<FF_Grid
 			entity={Ticket}
-			filters={['status', 'assignee', 'due', 'urgent']}
+			filters={[{ filter: 'mine', key: true }, 'status', 'assignee', 'due', 'urgent']}
 			searchFields={['title']}
 			{views}
 			aggregate={{ sum: ['effort'] }}
 			gridKey="demo-tickets"
+			params={page.url.searchParams}
 		/>
 	</section>
 

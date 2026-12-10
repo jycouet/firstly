@@ -51,6 +51,13 @@ Key rules:
   A relation bound by id alone (`{ set: [{ id }] }`) gets its name from the grid. Link keys: `view`
   (`?view=<id>`), `search`, one per enum / boolean / relation filter. `params` is read once. Users keep pins and views in
   `ff.grid:<userId>:<gridKey>` (`prefs` swaps it).
+- **Named filters.** Entity option `filters: { mine: { caption, where: (on) => ... } }` (yes / no, the
+  entity writes both sides) or `{ caption, values: () => [{ id, caption? }], where: (ids: string[]) => ... }` (`ids` not inferred).
+  Needs `@FF_Entity` (registers `static <name>Filter`, resolved on the server). Grid:
+  `{ filter: 'mine', key?: true }` (`key`: a 3-state key with people icons, everyone / me / not me,
+  for a "mine" kind of filter; also on a boolean `{ col }`); listed only, never by `filters: true`; an unknown name throws; a same-named field is
+  not offered. Views `filters: { mine: ['true'] }`, links `?mine=false`, any `where`:
+  `FF_Filter.named(E, 'mine', true)`. Older form kept: a computed boolean field + `static <key>Filter(on)`.
 - **Form seam.** `onCreate` / `onEdit`, then the action's `component`, then
   `FF_Config.grid.openForm`, then the default `GroupFields` dialog (inputs: text, number, day,
   boolean). Labels: `FF_Config.messages.grid` over English defaults; the bar's locale: `FF_Config.date.locale`.
