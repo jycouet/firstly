@@ -528,6 +528,24 @@ describe('FF_Grid writeParams', () => {
 		expect(writeParams.mock.lastCall![0].get('view')).toBe('mine')
 	})
 
+	it('leaves a view the key landed on: three clicks end on a bare link', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({ ...mine, writeParams })
+		const said = () => {
+			const written = writeParams.mock.lastCall?.[0]
+			return [written?.get('view'), written?.get('mine')]
+		}
+		key().click()
+		await vi.waitFor(() => expect(said()).toEqual(['mine', null]))
+		key().click()
+		await vi.waitFor(() => expect(said()).toEqual([null, 'false']))
+		key().click()
+		await vi.waitFor(() => expect(said()).toEqual([null, null]))
+		const clear = target.querySelector<HTMLButtonElement>('button[aria-label="Clear all"]')!
+		expect(clear.disabled).toBe(true)
+	})
+
 	it('writes an empty view when the default view is left with nothing set', async () => {
 		await chores()
 		const writeParams = writer()

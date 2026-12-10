@@ -24,6 +24,8 @@ export const gridViews = <E>(o: {
 	t?: () => GridMessages
 }) => {
 	let id = $state(o.start)
+	// the filters landed on that view, nobody picked it: it stays the base only while they still say all it sets
+	let landed = $state(false)
 	const all = $derived([...o.declared(), ...o.mine()] as GridView<E>[])
 	const search = $derived(o.search().trim())
 	const isMine = (view: GridView<E> | undefined) => !!view && o.mine().some((v) => v.id === view.id)
@@ -34,9 +36,20 @@ export const gridViews = <E>(o: {
 	// a view can be told from the screen only when all it sets is a filter of this grid
 	const sayable = (v: GridView<E>) =>
 		!v.where && Object.keys(v.values ?? {}).every((key) => o.fields().some((f) => f.key === key))
+	// all the view sets is still set as it says: a hand may have added to it
+	const within = (v: GridView<E>) => {
+		const own = valuesOf(o.fields(), v.values)
+		return (
+			(!v.search || v.search === search) && !changedKeys(o.values(), own).some((key) => key in own)
+		)
+	}
+	const base = $derived.by(() => {
+		const view = all.find((v) => v.id === id)
+		return view && landed && !within(view) ? undefined : view
+	})
 	// the view picked, else the one that says exactly what is on screen: filters set by hand or by a link land on their view
 	const current = $derived(
-		all.find((v) => v.id === id) ??
+		base ??
 			all.find(
 				(v) => sayable(v) && (!!v.search || Object.keys(v.values ?? {}).length > 0) && !differs(v),
 			),
@@ -74,10 +87,13 @@ export const gridViews = <E>(o: {
 		isMine,
 		/** Before a hand changes the filters: the view they say now stays the base, a filter added keeps it. */
 		hold: () => {
-			id ??= current?.id
+			if (base) return
+			id = current?.id
+			landed = !!id
 		},
 		pick: (viewId: string) => {
 			id = viewId
+			landed = false
 			show(all.find((v) => v.id === viewId))
 		},
 		/** As a link asks: a view, filters on top of it, or filters alone (then the view that says exactly that, if there is one). */
@@ -87,6 +103,7 @@ export const gridViews = <E>(o: {
 			// a search the link says, even empty, wins over the view's
 			const nextSearch = text ?? view?.search ?? ''
 			id = view?.id ?? all.find((v) => sayable(v) && !differs(v, next, nextSearch))?.id
+			landed = !view
 			o.apply(next, nextSearch)
 		},
 		get canClear() {
@@ -114,6 +131,7 @@ export const gridViews = <E>(o: {
 			}
 			o.keep(target ? mine.map((v) => (v.id === target.id ? view : v)) : [...mine, view])
 			id = view.id
+			landed = false
 		},
 		remove: (viewId: string) => {
 			o.keep(o.mine().filter((v) => v.id !== viewId))

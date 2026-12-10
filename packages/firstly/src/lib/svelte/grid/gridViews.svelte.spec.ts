@@ -39,6 +39,25 @@ describe('gridViews', () => {
 		expect(vw.changed).toBe(0)
 	})
 
+	it('should leave a view the filters landed on once a hand undoes what it sets', () => {
+		const { vw, change } = setup({ status: set('C') })
+		vw.hold()
+		change({ status: set('D') })
+		expect(vw.current).toBeUndefined()
+
+		vw.hold()
+		change({})
+		expect([vw.current, vw.changed, vw.canClear]).toEqual([undefined, 0, false])
+	})
+
+	it('should keep a picked view as the base when a hand undoes what it sets', () => {
+		const { vw, change } = setup({})
+		vw.pick('confirmed')
+		vw.hold()
+		change({})
+		expect([vw.current?.id, vw.changed]).toEqual(['confirmed', 1])
+	})
+
 	it('should hold nothing when no view says the filters', () => {
 		const { vw, change } = setup({ type: set('X') })
 		vw.hold()
