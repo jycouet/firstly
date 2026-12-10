@@ -71,6 +71,25 @@ describe('gridViews', () => {
 		expect(vw.clearLabel).toBe('Back to "All confirmed"')
 	})
 
+	it('opens a view as a link asks: its own search unless the link says one, even empty', () => {
+		const apply = vi.fn()
+		const vw = gridViews({
+			declared: () => [{ id: 'a', name: 'A', values: { status: set('C') }, search: 'kiwi' }],
+			mine: () => [],
+			keep: () => {},
+			fields: () => fields,
+			values: () => ({}),
+			search: () => '',
+			apply,
+		})
+		vw.open('a', {})
+		expect(apply).toHaveBeenLastCalledWith({ status: set('C') }, 'kiwi')
+		vw.open('a', {}, '')
+		expect(apply).toHaveBeenLastCalledWith({ status: set('C') }, '')
+		vw.open('a', { status: undefined }, 'mango')
+		expect(apply.mock.lastCall).toStrictEqual([{ status: undefined }, 'mango'])
+	})
+
 	it('says it through the messages it is given', () => {
 		const vw = gridViews({
 			declared: () => [{ id: 'a', name: 'A', values: { status: set('C') } }],

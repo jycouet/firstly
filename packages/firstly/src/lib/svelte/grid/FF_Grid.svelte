@@ -16,6 +16,7 @@
 	import type { FF_Many } from '../ff.svelte.js'
 	import FF_Config from '../FF_Config.svelte'
 	import { ffConfig } from '../ffConfig.svelte.js'
+	import { nextParams, replaceParams } from '../helpers/linkParams.js'
 	import { toast } from '../toast.js'
 	import FF_Menu from '../ui/FF_Menu.svelte'
 	import Icon from '../ui/Icon.svelte'
@@ -27,11 +28,15 @@
 	import FF_CellValue from './FF_CellValue.svelte'
 	import FilterBar from './FilterBar.svelte'
 	import {
+		changedKeys,
 		clauseOf,
 		filterFieldsOf,
+		isOn,
 		namePicked,
+		paramOf,
 		soundPrefs,
 		valuesFromParams,
+		valuesOf,
 		withNames,
 		type GridPrefs,
 	} from './filterModel.js'
@@ -113,6 +118,8 @@
 		search = $bindable(''),
 		view,
 		params,
+		writeParams = false,
+		paramKeys,
 		gridKey,
 		prefs: prefsProp,
 		compact: compactProp,
@@ -214,14 +221,57 @@
 		start: untrack(() => view),
 		t: () => t,
 	})
+	const keys = $derived({ view: paramKeys?.view ?? 'view', search: paramKeys?.search ?? 'search' })
 	// the grid opens on its view, unless the page came with filters of its own
 	untrack(() => {
 		const asked = params ? valuesFromParams(filterFields, params, t) : {}
+		const viewParam = params?.get(keys.view)
 		// a view that is gone (an old bookmark) asks for nothing: the screen's own view opens
-		const askedView = vw.all.find((v) => v.id === params?.get('view'))?.id
-		const askedSearch = params?.get('search') ?? ''
-		if (askedView || askedSearch || Object.keys(asked).length) vw.open(askedView, asked, askedSearch)
+		const askedView = vw.all.find((v) => v.id === viewParam)?.id
+		// `view=` is no view at all, the screen's own one included
+		const noView = viewParam === ''
+		const askedSearch = params?.get(keys.search) ?? undefined
+		if (askedView || noView || askedSearch !== undefined || Object.keys(asked).length)
+			vw.open(askedView, asked, askedSearch)
 		else if (view && !Object.keys(values).length) vw.pick(view)
+	})
+	// the grid's own params, said against the current view: `''` is an explicit "none", `undefined` no param
+	const ownParams = $derived.by(() => {
+		const current = vw.current
+		const out: Record<string, string | undefined> = { [keys.view]: current?.id }
+		// a favourite is known in this browser only: its link says it all, to read the same anywhere
+		const whole = vw.isMine(current)
+		const differ = changedKeys(values, valuesOf(filterFields, current?.values, t))
+		let said = false
+		for (const f of filterFields) {
+			const v = values[f.key]
+			const on = isOn(v)
+			out[f.key] = differ.includes(f.key) || (whole && on) ? (on ? paramOf(f, v) : '') : undefined
+			said ||= out[f.key] !== undefined
+		}
+		const text = searchApplied.trim()
+		if (text !== (current?.search ?? '') || (whole && text)) {
+			out[keys.search] = text
+			said = true
+		} else out[keys.search] = undefined
+		// with nothing said, a reload would fall back to the screen's own view
+		if (!current && !said && vw.all.some((v) => v.id === view)) out[keys.view] = ''
+		return out
+	})
+	// landing on a page never rewrites its link
+	let lastParams = untrack(() => JSON.stringify(ownParams))
+	$effect(() => {
+		const write = writeParams
+		if (!write) return
+		const own = ownParams
+		const mark = JSON.stringify(own)
+		if (mark === lastParams) return
+		lastParams = mark
+		untrack(() => {
+			const next = nextParams(own)
+			if (typeof write === 'function') write(next)
+			else void replaceParams(next)
+		})
 	})
 	// a link, a view or the screen knows a relation by its id: its name is read, and given back
 	$effect(() => {

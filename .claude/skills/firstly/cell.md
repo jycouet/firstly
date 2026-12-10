@@ -49,7 +49,10 @@ Key rules:
   `searchFields`, `views` or a `toolbar`; else hidden and the grid is `compact`. `bar` decides
   instead: `true` always (the count at least), `false` never. A field the caller cannot read (`includeInApi`) is no search field and no filter.
   A relation bound by id alone (`{ set: [{ id }] }`) gets its name from the grid. Link keys: `view`
-  (`?view=<id>`), `search`, one per enum / boolean / relation filter. `params` is read once. Users keep pins and views in
+  (`?view=<id>`), `search`, one per enum / boolean / relation filter. `params` is read once. `paramKeys: { view?, search? }`
+  renames the first two (read and write). `writeParams` (`true`, or `(params: URLSearchParams) => void` to write it yourself)
+  writes each change back, replaced, never pushed, other params kept, nothing at open: said against the current view,
+  `key=` / `view=` is an explicit "none"; ranges and text are not in links. `paramOf(field, value)` = one filter as a link says it. Users keep pins and views in
   `ff.grid:<userId>:<gridKey>` (`prefs` swaps it).
 - **Named filters.** Entity option `filters: { mine: { caption, where: (on) => ... } }` (yes / no, the
   entity writes both sides) or `{ caption, values: () => [{ id, caption? }], where: (ids: string[]) => ... }` (`ids` not inferred).

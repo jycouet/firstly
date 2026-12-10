@@ -207,7 +207,15 @@ Three props feed the bar, each also readable from the entity `hub`:
   A relation bound by its id alone (`{ set: [{ id }] }`) gets its name from the grid.
 - The link keys are `view` (`?view=<id>`), `search`, and one per enum, boolean or relation filter:
   `?view=open&search=fix&status=OPEN,DOING&assignee=12`. A boolean takes `true` / `false`, a relation
-  `null` for nobody. A number, date or text filter has no link key.
+  `null` for nobody. A number, date or text filter has no link key. `paramKeys` renames the first two:
+  `paramKeys={{ view: 'v', search: 'q' }}`.
+- `writeParams` writes every change back to the link, the way `params` reads it: the entry is
+  replaced, never pushed, and the page's other params stay. A function gets the page's next
+  `URLSearchParams` and writes the link itself. Nothing is written at open.
+- What is written is said against the current view: `?view=open&status=` keeps the view and clears
+  the status it sets (an empty value is an explicit "none"), `?view=` opens no view at all. A saved
+  view is written with all its filters: only this browser knows it. A range or a text a link cannot
+  say stays out. `paramOf(field, value)` gives one filter as a link says it.
 - Users keep their pins and saved views in this browser (`ff.grid:<userId>:<gridKey>`, `gridKey`
   defaults to the entity key). `prefs` swaps the store: `{ value, set(patch) }`.
 - `onUse(use)` is told once per use when a hand narrows the grid: a filter, the search, a view.

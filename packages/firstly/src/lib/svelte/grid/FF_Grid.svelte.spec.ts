@@ -472,3 +472,156 @@ describe('FF_Grid', () => {
 		expect(slotLabels()).not.toContain('Secret')
 	})
 })
+
+describe('FF_Grid writeParams', () => {
+	const chores = () =>
+		repo(Chore).insert([
+			{ name: 'Kiwi', ownerId: 'me' },
+			{ name: 'Mango', ownerId: null },
+			{ name: 'Pear', ownerId: 'you' },
+		])
+	const mine = {
+		entity: Chore,
+		filters: [{ filter: 'mine', key: true }],
+		searchFields: ['name'],
+		views: [{ id: 'mine', name: 'Mine', filters: { mine: ['true'] } }],
+	}
+	const key = () => target.querySelector<HTMLButtonElement>('.keys button[aria-label^="Mine"]')!
+	const writer = () => vi.fn<(params: URLSearchParams) => void>()
+	const last = (fn: ReturnType<typeof writer>) =>
+		vi.waitFor(() => {
+			expect(fn).toHaveBeenCalled()
+			return fn.mock.lastCall![0]
+		})
+
+	it('writes nothing at mount', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({ ...mine, view: 'mine', params: new URLSearchParams('mine=false'), writeParams })
+		await vi.waitFor(() => expect(rows().length).toBe(2))
+		await new Promise((r) => setTimeout(r, PAUSE_MS))
+		expect(writeParams).not.toHaveBeenCalled()
+	})
+
+	it('writes the key of a filter picked', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({ ...mine, views: [], writeParams })
+		key().click()
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		const written = await last(writeParams)
+		expect([written.get('mine'), written.has('view'), written.has('search')]).toEqual([
+			'true',
+			false,
+			false,
+		])
+	})
+
+	it('writes an empty key for a filter the view sets and the user clears', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({ ...mine, view: 'mine', writeParams })
+		key().click()
+		key().click()
+		await vi.waitFor(() => expect(key().getAttribute('aria-label')).toBe('Mine: All'))
+		await vi.waitFor(() => expect(writeParams.mock.lastCall?.[0].get('mine')).toBe(''))
+		expect(writeParams.mock.lastCall![0].get('view')).toBe('mine')
+	})
+
+	it('writes an empty view when the default view is left with nothing set', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({ ...mine, view: 'mine', writeParams })
+		target.querySelector<HTMLButtonElement>('button[aria-label="Clear all"]')!.click()
+		await vi.waitFor(() => expect(rows().length).toBe(3))
+		const written = await last(writeParams)
+		expect([written.get('view'), written.has('mine'), written.has('search')]).toEqual([
+			'',
+			false,
+			false,
+		])
+	})
+
+	it('writes a favourite in full: another browser does not know it', async () => {
+		await chores()
+		const views = [
+			{ id: 'u1', name: 'Kiwis', values: { mine: { set: [{ id: 'true' }] } }, search: 'ki' },
+		]
+		localStorage.setItem('ff.grid:-:ffg_chore', JSON.stringify({ views }))
+		const writeParams = writer()
+		await grid({ ...mine, views: [], view: 'u1', writeParams })
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		type(searchBox()!, 'kiw')
+		const written = await last(writeParams)
+		expect([written.get('view'), written.get('mine'), written.get('search')]).toEqual([
+			'u1',
+			'true',
+			'kiw',
+		])
+		void unmount(shown!)
+		target.remove()
+		localStorage.clear()
+
+		await grid({ ...mine, views: [], params: written })
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		expect(key().getAttribute('aria-label')).toBe('Mine: Yes')
+		expect(searchBox()!.value).toBe('kiw')
+	})
+
+	it("keeps the page's other params", async () => {
+		const before = window.location.href
+		const url = new URL(before)
+		url.searchParams.set('keep', '1')
+		history.replaceState(history.state, '', url)
+		try {
+			await chores()
+			const writeParams = writer()
+			await grid({ ...mine, views: [], writeParams })
+			key().click()
+			const written = await last(writeParams)
+			expect([written.get('keep'), written.get('mine')]).toEqual(['1', 'true'])
+		} finally {
+			history.replaceState(history.state, '', before)
+		}
+	})
+
+	it('reads and writes the view and the search under paramKeys', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({
+			...mine,
+			paramKeys: { view: 'v', search: 'q' },
+			params: new URLSearchParams('v=mine'),
+			writeParams,
+		})
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		expect(key().getAttribute('aria-label')).toBe('Mine: Yes')
+		type(searchBox()!, 'ki')
+		const written = await last(writeParams)
+		expect([written.get('v'), written.get('q'), written.has('view'), written.has('search')]).toEqual([
+			'mine',
+			'ki',
+			false,
+			false,
+		])
+	})
+
+	it('opens a new grid on what it wrote, with the same rows', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({ ...mine, view: 'mine', writeParams })
+		key().click()
+		type(searchBox()!, 'pe')
+		await vi.waitFor(() => expect(writeParams.mock.lastCall?.[0].get('search')).toBe('pe'))
+		const written = writeParams.mock.lastCall![0]
+		expect([written.get('view'), written.get('mine')]).toEqual(['mine', 'false'])
+		void unmount(shown!)
+		target.remove()
+
+		await grid({ ...mine, view: 'mine', params: written })
+		await vi.waitFor(() => expect(rows().length).toBe(1))
+		expect(rows()[0].textContent).toContain('Pear')
+		expect(key().getAttribute('aria-label')).toBe('Mine: No')
+		expect(searchBox()!.value).toBe('pe')
+	})
+})

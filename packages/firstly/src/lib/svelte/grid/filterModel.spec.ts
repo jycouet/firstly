@@ -29,6 +29,7 @@ import {
 	keyStateOf,
 	loadOptions,
 	nextKeyValue,
+	paramOf,
 	searchClause,
 	slotNeed,
 	soundPrefs,
@@ -297,6 +298,38 @@ describe('valuesFromParams', () => {
 	it('should keep only true / false for a boolean and ignore params matching no field', () => {
 		const v = valuesFromParams(fields, params('active=true,maybe&other=1'))
 		expect(v).toEqual({ active: { set: [{ id: 'true', caption: 'Yes' }] } })
+	})
+
+	it('should hold an empty value as an explicit none, and leave an absent key out', () => {
+		const v = valuesFromParams(fields, params('status=&site=&active=&qty='))
+		expect(v).toStrictEqual({ status: undefined, site: undefined, active: undefined, qty: undefined })
+	})
+})
+
+describe('paramOf', () => {
+	it('should say enum, relation and boolean picks as a link reads them', () => {
+		expect(paramOf(by('status'), pick('OPEN', 'DONE'))).toBe('OPEN,DONE')
+		expect(paramOf(by('site'), pick(12, null))).toBe('12,null')
+		expect(paramOf(by('active'), pick('true'))).toBe('true')
+		expect(paramOf(by('active'), pick('false', 'true'))).toBe('true,false')
+	})
+
+	it('should say nothing for a range or a text', () => {
+		expect(paramOf(by('qty'), { min: 1, max: 3 })).toBeUndefined()
+		expect(paramOf(by('due'), { from: '2026-01-01' })).toBeUndefined()
+		expect(paramOf(by('label'), { text: 'x' })).toBeUndefined()
+	})
+
+	it('should be read back by valuesFromParams as the same picks', () => {
+		const values = {
+			status: pick('OPEN', 'DONE'),
+			site: pick(12, null),
+			active: pick('false'),
+		}
+		const q = new URLSearchParams()
+		for (const [key, v] of Object.entries(values)) q.set(key, paramOf(by(key), v)!)
+		const back = valuesFromParams(fields, q)
+		expect(changedKeys(back, values)).toEqual([])
 	})
 })
 
@@ -676,6 +709,12 @@ describe('named filters', () => {
 			mine: { set: [{ id: 'false', caption: 'No' }] },
 			role: { set: [{ id: 'owner', caption: 'Owner', icon: undefined }] },
 		})
+	})
+
+	it('should say a link back the way it is read', () => {
+		expect(paramOf(chore('mine'), pick('true'))).toBe('true')
+		expect(paramOf(chore('role'), pick('owner', 'reviewer'))).toBe('owner,reviewer')
+		expect(valuesFromParams(named, params('mine='))).toStrictEqual({ mine: undefined })
 	})
 
 	it('should say Yes and No for a view declared by ids, a field or a named filter', () => {

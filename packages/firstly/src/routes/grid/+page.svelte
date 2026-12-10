@@ -32,6 +32,7 @@
 			aggregate={{ sum: ['effort'] }}
 			gridKey="demo-tickets"
 			params={page.url.searchParams}
+			writeParams
 		/>
 	</section>
 

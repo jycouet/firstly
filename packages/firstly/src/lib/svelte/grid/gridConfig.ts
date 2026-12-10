@@ -102,8 +102,12 @@ export type FF_GridProps<T> = {
 	search?: string
 	/** The id of the view the grid opens on. None: no filter. */
 	view?: string
-	/** What the link asks for, read once: `view`, `search`, filters by field key. It wins over `view`. */
+	/** What the link asks for, read once: the view, the search, filters by key. It wins over `view`. */
 	params?: LinkParams
+	/** Every change goes back to the page's link, as `params` reads it: replaced, never pushed, the page's other params left alone. A function: the screen writes the link itself. */
+	writeParams?: boolean | ((params: URLSearchParams) => void)
+	/** The link's names for the view and the search: `view` and `search` unless said otherwise. */
+	paramKeys?: { view?: string; search?: string }
 	/** Names this grid for the user's favourites and views, the entity key by default. */
 	gridKey?: string
 	/** Where the user's pins and views are kept. Default: this browser's storage. */

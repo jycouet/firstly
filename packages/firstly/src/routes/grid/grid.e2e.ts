@@ -87,12 +87,59 @@ test('grid: a view saved by the user comes back after a reload', async ({ page }
 	await page.getByRole('textbox', { name: 'Favourite name' }).fill('Mine')
 	await page.keyboard.press('Enter')
 
-	await page.reload()
+	await page.goto('/grid')
 	await expect(count).toHaveText('60')
 	await grid.getByRole('button', { name: 'Views and favourites' }).click()
 	// the bar's "Mine: All" key says the name too
 	await page.getByRole('button', { name: 'Mine', exact: true }).click()
 	await expect(count).toHaveText('20')
+})
+
+test("grid: the link follows the filters and the search, the page's own params stay", async ({
+	page,
+	request,
+}) => {
+	await page.goto('/')
+	await page.goto('/grid?keep=1')
+	const grid = page.locator('[data-demo="full"]')
+	const count = grid.locator('b.count')
+	const search = grid.locator('input[type="search"]')
+	const query = () => new URL(page.url()).searchParams
+	await expect(count).toHaveText('60')
+
+	await grid.getByRole('button', { name: 'Mine: All' }).click()
+	await expect(count).toHaveText('8')
+	await expect.poll(() => query().get('mine')).toBe('true')
+	expect(query().get('keep')).toBe('1')
+
+	await grid.locator('.sl', { hasText: 'Status' }).click()
+	await page.getByRole('checkbox', { name: REGEX_DONE }).click()
+	await expect.poll(() => query().get('status')).toBe('DONE')
+	await page.keyboard.press('Escape')
+
+	await search.fill('digest')
+	await expect.poll(() => query().get('search')).toBe('digest')
+
+	const [ada] = (await (await request.get('/api/demo_people?name=Ada')).json()) as { id: string }[]
+	const res = await request.get(
+		`/api/demo_tickets?status=DONE&assigneeId=${ada.id}&title.contains=digest&__action=count`,
+	)
+	const expected = String(((await res.json()) as { count: number }).count)
+	await expect(count).toHaveText(expected)
+
+	await page.reload()
+	await expect(count).toHaveText(expected)
+	await expect(grid.getByRole('button', { name: 'Mine: Yes' })).toBeVisible()
+	await expect(search).toHaveValue('digest')
+
+	// the bar's own key: a grid with no row shows a second one
+	await grid.locator('.ff-key[aria-label="Clear all"]').click()
+	await expect(count).toHaveText('60')
+	await expect.poll(() => [...query().keys()]).toEqual(['keep'])
+
+	// each change replaced the entry: one step back leaves the grid
+	await page.goBack()
+	expect(new URL(page.url()).pathname).toBe('/')
 })
 
 test('grid: a save keeps the pages already loaded', async ({ page }) => {

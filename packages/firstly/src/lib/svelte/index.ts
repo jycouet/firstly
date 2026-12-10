@@ -75,6 +75,7 @@ export {
 	slotNeed,
 	filterFieldsOf,
 	valuesFromParams,
+	paramOf,
 	enumValuesOf,
 	onceEach,
 	entityItem,

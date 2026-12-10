@@ -34,6 +34,7 @@ export {
 	slotNeed,
 	filterFieldsOf,
 	valuesFromParams,
+	paramOf,
 	enumValuesOf,
 } from './filterModel.js'
 export type {

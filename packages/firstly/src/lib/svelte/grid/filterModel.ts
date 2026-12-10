@@ -542,7 +542,7 @@ const unnamed = (p: Picked) => p.id !== null && (!p.caption || p.caption === UNN
 /** Read only: a page hands its query string as it is, one that cannot be written. */
 export type LinkParams = Pick<URLSearchParams, 'get'>
 
-/** What a link asks for, by field key: `?status=A,B&owner=12&active=true` (`null` = nobody). */
+/** What a link asks for, by field key: `?status=A,B&owner=12&active=true` (`null` = nobody, `status=` = none). */
 export const valuesFromParams = (
 	fields: FilterField[],
 	params: LinkParams,
@@ -550,8 +550,14 @@ export const valuesFromParams = (
 ): FilterValues => {
 	const out: FilterValues = {}
 	for (const f of fields) {
+		const raw = params.get(f.key)
+		// held as off: laid over a view, it clears what the view sets
+		if (raw === '') {
+			out[f.key] = undefined
+			continue
+		}
 		// an id written twice is one pick
-		const ids = [...new Set((params.get(f.key) ?? '').split(',').filter(Boolean))]
+		const ids = [...new Set((raw ?? '').split(',').filter(Boolean))]
 		let set: Picked[] = []
 		if (f.kind === 'enum') {
 			// an id that is gone filters nothing, as the API reads it
@@ -575,6 +581,14 @@ export const valuesFromParams = (
 		if (set.length) out[f.key] = { set }
 	}
 	return out
+}
+
+/** One filter as a link says it, the way `valuesFromParams` reads it. `undefined`: a link cannot say it (a range, a text). */
+export const paramOf = (f: FilterField, v: FilterValue | undefined): string | undefined => {
+	if (f.kind !== 'enum' && f.kind !== 'boolean' && f.kind !== 'relation') return undefined
+	const ids = (v?.set ?? []).map((p) => (p.id === null ? 'null' : String(p.id)))
+	if (f.kind === 'boolean') return ['true', 'false'].filter((id) => ids.includes(id)).join(',')
+	return ids.join(',')
 }
 
 /** The captions a link could not carry: the relation values that came as ids alone. */

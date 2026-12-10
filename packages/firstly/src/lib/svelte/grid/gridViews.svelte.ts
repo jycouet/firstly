@@ -81,10 +81,11 @@ export const gridViews = <E>(o: {
 			show(all.find((v) => v.id === viewId))
 		},
 		/** As a link asks: a view, filters on top of it, or filters alone (then the view that says exactly that, if there is one). */
-		open: (viewId: string | undefined, values: FilterValues, text = '') => {
+		open: (viewId: string | undefined, values: FilterValues, text?: string) => {
 			const view = all.find((v) => v.id === viewId)
 			const next = { ...valuesOf(o.fields(), view?.values, o.t?.()), ...values }
-			const nextSearch = text || (view?.search ?? '')
+			// a search the link says, even empty, wins over the view's
+			const nextSearch = text ?? view?.search ?? ''
 			id = view?.id ?? all.find((v) => sayable(v) && !differs(v, next, nextSearch))?.id
 			o.apply(next, nextSearch)
 		},
