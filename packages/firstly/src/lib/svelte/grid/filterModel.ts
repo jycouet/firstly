@@ -206,7 +206,7 @@ export const filterFieldsOf = <E>(
 		const named = own[d.filter]
 		if (!named) throw new Error(`FF_Grid: no filter named "${d.filter}" on ${entityKey}`)
 		// declared on a plain `@Entity`, nothing resolves it: every row would match
-		if (!customOf(entity, d.filter))
+		if (!namedOf(entity, d.filter))
 			throw new Error(`FF_Grid: filter "${d.filter}" on ${entityKey} needs @FF_Entity`)
 		const kind: FilterKind = named.values ? 'enum' : 'boolean'
 		out.set(d.filter, {
@@ -308,15 +308,16 @@ export const enumValuesOf = (field: Field): BaseEnum[] => {
 export const optionValuesOf = (f: FilterField): NamedFilterValue[] =>
 	f.named?.values?.() ?? (f.field ? enumValuesOf(f.field) : [])
 
-const customOf = (entity: ClassType<unknown>, key: string) =>
-	(entity as unknown as Record<string, ((v: unknown) => EntityFilter<unknown>) | undefined>)[
-		namedFilterMember(key)
-	]
-/** A filter through the entity's `<key>Filter`: never "no clause" when it is missing, that would match every row. */
-const mustCustom = (entity: ClassType<unknown>, key: string) => {
-	const custom = customOf(entity, key)
-	if (!custom)
-		throw new Error(`no static ${namedFilterMember(key)} on the entity for the filter "${key}"`)
+const staticOf = (entity: ClassType<unknown>, member: string) =>
+	(entity as unknown as Record<string, ((v: unknown) => EntityFilter<unknown>) | undefined>)[member]
+/** A field's own filter. A named filter is never one: it takes a side or ids, not what a field sends. */
+const customOf = (entity: ClassType<unknown>, key: string) => staticOf(entity, `${key}Filter`)
+const namedOf = (entity: ClassType<unknown>, name: string) =>
+	staticOf(entity, namedFilterMember(name))
+/** The filter the entity resolves itself: never "no clause" when it is missing, that would match every row. */
+const mustCustom = (entity: ClassType<unknown>, f: FilterField) => {
+	const custom = f.named ? namedOf(entity, f.key) : customOf(entity, f.key)
+	if (!custom) throw new Error(`no filter on the entity for "${f.key}"`)
 	return custom
 }
 
@@ -383,7 +384,7 @@ export const clauseOf = <E>(
 	const field = f.field as Field
 	let clause: EntityFilter<unknown> | undefined
 	if (f.named && f.kind === 'enum') {
-		clause = set.length ? mustCustom(e, key)(set.map((p) => p.id)) : undefined
+		clause = set.length ? mustCustom(e, f)(set.map((p) => p.id)) : undefined
 	} else if (f.kind === 'enum' && f.multi) {
 		const custom = customOf(e, key)
 		clause = set.length && custom ? custom(set.map((p) => p.id)) : undefined
@@ -413,7 +414,7 @@ export const clauseOf = <E>(
 			state === 'all'
 				? undefined
 				: byCustom(e, f)
-					? mustCustom(e, key)(state === 'true')
+					? mustCustom(e, f)(state === 'true')
 					: { [key]: state === 'true' }
 	} else if (f.kind === 'number') {
 		clause = {
@@ -655,15 +656,17 @@ export const valuesOf = (
 			...preset?.range(),
 			...(v.set
 				? {
-						set: v.set.map((p) => {
+						set: v.set.flatMap((p) => {
 							// a view declared by ids says `true`, the screen says the word
 							if (f.kind === 'boolean' && (p.id === 'true' || p.id === 'false')) return sideOf(p.id, t)
 							const e = known.find((k) => k.id === p.id)
-							return e ? pickedOf(e) : { ...p }
+							// a named filter refuses an id it no longer offers: a view kept from before drops it
+							return e ? pickedOf(e) : f.named ? [] : { ...p }
 						}),
 					}
 				: {}),
 		}
+		if (!preset && !isOn(out[f.key])) delete out[f.key]
 	}
 	return out
 }
@@ -722,7 +725,7 @@ export const loadOptions = async <E>(
 		const sides = (['true', 'false'] as const).map((id) => sideOf(id, t))
 		// no column to group by: each side is counted through the entity's filter
 		if (byCustom(e, f)) {
-			const custom = mustCustom(e, f.key)
+			const custom = mustCustom(e, f)
 			return {
 				options: await Promise.all(
 					sides.map(async (s) => ({ ...s, count: await countWith(custom(s.id === 'true')) })),
@@ -738,7 +741,7 @@ export const loadOptions = async <E>(
 		}
 	}
 	if (f.kind === 'enum') {
-		const custom = f.named ? mustCustom(e, f.key) : customOf(e, f.key)
+		const custom = f.named ? mustCustom(e, f) : customOf(e, f.key)
 		// with its own filter, every value is counted through it; computed on the server, there is no column to group
 		const counts =
 			custom || !f.field || f.field.isServerExpression ? undefined : await countsBy(e, f.key, where)

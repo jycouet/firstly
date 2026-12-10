@@ -50,10 +50,12 @@ const seed = [
 const ids = (rows: Job[]) => rows.map((r) => r.id).sort()
 
 describe('named filters', () => {
-	it('should register each one as a static <name>Filter keyed by its member name', () => {
-		const custom = (Job as unknown as Record<string, { rawFilterInfo: { key: string } }>).mineFilter
-		expect(custom.rawFilterInfo.key).toBe('mineFilter')
-		expect(FF_Filter.named(Job, 'mine', true)).toEqual({ $custom$mineFilter: true })
+	it('should register each one as a static member keyed by its member name', () => {
+		const custom = (Job as unknown as Record<string, { rawFilterInfo: { key: string } }>)[
+			'filters.mine'
+		]
+		expect(custom.rawFilterInfo.key).toBe('filters.mine')
+		expect(FF_Filter.named(Job, 'mine', true)).toEqual({ '$custom$filters.mine': true })
 	})
 
 	it('should throw for a name the entity does not declare', () => {
@@ -68,17 +70,16 @@ describe('named filters', () => {
 		)
 	})
 
-	it('should throw at decoration for a name declared twice', () => {
-		expect(() => {
-			@FF_Entity<Twice>('named_filter_twice', {
-				filters: { mine: { caption: 'Mine', where: () => ({}) } },
-			})
-			class Twice {
-				@Fields.integer() id = 0
-				static mineFilter = Filter.createCustom<Twice>(() => ({}))
-			}
-			return Twice
-		}).toThrow('named_filter_twice: "mine" is declared twice, in filters and as static mineFilter')
+	it("should leave a field's own static <key>Filter of the same name alone", () => {
+		@FF_Entity<Both>('named_filter_both', {
+			filters: { mine: { caption: 'Mine', where: () => ({ id: 1 }) } },
+		})
+		class Both {
+			@Fields.integer() id = 0
+			static mineFilter = Filter.createCustom<Both, string>(() => ({ id: 2 }))
+		}
+		expect(FF_Filter.named(Both, 'mine', true)).toEqual({ '$custom$filters.mine': true })
+		expect(Both.mineFilter('x')).toEqual({ $custom$mineFilter: 'x' })
 	})
 
 	const sides = async (remult: Remult) => {
@@ -103,5 +104,18 @@ describe('named filters', () => {
 		await new Remult(dataProvider).repo(Job).insert(seed)
 		const api = new Remult(TestApiDataProvider({ dataProvider }))
 		expect(await sides(api)).toEqual(expected)
+	})
+
+	it('should refuse what a filter does not offer: its `where` never sees it', async () => {
+		const dataProvider = new InMemoryDataProvider()
+		const jobs = new Remult(TestApiDataProvider({ dataProvider })).repo(Job)
+		const refused = { message: expect.stringContaining('got a value it does not offer') }
+		for (const where of [
+			FF_Filter.named(Job, 'role', ['secret']),
+			FF_Filter.named(Job, 'role', 'owner' as never),
+			FF_Filter.named(Job, 'mine', 'yes' as never),
+			FF_Filter.named(Job, 'mine', ['owner']),
+		])
+			await expect(jobs.find({ where })).rejects.toMatchObject(refused)
 	})
 })

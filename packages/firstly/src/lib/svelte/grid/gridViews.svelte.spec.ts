@@ -10,10 +10,13 @@ const fields = [
 ] as FilterField[]
 const set = (id: string) => ({ set: [{ id, caption: id }] })
 
-const setup = (start: FilterValues) => {
+const setup = (start: FilterValues, more: GridView[] = []) => {
 	let values = $state<FilterValues>(start)
 	const vw = gridViews({
-		declared: () => [{ id: 'confirmed', name: 'All confirmed', values: { status: set('C') } }],
+		declared: () => [
+			{ id: 'confirmed', name: 'All confirmed', values: { status: set('C') } },
+			...more,
+		],
 		mine: () => [],
 		keep: () => {},
 		fields: () => fields,
@@ -55,7 +58,25 @@ describe('gridViews', () => {
 		vw.pick('confirmed')
 		vw.hold()
 		change({})
-		expect([vw.current?.id, vw.changed]).toEqual(['confirmed', 1])
+		expect([vw.current?.id, vw.changed, vw.picked]).toEqual(['confirmed', 1, true])
+	})
+
+	it('should tell a view asked for from one the filters landed on', () => {
+		const { vw, change } = setup({ status: set('C') })
+		expect([vw.current?.id, vw.picked]).toEqual(['confirmed', false])
+		vw.hold()
+		change({ status: set('C'), type: set('X') })
+		expect([vw.current?.id, vw.picked]).toEqual(['confirmed', false])
+		vw.open(undefined, { status: set('C') })
+		expect([vw.current?.id, vw.picked]).toEqual(['confirmed', false])
+		vw.open('confirmed', {})
+		expect([vw.current?.id, vw.picked]).toEqual(['confirmed', true])
+	})
+
+	it('should open no view on a link that says nothing, next to a view that sets nothing', () => {
+		const { vw } = setup({ type: set('X') }, [{ id: 'all', name: 'All' }])
+		vw.open(undefined, {})
+		expect(vw.current).toBeUndefined()
 	})
 
 	it('should hold nothing when no view says the filters', () => {

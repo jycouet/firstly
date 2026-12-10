@@ -528,22 +528,37 @@ describe('FF_Grid writeParams', () => {
 		expect(writeParams.mock.lastCall![0].get('view')).toBe('mine')
 	})
 
-	it('leaves a view the key landed on: three clicks end on a bare link', async () => {
+	it('says a view the key landed on by its filter: read back, it is left the same way', async () => {
 		await chores()
-		const writeParams = writer()
-		await grid({ ...mine, writeParams })
-		const said = () => {
-			const written = writeParams.mock.lastCall?.[0]
+		const said = (fn: ReturnType<typeof writer>) => {
+			const written = fn.mock.lastCall?.[0]
 			return [written?.get('view'), written?.get('mine')]
 		}
+		const first = writer()
+		await grid({ ...mine, writeParams: first })
 		key().click()
-		await vi.waitFor(() => expect(said()).toEqual(['mine', null]))
+		await vi.waitFor(() => expect(said(first)).toEqual([null, 'true']))
+		void unmount(shown!)
+		target.remove()
+
+		const writeParams = writer()
+		await grid({ ...mine, params: first.mock.lastCall![0], writeParams })
+		await vi.waitFor(() => expect(key().getAttribute('aria-label')).toBe('Mine: Yes'))
 		key().click()
-		await vi.waitFor(() => expect(said()).toEqual([null, 'false']))
+		await vi.waitFor(() => expect(said(writeParams)).toEqual([null, 'false']))
 		key().click()
-		await vi.waitFor(() => expect(said()).toEqual([null, null]))
+		await vi.waitFor(() => expect(said(writeParams)).toEqual([null, null]))
 		const clear = target.querySelector<HTMLButtonElement>('button[aria-label="Clear all"]')!
 		expect(clear.disabled).toBe(true)
+	})
+
+	it('keeps the view key when a filter bears the same name', async () => {
+		await chores()
+		const writeParams = writer()
+		await grid({ ...mine, view: 'mine', paramKeys: { view: 'mine' }, writeParams })
+		type(searchBox()!, 'ki')
+		const written = await last(writeParams)
+		expect([written.get('mine'), written.get('search')]).toEqual(['mine', 'ki'])
 	})
 
 	it('writes an empty view when the default view is left with nothing set', async () => {

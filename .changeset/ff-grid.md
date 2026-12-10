@@ -10,6 +10,8 @@ Named filters: an entity declares `filters` with no field behind them, a grid sh
 
 `writeParams` writes the grid's view, search and filters back to the link (`paramKeys` renames `view` and `search`, `paramOf` gives one filter as a link says it).
 
+`level` indents a tree, `rowMenu` gives each row its own menu, `createMenu` turns the `+` into a menu (shown whatever the insert rights: each item says itself whether it is disabled).
+
 A menu too wide for the screen stays inside it: a long `hint` goes under its caption.
 
 A paginated `ff().many()` keeps the pages it has loaded after a write.

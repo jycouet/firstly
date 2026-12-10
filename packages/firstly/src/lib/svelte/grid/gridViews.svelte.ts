@@ -36,6 +36,9 @@ export const gridViews = <E>(o: {
 	// a view can be told from the screen only when all it sets is a filter of this grid
 	const sayable = (v: GridView<E>) =>
 		!v.where && Object.keys(v.values ?? {}).every((key) => o.fields().some((f) => f.key === key))
+	// filters land on a view that sets something and says exactly them: "nothing set" is no view
+	const says = (v: GridView<E>, values = o.values(), text = search) =>
+		sayable(v) && (!!v.search || Object.keys(v.values ?? {}).length > 0) && !differs(v, values, text)
 	// all the view sets is still set as it says: a hand may have added to it
 	const within = (v: GridView<E>) => {
 		const own = valuesOf(o.fields(), v.values)
@@ -48,12 +51,7 @@ export const gridViews = <E>(o: {
 		return view && landed && !within(view) ? undefined : view
 	})
 	// the view picked, else the one that says exactly what is on screen: filters set by hand or by a link land on their view
-	const current = $derived(
-		base ??
-			all.find(
-				(v) => sayable(v) && (!!v.search || Object.keys(v.values ?? {}).length > 0) && !differs(v),
-			),
-	)
+	const current = $derived(base ?? all.find((v) => says(v)))
 	const changed = $derived(differs(current))
 	// a favourite keeps the filters and the search, never a view's own `where`
 	const known = $derived(all.some((v) => (!v.where || v.id === id) && !differs(v)))
@@ -85,6 +83,10 @@ export const gridViews = <E>(o: {
 			return canSave
 		},
 		isMine,
+		/** The current view was asked for (a menu, the screen, a link), not only landed on by the filters. */
+		get picked() {
+			return !!base && !landed
+		},
 		/** Before a hand changes the filters: the view they say now stays the base, a filter added keeps it. */
 		hold: () => {
 			if (base) return
@@ -102,7 +104,7 @@ export const gridViews = <E>(o: {
 			const next = { ...valuesOf(o.fields(), view?.values, o.t?.()), ...values }
 			// a search the link says, even empty, wins over the view's
 			const nextSearch = text ?? view?.search ?? ''
-			id = view?.id ?? all.find((v) => sayable(v) && !differs(v, next, nextSearch))?.id
+			id = view?.id ?? all.find((v) => says(v, next, nextSearch))?.id
 			landed = !view
 			o.apply(next, nextSearch)
 		},

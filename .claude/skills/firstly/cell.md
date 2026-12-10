@@ -51,15 +51,17 @@ Key rules:
   A relation bound by id alone (`{ set: [{ id }] }`) gets its name from the grid. Link keys: `view`
   (`?view=<id>`), `search`, one per enum / boolean / relation filter. `params` is read once. `paramKeys: { view?, search? }`
   renames the first two (read and write). `writeParams` (`true`, or `(params: URLSearchParams) => void` to write it yourself)
-  writes each change back, replaced, never pushed, other params kept, nothing at open: said against the current view,
-  `key=` / `view=` is an explicit "none"; ranges and text are not in links. `paramOf(field, value)` = one filter as a link says it. Users keep pins and views in
+  writes each change back, replaced, never pushed, other params kept, nothing at open: said against the view asked for
+  (menu, `view`, link; filters that only land on a view are written as filters),
+  `key=` / `view=` is an explicit "none"; ranges and text are not in links. One writing grid per page: its keys are not prefixed.
+  `paramOf(field, value)` = one filter as a link says it. Users keep pins and views in
   `ff.grid:<userId>:<gridKey>` (`prefs` swaps it).
 - **Named filters.** Entity option `filters: { mine: { caption, where: (on) => ... } }` (yes / no, the
   entity writes both sides) or `{ caption, values: () => [{ id, caption? }], where: (ids: string[]) => ... }` (`ids` not inferred).
-  Needs `@FF_Entity` (registers `static <name>Filter`, resolved on the server). Grid:
+  Needs `@FF_Entity` (resolved on the server, which refuses anything but `true` / `false` or ids `values()` offers). Grid:
   `{ filter: 'mine', key?: true }` (`key`: a 3-state key with people icons, everyone / me / not me,
-  for a "mine" kind of filter; also on a boolean `{ col }`); listed only, never by `filters: true`; an unknown name throws; a same-named field is
-  not offered. Views `filters: { mine: ['true'] }`, links `?mine=false`, any `where`:
+  for a "mine" kind of filter; also on a boolean `{ col }`); listed only, never by `filters: true`; an unknown name throws; shown, it takes the
+  place of a same-named field in the bar. Views `filters: { mine: ['true'] }`, links `?mine=false`, any `where`:
   `FF_Filter.named(E, 'mine', true)`. Older form kept: a computed boolean field + `static <key>Filter(on)`.
 - **Form seam.** `onCreate` / `onEdit`, then the action's `component`, then
   `FF_Config.grid.openForm`, then the default `GroupFields` dialog (inputs: text, number, day,

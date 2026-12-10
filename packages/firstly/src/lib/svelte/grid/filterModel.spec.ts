@@ -694,13 +694,28 @@ describe('named filters', () => {
 		expect(filterFieldsOf(repo(TestChore), [], [chores().done])[0].named).toBeUndefined()
 	})
 
-	it('should filter through the static <name>Filter, a side or every picked id', () => {
+	it('should filter through the named filter, a side or every picked id', () => {
 		const mine = (v: FilterValue) => clauseOf(TestChore, chore('mine'), v)
-		expect(mine(pick('true'))).toEqual({ $custom$mineFilter: true })
-		expect(mine(pick('false'))).toEqual({ $custom$mineFilter: false })
+		expect(mine(pick('true'))).toEqual({ '$custom$filters.mine': true })
+		expect(mine(pick('false'))).toEqual({ '$custom$filters.mine': false })
 		expect(mine(pick('true', 'false'))).toBeUndefined()
 		expect(clauseOf(TestChore, chore('role'), pick('owner', 'reviewer'))).toEqual({
-			$custom$roleFilter: ['owner', 'reviewer'],
+			'$custom$filters.role': ['owner', 'reviewer'],
+		})
+	})
+
+	it('should never filter a field through the named filter of the same name', () => {
+		const done = chores().done
+		expect(searchClause(TestChore, [done], 'ab')).toEqual({
+			$or: [FF_Filter.containsWords([done], 'ab')],
+		})
+		const [field] = filterFieldsOf(repo(TestChore), [{ field: done }], [])
+		expect(clauseOf(TestChore, field, pick('true'))).toEqual({ done: true })
+	})
+
+	it('should drop from a kept view the ids a named filter no longer offers', () => {
+		expect(valuesOf(named, { role: pick('owner', 'gone'), mine: pick('maybe') })).toEqual({
+			role: { set: [{ id: 'owner', caption: 'Owner', icon: undefined }] },
 		})
 	})
 

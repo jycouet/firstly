@@ -222,9 +222,11 @@
 		t: () => t,
 	})
 	const keys = $derived({ view: paramKeys?.view ?? 'view', search: paramKeys?.search ?? 'search' })
+	// a filter under the key of the view or of the search has no link key of its own
+	const linked = $derived(filterFields.filter((f) => f.key !== keys.view && f.key !== keys.search))
 	// the grid opens on its view, unless the page came with filters of its own
 	untrack(() => {
-		const asked = params ? valuesFromParams(filterFields, params, t) : {}
+		const asked = params ? valuesFromParams(linked, params, t) : {}
 		const viewParam = params?.get(keys.view)
 		// a view that is gone (an old bookmark) asks for nothing: the screen's own view opens
 		const askedView = vw.all.find((v) => v.id === viewParam)?.id
@@ -235,27 +237,28 @@
 			vw.open(askedView, asked, askedSearch)
 		else if (view && !Object.keys(values).length) vw.pick(view)
 	})
-	// the grid's own params, said against the current view: `''` is an explicit "none", `undefined` no param
+	// the grid's own params, said against the view asked for: `''` is an explicit "none", `undefined` no param
 	const ownParams = $derived.by(() => {
-		const current = vw.current
-		const out: Record<string, string | undefined> = { [keys.view]: current?.id }
+		// a view the filters only landed on is said by its filters: read back, it lands the same way
+		const shown = vw.picked ? vw.current : undefined
+		const out: Record<string, string | undefined> = { [keys.view]: shown?.id }
 		// a favourite is known in this browser only: its link says it all, to read the same anywhere
-		const whole = vw.isMine(current)
-		const differ = changedKeys(values, valuesOf(filterFields, current?.values, t))
+		const whole = vw.isMine(shown)
+		const differ = changedKeys(values, valuesOf(filterFields, shown?.values, t))
 		let said = false
-		for (const f of filterFields) {
+		for (const f of linked) {
 			const v = values[f.key]
 			const on = isOn(v)
 			out[f.key] = differ.includes(f.key) || (whole && on) ? (on ? paramOf(f, v) : '') : undefined
 			said ||= out[f.key] !== undefined
 		}
 		const text = searchApplied.trim()
-		if (text !== (current?.search ?? '') || (whole && text)) {
+		if (text !== (shown?.search ?? '') || (whole && text)) {
 			out[keys.search] = text
 			said = true
 		} else out[keys.search] = undefined
 		// with nothing said, a reload would fall back to the screen's own view
-		if (!current && !said && vw.all.some((v) => v.id === view)) out[keys.view] = ''
+		if (!shown && !said && vw.all.some((v) => v.id === view)) out[keys.view] = ''
 		return out
 	})
 	// landing on a page never rewrites its link
