@@ -4,7 +4,7 @@
 	import { onMount } from 'svelte'
 
 	import { resolveMessage } from '../core/FF_Validators.js'
-	import { ffConfig } from './FF_Config.svelte.js'
+	import { ffConfig } from './ffConfig.svelte.js'
 	import { _setToastTitleResolver, type ToastData } from './toast.js'
 
 	// Explicit props win over <FF_Config> toast over firstly defaults.

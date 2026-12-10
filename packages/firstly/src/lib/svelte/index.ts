@@ -53,8 +53,8 @@ export type { LocalizedMessage } from '../core/FF_Validators.js'
 export { default as FF_DialogManager } from './FF_DialogManager.svelte'
 export { default as FF_DialogActions } from './FF_DialogActions.svelte'
 export { default as FF_Config } from './FF_Config.svelte'
-export { ffConfig, setFFConfig } from './FF_Config.svelte.js'
-export type { FF_ConfigValue } from './FF_Config.svelte.js'
+export { ffConfig, setFFConfig } from './ffConfig.svelte.js'
+export type { FF_ConfigValue } from './ffConfig.svelte.js'
 export { toast } from './toast.js'
 export type { ToastKind, ToastOptions } from './toast.js'
 export { default as FF_ToastManager } from './FF_ToastManager.svelte'
@@ -63,11 +63,24 @@ export type { ParamDefinition } from './class/SP.svelte'
 export { initRemultSvelteReactivity } from './initRemultSvelteReactivity'
 export { loadRepo, repoFetch, type Repo } from './remultApiLoad.js'
 
-// Headless cell primitives (FF_Grid / FF_Group are boutique-only — copy from src/boutique/grid).
 export {
 	FF_Cell,
 	FF_CellValue,
 	FF_Grid,
+	FF_FilterSlot,
+	FF_OptionList,
+	FF_FilterChoice,
+	enumFilter,
+	matches,
+	slotNeed,
+	filterFieldsOf,
+	valuesFromParams,
+	paramOf,
+	enumValuesOf,
+	onceEach,
+	entityItem,
+	relationOptions,
+	relationTotal,
 	GroupFields,
 	DefaultInput,
 	buildCells,
@@ -94,6 +107,23 @@ export type {
 	CellMode,
 	HubConfig,
 	ActionConfig,
+	GridOpenForm,
+	GridMessages,
+	FF_GridProps,
+	FilterInput,
+	GridViewInput,
+	DeclaredFilter,
+	FilterValue,
+	FilterValues,
+	FilterField,
+	FilterKind,
+	GridView,
+	GridPrefs,
+	LinkParams,
+	Picked,
+	FilterOption,
+	GridUse,
+	GridPrefsStore,
 } from './grid/index.js'
 export { default as Icon } from './ui/Icon.svelte'
 export type { IconData, IconNode, IconOptions, IconSsr } from './ui/icon.js'

@@ -1,12 +1,12 @@
 <script lang="ts" generics="T extends object">
-	// Published "group of fields" — a metadata-driven group of cells bound to a draft.
+	// Published "group of fields": a metadata-driven group of cells bound to a draft.
 	//   • mode 'edit'      → cells are inputs (registered via FF_Config.cell.inputs)
 	//   • mode 'readonly'  → cells show their values
 	// Give it `onsave` (in edit mode) and the group BECOMES a form, with a Save + optional
-	// Delete action row. Reused by the published FF_Grid + the boutique App_Grid / App_Group.
+	// Delete action row. Reused by the published FF_Grid + the boutique App_Group.
 	import type { EntityMetadata } from 'remult'
 
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import Icon from '../ui/Icon.svelte'
 	import { LibIcon_Delete, LibIcon_Save } from '../ui/LibIcon.js'
 	import { buildCells } from './buildCells.js'
@@ -17,7 +17,7 @@
 	type Props = {
 		/** Entity metadata (from the ff handle's `.meta`). */
 		meta: EntityMetadata<T>
-		/** The record being shown/edited — bound directly (mutated in place in edit mode). */
+		/** The record being shown/edited, bound directly (mutated in place in edit mode). */
 		draft: T
 		cells?: CellInput<T>[]
 		/** 'edit' (inputs) or 'readonly' (values). */
@@ -112,6 +112,7 @@
 						{#if ondelete}
 							<button
 								type="button"
+								class="ff-key err"
 								data-danger
 								title="Delete"
 								disabled={busy || disableDelete}
@@ -120,7 +121,7 @@
 								<Icon size="1.05rem" data={LibIcon_Delete} />
 							</button>
 						{/if}
-						<button type="submit" data-primary disabled={busy || !canSave}>
+						<button type="submit" class="ff-key pri" data-primary disabled={busy || !canSave}>
 							<Icon size="1.05rem" data={LibIcon_Save} />
 							{saveLabel}
 						</button>
@@ -141,3 +142,36 @@
 		{@render body()}
 	</div>
 {/if}
+
+<style>
+	@layer firstly {
+		[data-ff-form],
+		[data-ff-group] {
+			display: block;
+			min-width: 280px;
+		}
+		[data-ff-form-actions] {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			width: 100%;
+			margin-top: 8px;
+		}
+		[data-ff-form-actions] [data-primary] {
+			margin-left: auto;
+		}
+		[data-ff-form-actions] [data-danger] {
+			color: var(--ff-err, #dc2626);
+		}
+		[data-ff-readonly] {
+			display: block;
+			box-sizing: border-box;
+			padding: 5px 8px;
+		}
+		[data-ff-form-error] {
+			color: var(--ff-err, #dc2626);
+			font-size: 13px;
+			margin: 4px 0 0;
+		}
+	}
+</style>

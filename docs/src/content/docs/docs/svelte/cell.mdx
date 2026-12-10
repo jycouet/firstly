@@ -5,17 +5,16 @@ title: cell layer (grid & form)
 The cell layer turns **field metadata** into grids and forms. It ships as:
 
 - **📦 Published** (`firstly/svelte`) - the headless primitives (`buildCells`, `<FF_Cell>`,
-  `<FF_CellValue>`, the `FF_Config.cell` registry) **plus `<FF_Grid>`**, a batteries-included demo grid
-  (default skin + input) you import and use directly.
-- **🛍️ Boutique** (`src/boutique/grid`) - `App_Grid` / `App_Group`, copy-own shells you degit when you
-  want to own the markup + look. Same engine, your skin.
+  `<FF_CellValue>`, the `FF_Config.cell` registry) **plus `<FF_Grid>`**: search, filters, views, sort
+  and sums. It wears [`skin.css`](/docs/svelte/skin).
+- **🛍️ Boutique** (`src/boutique/grid`) - `App_Group`, a copy-own shell you degit when you want to own
+  the markup + look of a bound record.
 
-> `FF_` = firstly publishes it; `App_` = it becomes your app's (you copy + own it). Same engine, each
-> app keeps its own look.
+> `FF_` = firstly publishes it; `App_` = it becomes your app's (you copy + own it).
 
 ## Quick start - a grid in 2 steps
 
-`<FF_Grid>` is **published and batteries-included** (default skin + input). A complete example:
+`<FF_Grid>` needs [`skin.css`](/docs/svelte/skin): import it once after Tailwind. A complete example:
 
 ```ts
 // 1. Declare the grid/form config on the entity (the SSoT). Note the explicit <Task> generic.
@@ -38,8 +37,14 @@ export class Task {
 }
 ```
 
+```css
+/* app.css */
+@import 'tailwindcss';
+@import 'firstly/svelte/skin.css';
+```
+
 ```svelte
-<!-- 2. Import & render — a full read + sort + paginate + create / edit / delete grid. Zero setup. -->
+<!-- 2. Import & render: read, sort, load on scroll, create / edit / delete. -->
 <script lang="ts">
 	import { FF_Grid } from 'firstly/svelte'
 
@@ -51,13 +56,6 @@ export class Task {
 
 Mount `<FF_DialogManager />` once at your app root (for the create/edit dialog) and you're done.
 Override anything at the call-site - `<FF_Grid entity={Task} cells={['title', 'done']} mode="readonly" />`.
-
-**Want to own the markup + look?** Copy the boutique `App_Grid` (it composes the same primitives) and
-style it yourself:
-
-```bash
-npx degit jycouet/firstly/packages/firstly/src/boutique/grid src/lib/app-grid
-```
 
 The rest of this page explains each piece.
 
@@ -138,19 +136,11 @@ Components read `ffConfig()` **once at component init** (Svelte 5 context rule) 
 `<FF_Config>`), so `FF_Grid` re-provides the captured `cfg.cell` inside the dialog.
 :::
 
-## The grid: `FF_Grid` (published) & `App_Grid` (boutique)
+## The grid: `FF_Grid`
 
-Both are the same opinionated read + header-sort + paginate grid, with **create / edit / delete in a
-dialog** (the shared `GroupFields` form), icon buttons, and permission-driven disabling, on a
-`ff(E).many` handle. The difference is ownership:
-
-- **`FF_Grid`** (`import { FF_Grid } from 'firstly/svelte'`) - published, batteries-included (default
-  skin + input). Use it directly.
-- **`App_Grid`** - the boutique copy you degit when you want to own the markup + look:
-
-```bash
-npx degit jycouet/firstly/packages/firstly/src/boutique/grid src/lib/app-grid
-```
+`import { FF_Grid } from 'firstly/svelte'`. Read, header sort, load on scroll, sums, search, filters
+and views, with **create / edit / delete in a dialog** (the `GroupFields` form) and permission-driven
+disabling, on a `ff(E).many` handle. It needs [`skin.css`](/docs/svelte/skin).
 
 **Config is the SSoT on the entity (`hub`)** - the grid reads it as defaults, and every prop overrides:
 
@@ -169,19 +159,152 @@ npx degit jycouet/firstly/packages/firstly/src/boutique/grid src/lib/app-grid
 - `insert` / `update` / `delete` - per-action config (`{}` on, `false` off); default to the hub, then
   **on**. `mode="readonly"` turns all three off.
 - `mode` - `'edit'` (default) or `'readonly'` (a `CellMode`; future-extensible, e.g. `'filter'`).
-- The toolbar `+ New` and per-row `Edit` disable from `meta.apiInsertAllowed()` /
-  `apiUpdateAllowed(row)` - the same permission the server enforces.
+- The `+` and the pencil disable from `meta.apiInsertAllowed()` / `apiUpdateAllowed(row)` - the same
+  permission the server enforces.
+- `include` / `aggregate` / `defaults` / `rowFilter` / `editable` - relations to load, sums (`aggregate: { sum: ['effort'] }`
+  shows a line under the names), values a new row starts with, a client-side row filter, a row's pencil.
+- `level(row)` - a list in tree order: the first column steps in by the row's level (up to 6), none
+  while a header sorts.
+- `rowMenu(row)` - the screen's own actions on a row (`FF_MenuItem[]`), behind a ⋮ key beside the
+  pencil; an empty list shows no key. Shows in `mode="readonly"` too.
+- `createMenu` - what the `+` offers in place of the form (`FF_MenuItem[]`). Each item says itself
+  whether it is disabled: the `+` skips the insert permission, `insert: false` and `readonly`.
+- `onCreate` / `onEdit` / `onDelete` / `onSaved` / `onItems` - take over a form, or hear the result.
+  The delete confirm names the row with `delete.title(row)`, else with the entity's `displayValue`.
+- `compact`, `bar`, `actions` (`'first'` / `'last'`), `hideSums`, `hideIfNoData` + `nodata`,
+  `openNew` - how it renders. Snippets: `cell`, `header`, `toolbar`, `tagline`, `empty` (a
+  `<button class="ff-link">` in it looks like the grid's own way to clear).
+- Exports: `refresh()`, `items()`, `aggregates()`.
 
-### Styling: the `firstly` layer
+### Search, filters and views
 
-The default skin ships inside `@layer firstly`, so your utilities override it. With Tailwind v4,
-declare the order before the import (skin after preflight, before utilities):
+Three props feed the bar, each also readable from the entity `hub`:
 
-```css
-/* app.css */
-@layer theme, base, firstly, components, utilities;
-@import 'tailwindcss';
+```svelte
+<!-- search: what the box looks into -->
+<FF_Grid entity={Ticket} searchFields={['title']} />
+
+<!-- filters: `true` offers what the columns can filter, a list pins those first -->
+<FF_Grid entity={Ticket} filters={['status', { col: 'assignee', caption: 'Owner' }]} />
+
+<!-- views: named sets of filters, before the ones each user saves -->
+<FF_Grid
+	entity={Ticket}
+	filters={['status']}
+	views={[{ id: 'open', name: 'Open', filters: { status: ['OPEN', 'DOING'] } }]}
+	view="open"
+/>
 ```
+
+- No `filters`, no `searchFields`, no `views`, no `toolbar`: the bar is hidden, the grid is `compact`
+  (a list inside a record), and the count stays only when there is more than one page.
+  `bar` decides instead: `true` always shows it (the count at least), `false` never.
+- A field the caller cannot read (`includeInApi`) is no search field and no filter, unless the entity
+  has a `static <key>Filter` for it.
+- A view is whole (`{ id, name, values?, search?, where? }`) or uses the `filters` shorthand: ids by
+  field key. It only sets fields the grid offers as filters: what no filter can say goes in `where`.
+- `values` and `search` are bindable. `params` is read once at open: pass `page.url.searchParams`.
+  A relation bound by its id alone (`{ set: [{ id }] }`) gets its name from the grid.
+- The link keys are `view` (`?view=<id>`), `search`, and one per enum, boolean or relation filter:
+  `?view=open&search=fix&status=OPEN,DOING&assignee=12`. A boolean takes `true` / `false`, a relation
+  `null` for nobody. A number, date or text filter has no link key. `paramKeys` renames the first two:
+  `paramKeys={{ view: 'v', search: 'q' }}`.
+- `writeParams` writes every change back to the link, the way `params` reads it: the entry is
+  replaced, never pushed, and the page's other params stay. A function gets the page's next
+  `URLSearchParams` and writes the link itself. Nothing is written at open.
+- What is written is said against the view asked for (the views menu, `view`, a link):
+  `?view=open&status=` keeps the view and clears the status it sets (an empty value is an explicit
+  "none"), `?view=` opens no view at all. Filters set by hand that happen to say a view are written
+  as filters. A saved view is written with all its filters: only this browser knows it.
+- Not in a link: a range, a text, an id that holds a comma, and a filter whose key is the view's or
+  the search's (rename those two with `paramKeys`). `paramOf(field, value)` gives one filter as a
+  link says it.
+- The keys are the grid's field keys, with no prefix: let one grid per page write the link.
+- Users keep their pins and saved views in this browser (`ff.grid:<userId>:<gridKey>`, `gridKey`
+  defaults to the entity key). `prefs` swaps the store: `{ value, set(patch) }`.
+- `onUse(use)` is told once per use when a hand narrows the grid: a filter, the search, a view.
+
+### Named filters
+
+A filter with no field behind it, declared once on the entity and resolved on the server:
+
+```ts
+@FF_Entity<Ticket>('tickets', {
+	filters: {
+		// no `values`: yes / no, the entity writes both sides
+		mine: {
+			caption: 'Mine',
+			where: (on) =>
+				on
+					? { assigneeId: remult.user!.id }
+					: { $or: [{ assigneeId: { $ne: remult.user!.id } }, { assigneeId: null }] },
+		},
+		// `values`: a list, `where` gets every picked id at once (typed: TypeScript cannot infer it here)
+		role: {
+			caption: 'My role',
+			values: () => [{ id: 'owner', caption: 'Owner' }, { id: 'reviewer', caption: 'Reviewer' }],
+			where: (ids: string[]) => ({ $or: ids.map((id) => ({ [`${id}Id`]: remult.user!.id })) }),
+		},
+	},
+})
+```
+
+```svelte
+<!-- `key: true`: a 3-state key among the bar's keys (everything, yes, no), not a slot -->
+<FF_Grid
+	entity={Ticket}
+	filters={[{ filter: 'mine', key: true }, { filter: 'role' }, 'status']}
+	views={[{ id: 'mine', name: 'Mine', filters: { mine: ['true'] } }]}
+/>
+```
+
+- Needs `@FF_Entity`: it registers each one as a custom filter of the entity. A name the entity
+  does not declare throws.
+- The server checks what it is asked: `where` only ever gets `true` / `false`, or ids that
+  `values()` offers. Anything else is refused.
+- Views and links set it by name: `filters: { mine: ['true'] }`, `?mine=false`, `?role=owner,reviewer`.
+- Any other `where` asks for it with `FF_Filter.named(Ticket, 'mine', true)`.
+- In the bar it shares the key space of the fields: shown, it takes the place of a field of the
+  same name. That field's search and its own `static <key>Filter` are left alone.
+- Shown only when the grid lists it, never by `filters: true`.
+- The key shows people (everyone, me, not me): it suits a "mine" kind of filter. Any other yes / no
+  filter reads better as a slot.
+- The older form still works: a computed boolean field with a `static <key>Filter(on)`.
+
+### The form seam
+
+`+` and the pencil open a form. In this order: `onCreate` / `onEdit`, then the action's `component`,
+then `FF_Config.grid.openForm`, then firstly's dialog (`GroupFields` with the bundled inputs: text,
+number, day and boolean).
+
+```svelte
+<FF_Config
+	grid={{
+		openForm: ({ type, repo, row, action, cells, canDelete }) => myForm({ type, repo, row, cells }),
+	}}
+>
+	...
+</FF_Config>
+```
+
+`openForm` returns the dialog result, `{ ok, data? }`.
+
+### Labels
+
+About 60 labels (filters, views, empty rows, keys) have English defaults. Override the ones you want,
+for the language of your app:
+
+```svelte
+<FF_Config messages={{ grid: { add: 'Ajouter', rowCount: (n) => `${n} lignes` } }}>...</FF_Config>
+```
+
+Numbers and days of the bar use `FF_Config.date.locale`. A cell shows what its field's `displayValue`
+gives.
+
+### Styling
+
+The look is [`skin.css`](/docs/svelte/skin): `--ff-*` variables and `ff-*` classes. A utility class in
+`@layer utilities` wins over it. The form of the default dialog keeps its layout in `@layer firstly`.
 
 ### The entity hub
 
@@ -203,6 +326,8 @@ single source of truth:
   list `cells`** (no fragile "create = edit minus X" subtraction).
 - **Sortable**: columns sort by default. Lock one with `{ col, sortable: false }`, or flip the default
   with `defaultSortable: false` (here per-entity, or app-wide on `FF_Config.cell`). Per-cell wins.
+- **The bar and the sums**: `include`, `aggregate`, `filters`, `searchFields` and `views` are hub keys
+  too, with the same shape as the props.
 - **Server-safe**: `hub` is a plain object (cheap config), so it loads fine on the server. Any UI
   `component` must be a lazy thunk (see escape hatches).
 
@@ -232,8 +357,8 @@ generic: `@FF_Entity<Task>('tasks', { hub: {...} })`.
 <App_Group entity={Task} cells={['title', 'priority']} mode="readonly" />
 ```
 
-The grid's dialog and `App_Group` render the same published `GroupFields` body, so a field looks
-identical whether you edit it inline or in a dialog. `disableDelete` shows Delete but disabled (pure
+The grid's default dialog and `App_Group` render the same published `GroupFields` body, so a field
+looks identical whether you edit it inline or in a dialog. `disableDelete` shows Delete but disabled (pure
 UI). The readonly and edit modes are laid out to the **same height**, so switching mode doesn't shift
 the page.
 
@@ -247,6 +372,44 @@ published `<FF_CellValue>`, so an app's own grid gets them too:
   `hub` (so the server never loads the `.svelte`). Static `props` + per-row `rowToProps(row)` merge in.
 - `cellSnippet` - the app fully owns the render (a `slot` kind).
 - `class` - a CSS passthrough (e.g. `'col-span-2'`); `sortable: false` - lock a column.
+
+## Grid cells
+
+A cell object also places and dresses a column of `FF_Grid`, flat on the cell:
+
+| Key                      | Does                                                             |
+| ------------------------ | ---------------------------------------------------------------- |
+| `width`, `min`, `grow`   | Column width, floor and share of the free room, in px            |
+| `wrap`                   | Lets the value take several lines                                |
+| `hideBelow`              | Hides the column under this grid width, in px                    |
+| `sub: (row) => string`   | A second line under the value                                    |
+| `copy`                   | A copy key on the value                                          |
+| `cellClass`, `cellTitle` | A class and a tooltip per row                                    |
+| `kind: 'entity_link'`    | The row, or the target of a relation, as its `displayValue` link |
+| `kind: 'baseItem'`       | A `BaseItem` value: icon, caption, link                          |
+
+`ui.width` stays the % of a form row. `FF_CellValue` is unchanged.
+
+## Remult options firstly declares
+
+On top of `ui`, `placeholder` and `href`, firstly adds to remult's options what the grid reads:
+
+- Field: `suffix` (`'h'` after a number), `suffixWithS`, `filterable`, `sortable`, `enumValues`,
+  `filterNobodyLabel`, `skipForDefaultField`, `findOptionsForEdit`, `findOptionsLimit`.
+- Entity: `displayValue(row): BaseItem` (the row as a link: caption, icon, `href`), `searchableFind(str)`
+  (what a relation's options look up for the typed text), and `hub`.
+- A `static <key>Filter(value)` on the entity replaces the default clause of that field: the search
+  box calls it with the typed text, an enum filter with the picked id.
+- A field that holds a list of enum values (`valueTypeArray: MyEnum`, or `inputType: 'selectArrayEnum'`
+  with its values on `valueConverter.values`) is a filter once the entity has its
+  `static <key>Filter(ids)`: it gets every picked id at once.
+
+```ts
+export class Ticket {
+	// the search box calls it for `ref`
+	static refFilter = (value: string) => ({ ref: { $startsWith: value } })
+}
+```
 
 ```svelte
 <script>
@@ -264,13 +427,14 @@ published `<FF_CellValue>`, so an app's own grid gets them too:
 
 ## What ships vs what you copy
 
-| Thing                                                         | Where               | Published? |
-| ------------------------------------------------------------- | ------------------- | ---------- |
-| `buildCells`, `displayCell`, `getFieldMetaType`               | `firstly/svelte`    | 📦 yes     |
-| `<FF_Cell>`, `<FF_CellValue>` + `FF_Config.cell` registry     | `firstly/svelte`    | 📦 yes     |
-| `hub` on `EntityOptions` + `HubConfig`/`ActionConfig` types   | `firstly/svelte`    | 📦 yes     |
-| `CellUI`, `Cell`, `CellInput`, `CellComponent` (+ types)      | `firstly/svelte`    | 📦 yes     |
-| `<FF_Grid>` (batteries demo), `<GroupFields>`, `DefaultInput` | `firstly/svelte`    | 📦 yes     |
-| `App_Grid`, `App_Group`, `Input`                              | `src/boutique/grid` | 🛍️ copy    |
+| Thing                                                           | Where               | Published? |
+| --------------------------------------------------------------- | ------------------- | ---------- |
+| `buildCells`, `displayCell`, `getFieldMetaType`                 | `firstly/svelte`    | 📦 yes     |
+| `<FF_Cell>`, `<FF_CellValue>` + `FF_Config.cell` registry       | `firstly/svelte`    | 📦 yes     |
+| `hub` on `EntityOptions` + `HubConfig`/`ActionConfig` types     | `firstly/svelte`    | 📦 yes     |
+| `CellUI`, `Cell`, `CellInput`, `CellComponent` (+ types)        | `firstly/svelte`    | 📦 yes     |
+| `<FF_Grid>`, `<FF_FilterSlot>`, `<GroupFields>`, `DefaultInput` | `firstly/svelte`    | 📦 yes     |
+| `App_Group`, `Input`                                            | `src/boutique/grid` | 🛍️ copy    |
 
-If you just want a grid, import `<FF_Grid>`. If you want to own the markup + look, copy `App_Grid`.
+If you just want a grid, import `<FF_Grid>`. If you want to own the markup + look of a record form,
+copy `App_Group`.

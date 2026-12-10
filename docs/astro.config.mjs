@@ -110,6 +110,10 @@ export default defineConfig({
 							label: 'date',
 							link: '/docs/svelte/date',
 						},
+						{
+							label: 'skin',
+							link: '/docs/svelte/skin',
+						},
 					],
 				},
 			],

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { setFFConfig } from '../../FF_Config.svelte.js'
+	import { setFFConfig } from '../../ffConfig.svelte.js'
 	import type { IconData, IconOptions } from '../icon.js'
 	import Icon from '../Icon.svelte'
 

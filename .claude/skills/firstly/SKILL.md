@@ -335,8 +335,8 @@ export const load = async (event) => {
 ## Cell layer - metadata-driven grids & forms (Svelte 5)
 
 Grids and forms are built from **field metadata** declared once on the entity and rendered anywhere -
-published `<FF_Grid>` / `buildCells` / `<GroupFields>` plus the copy-own `grid` boutique
-(`App_Grid` / `App_Group`). When building a grid, form, or any `FF_Cell` / `FF_CellValue` /
+published `<FF_Grid>` (needs `firstly/svelte/skin.css`) / `buildCells` / `<GroupFields>` plus the
+copy-own `grid` boutique (`App_Group`). When building a grid, form, or any `FF_Cell` / `FF_CellValue` /
 `hub` / `ui`-driven UI, read [`cell.md`](cell.md) for the full layer.
 
 ## `dialog` - headless dialogs (Svelte 5)
@@ -398,6 +398,13 @@ occurrence (icons visible before hydration, ~40 B more per icon than the box), n
 Override per app with `<FF_Config icon={{ ssr, strokeWidth }}>`: `false` sends an
 empty sized box, drawn in the browser; `true` inlines everything (heaviest). The browser always draws
 inline after hydration.
+
+## Skin - the default look as CSS (Svelte)
+
+`@import 'firstly/svelte/skin.css';` after Tailwind (plain CSS, works alone). Variables are `--ff-*`
+(`--ff-panel`, `--ff-pri`, `--ff-tx`...), classes are `ff-*` (`ff-key`, `ff-ctl`, `ff-chk`, `ff-pop`,
+`ff-tag`, `ff-panel`...); `FF_Select` and `FF_DateInput` wear it once imported. An app brands it by
+overriding `--ff-*` after the import. The full list lives in the docs page `/docs/svelte/skin`.
 
 ## `stackHandleClientError` - stack `hooks.client.js` error handlers
 
@@ -545,5 +552,5 @@ The prefix tells you who owns the code:
   `FF_LogToConsole`, `FF_Many` / `FF_One` (reactive handle types), `FF_Grid` / `FF_CellValue`. If you
   see it in an import path, it's firstly's. Factory functions stay camelCase (e.g. `ff`).
 - **`App_` = your app's** - the copy-own **boutique** version you degit into your codebase and own from
-  then on (e.g. `App_Grid` / `App_Group`, copied from `FF_Grid` / `GroupFields`). Often a boutique
-  recipe is the same code as its `FF_` counterpart, just yours to restyle.
+  then on (e.g. `App_Group`, copied from `GroupFields`). Often a boutique recipe is the same code as
+  its `FF_` counterpart, just yours to restyle.

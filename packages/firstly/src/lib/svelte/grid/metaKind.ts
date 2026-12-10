@@ -29,7 +29,6 @@ export type FieldMetaType =
 
 /**
  * Derive a render "kind" from a remult FieldMetadata.
- * Mirrors my-minion's old_ff getFieldMetaType (the renderer brain), minus the daisyUI bits.
  * Note: value-lists are read off `options.valueConverter.values` directly - `getValueList(field)`
  * throws "ValueType not yet initialized" here, so don't use it.
  */

@@ -11,7 +11,7 @@
 				href?: string
 				danger?: boolean
 				disabled?: boolean
-				/** Muted, on the right: why it is disabled, a shortcut... */
+				/** Muted, on the right, or under the caption when too long: why it is disabled, a shortcut... */
 				hint?: LocalizedMessage
 		  }
 		| 'separator'
@@ -53,25 +53,31 @@
 		class: className = '',
 	}: Props = $props()
 
+	// wraps: a hint too long for the line goes under the caption
 	const itemClass = (danger?: boolean) =>
-		`flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm outline-none data-disabled:opacity-50 data-pending:opacity-50 ${
+		`flex cursor-pointer flex-wrap items-center justify-between gap-x-4 gap-y-0.5 rounded px-2 py-1.5 text-sm outline-none data-disabled:opacity-50 data-pending:opacity-50 ${
 			danger
 				? 'text-destructive data-highlighted:bg-destructive data-highlighted:text-destructive-foreground'
 				: 'data-highlighted:bg-muted'
 		}`
 </script>
 
-{#snippet icon(data: FF_Icon | undefined)}
-	{#if data?.data}
-		<MenuItemIcon>
-			<Icon data={data.data} class={data.class} style={data.style} size={data.size ?? '1rem'} />
-		</MenuItemIcon>
-	{/if}
-{/snippet}
-
-{#snippet hint(text: LocalizedMessage | undefined)}
-	{#if text}
-		<span class="ml-auto pl-4 text-xs text-muted-foreground">{resolveMessage(text)}</span>
+{#snippet line(item: Exclude<FF_MenuItem, 'separator'>)}
+	<span class="flex items-center gap-2">
+		{#if item.icon?.data}
+			<MenuItemIcon>
+				<Icon
+					data={item.icon.data}
+					class={item.icon.class}
+					style={item.icon.style}
+					size={item.icon.size ?? '1rem'}
+				/>
+			</MenuItemIcon>
+		{/if}
+		{resolveMessage(item.caption)}
+	</span>
+	{#if item.hint}
+		<span class="text-xs text-muted-foreground">{resolveMessage(item.hint)}</span>
 	{/if}
 {/snippet}
 
@@ -83,11 +89,13 @@
 	>
 		{@render children()}
 	</MenuTrigger>
+	<!-- rendered in place: it would take the weight, wrap and align of the cell around its trigger -->
 	<MenuContent
 		{side}
 		{align}
 		sideOffset={4}
-		class="z-50 min-w-40 rounded-md border border-border bg-background p-1 text-foreground shadow-lg transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
+		collisionPadding={8}
+		class="z-50 max-w-[min(24rem,calc(100vw-1rem))] min-w-40 rounded-md border border-border bg-background p-1 text-left font-normal whitespace-normal text-foreground shadow-lg transition-opacity duration-120 data-ending-style:opacity-0 data-starting-style:opacity-0"
 	>
 		{#each items as item, i (i)}
 			{#if item === 'separator'}
@@ -95,18 +103,12 @@
 			{:else if item.href}
 				<MenuItem disabled={item.disabled} class={itemClass(item.danger)}>
 					{#snippet render({ props })}
-						<a {...props} href={item.href}>
-							{@render icon(item.icon)}
-							{resolveMessage(item.caption)}
-							{@render hint(item.hint)}
-						</a>
+						<a {...props} href={item.href}>{@render line(item)}</a>
 					{/snippet}
 				</MenuItem>
 			{:else}
 				<MenuItem disabled={item.disabled} onSelect={item.onSelect} class={itemClass(item.danger)}>
-					{@render icon(item.icon)}
-					{resolveMessage(item.caption)}
-					{@render hint(item.hint)}
+					{@render line(item)}
 				</MenuItem>
 			{/if}
 		{/each}

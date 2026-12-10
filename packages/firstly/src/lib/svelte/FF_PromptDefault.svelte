@@ -3,7 +3,7 @@
 	import { untrack } from 'svelte'
 
 	import { resolveMessage, type PromptItem } from './dialog.svelte.js'
-	import { ffConfig } from './FF_Config.svelte.js'
+	import { ffConfig } from './ffConfig.svelte.js'
 
 	// Rendered inside the manager's ui-sdk `<Dialog>`, which owns focus, Esc and outside presses.
 	let {

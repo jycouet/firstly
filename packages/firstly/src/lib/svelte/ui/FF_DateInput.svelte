@@ -21,7 +21,7 @@
 		stepDay,
 	} from '../../formats/dateLocale.js'
 	import { resolveMessage } from '../dialog.svelte.js'
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import Icon from './Icon.svelte'
 	import { LibIcon_Calendar } from './LibIcon.js'
 

@@ -9,7 +9,7 @@
 	import type { Snippet } from 'svelte'
 	import type { SVGAttributes } from 'svelte/elements'
 
-	import { ffConfig } from '../FF_Config.svelte.js'
+	import { ffConfig } from '../ffConfig.svelte.js'
 	import {
 		iconInner,
 		isIconNode,

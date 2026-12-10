@@ -1,8 +1,19 @@
 import type { Component, Snippet } from 'svelte'
 
-import type { ClassType, EntityFilter, EntityOrderBy, FieldMetadata } from 'remult'
+import type {
+	ClassType,
+	EntityFilter,
+	EntityOrderBy,
+	FieldMetadata,
+	FindOptionsBase,
+	MembersToInclude,
+	Repository,
+} from 'remult'
 
-import type { IconData } from '../../core/BaseEnum.js'
+import type { BaseItem, IconData } from '../../core/BaseEnum.js'
+import type { DialogResult } from '../dialog.svelte.js'
+import type { AggregateOptions } from '../ff.svelte.js'
+import type { FilterInput, GridViewInput } from './gridConfig.js'
 
 /**
  * A component to render in a cell or as a form input. Always a THUNK, so an isomorphic entity `hub`
@@ -38,6 +49,8 @@ export type MetaKind =
 	| 'component' // render an explicit component
 	| 'header' // a static label cell (no field)
 	| 'spacer' // empty layout cell
+	| 'entity_link' // the row, or a relation's target, as its `displayValue` link
+	| 'baseItem' // a value that is already a `BaseItem`
 
 /** Resolved, headless cell descriptor consumed by FF_Grid / FF_Form. */
 export interface Cell<E = any> {
@@ -65,12 +78,34 @@ export interface Cell<E = any> {
 	rowToProps?: (row: E) => Record<string, unknown>
 	/** Form only: the cell hides while this returns false (live on the draft). */
 	visible?: (row: E) => boolean
+	/** Px. Without one, the column shares the room the others leave. */
+	width?: number
+	/** Px. A column that shares the room never gets narrower. */
+	min?: number
+	/** The shares of the room this column takes beside the others (2: twice a plain one). */
+	grow?: number
+	/** A long value takes the lines it needs and the row grows, nothing is cut. */
+	wrap?: boolean
+	/** Px. The column goes when the grid is narrower than this. */
+	hideBelow?: number
+	/** A second, quieter line under the value. */
+	sub?: (row: E) => string | undefined
+	/** A copy key beside the value. */
+	copy?: boolean
+	cellClass?: (row: E) => string | undefined
+	cellTitle?: (row: E) => string | undefined
 }
+
+/** A cell's place in the grid and its rendering, as an author writes them. */
+type CellGridInput<E> = Pick<
+	Cell<E>,
+	'width' | 'min' | 'grow' | 'wrap' | 'hideBelow' | 'sub' | 'copy' | 'cellClass' | 'cellTitle'
+>
 
 /** Terse author input: a bare field key, or a config object, or '_spacer'. */
 export type CellInput<E> =
 	| (keyof E & string)
-	| {
+	| (CellGridInput<E> & {
 			col: (keyof E & string) | '_spacer'
 			kind?: MetaKind
 			caption?: string
@@ -88,7 +123,7 @@ export type CellInput<E> =
 			rowToProps?: (row: E) => Record<string, unknown>
 			/** Form only: the cell hides while this returns false (live on the draft). */
 			visible?: (row: E) => boolean
-	  }
+	  })
 
 /** Geometry config for one of a cell's four sub-elements. */
 export interface CellElementConfig {
@@ -127,6 +162,22 @@ declare module 'remult' {
 		valueTypeArray?: ClassType<valueType>
 		/** When set, the field renders as a link (field_link kind). */
 		href?: (row: entityType) => string
+		/** `true` offers the field as a filter in every grid of its entity, `false` in none. Unset: the grid decides (its `filters`, its columns). */
+		filterable?: boolean
+		/** `true` sorts on a header click, `false` never. Unset: the grid decides. */
+		sortable?: boolean
+		/** Enum field: the values it offers (edit and filter) when not all of its enum's. */
+		enumValues?: (row?: any) => { id: string }[]
+		/** The label of a relation filter's "no value" pick. */
+		filterNobodyLabel?: string
+		/** Never the caption of a row without `displayValue`. */
+		skipForDefaultField?: boolean
+		/** Narrows a relation's options (`findOptions` narrows every read). */
+		findOptionsForEdit?:
+			| ((entity: entityType) => FindOptionsBase<valueType>)
+			| FindOptionsBase<valueType>
+		/** A relation's options list shows at most this many rows, the search does the rest. */
+		findOptionsLimit?: number
 	}
 }
 
@@ -136,6 +187,12 @@ export interface ActionConfig<E = any> {
 	cells?: CellInput<E>[]
 	/** Dialog title (e.g. from the row being edited). */
 	title?: (row: E) => string
+	/** The row key's tooltip. */
+	label?: string
+	/** Edit: the row is read again with these relations before its form opens. */
+	include?: MembersToInclude<E>
+	/** Edit with a `component`: the grid reads its rows again whenever the dialog closes. */
+	alwaysRefresh?: boolean
 	/** Override the action's button icon (`<Icon data>`). */
 	icon?: IconData
 	/** Escape: render a custom dialog component instead of the generated form. */
@@ -145,8 +202,8 @@ export interface ActionConfig<E = any> {
 }
 
 /**
- * Entity-level grid/form config — the SSoT. Declared on the entity (`@FF_Entity('x', { hub: {...} })`)
- * and read by FF_Grid / a boutique App_Grid as DEFAULTS; every prop overrides it. Keep it a plain,
+ * Entity-level grid/form config, the SSoT. Declared on the entity (`@FF_Entity('x', { hub: {...} })`)
+ * and read by FF_Grid as DEFAULTS; every prop overrides it. Keep it a plain,
  * cheap object: `cells` (strings), `where`, `orderBy`, `sortable`, action toggles + `title` fns are all
  * server-safe. Any UI `component` must be a lazy {@link CellComponent} thunk so the isomorphic entity
  * file never statically pulls Svelte into the server graph.
@@ -168,15 +225,37 @@ export interface HubConfig<E = any> {
 	update?: ActionConfig<E> | false
 	/** Delete action; `false` to disable. */
 	delete?: ActionConfig<E> | false
+	include?: MembersToInclude<E>
+	aggregate?: AggregateOptions<E>
+	/** `true`: what the columns can filter. A list: those, then the columns'. */
+	filters?: FilterInput<E>[] | boolean
+	searchFields?: (keyof E & string)[]
+	views?: GridViewInput<E>[]
 }
 
 // ---- entity-level config lives ON the entity (same SSoT idea as FieldOptions.ui, on EntityOptions) ----
 declare module 'remult' {
 	interface EntityOptions<entityType> {
-		/** firstly grid/form config — read as defaults by FF_Grid / App_Grid, overridable per call. */
+		/** firstly grid/form config, read as defaults by FF_Grid, overridable per call. */
 		hub?: HubConfig<entityType>
+		/** The row as a link: caption, icon, href. */
+		displayValue?: (item: entityType) => BaseItem
+		/** A relation select's options for the typed text. */
+		searchableFind?: (str: string) => FindOptionsBase<entityType>
 	}
 }
+
+/** Opens the form of the grid's `+` and pencil; `FF_Config.grid.openForm` swaps firstly's default dialog. */
+export type GridOpenForm = <T>(args: {
+	type: 'insert' | 'update'
+	repo: Repository<T>
+	/** update: the row, read again with `action.include` if present. insert: `defaults`. */
+	row?: Partial<T>
+	action: ActionConfig<T>
+	cells?: CellInput<T>[]
+	canDelete: boolean
+	deleteTopic: string
+}) => Promise<DialogResult<T>>
 
 export interface CellContentProps {
 	component?: Component
@@ -189,7 +268,7 @@ export interface CellElementProps {
 	html?: string
 	config?: CellElementConfig
 }
-/** Edit/readonly mode for a cell, group, or grid. Extensible — a future `'filter'` member (the cell
+/** Edit/readonly mode for a cell, group, or grid. Extensible: a future `'filter'` member (the cell
  *  renders a filter input instead of a record input) slots in here. */
 export type CellMode = 'edit' | 'readonly'
 

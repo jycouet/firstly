@@ -1,6 +1,8 @@
-import { remult } from 'remult'
+import { remult, repo } from 'remult'
+import type { ClassType, EntityFilter } from 'remult'
 
 import { containsWords } from './containsWords.js'
+import { namedFilterMember } from './namedFilter.js'
 
 // Never `[undefined]`: a null in `$in` matches `is null`, exposing ownerless rows to anonymous users.
 const ownerFilter = (col: string) => ({ [col]: remult.user?.id ? [remult.user.id] : [] }) as any
@@ -82,4 +84,15 @@ export const FF_Filter = {
 	 * ```
 	 */
 	containsWords,
+
+	/** The `where` of a named filter of the entity: `FF_Filter.named(Ticket, 'mine', true)`. */
+	named: <E>(entity: ClassType<E>, name: string, arg: boolean | string[]): EntityFilter<E> => {
+		const custom = (entity as unknown as Record<string, unknown>)[namedFilterMember(name)]
+		// never "no filter": a filter that matches every row is worse than an error
+		if (typeof custom !== 'function')
+			throw new Error(
+				`${repo(entity).metadata.key}: no filter named "${name}". Named filters need @FF_Entity.`,
+			)
+		return (custom as (arg: boolean | string[]) => EntityFilter<E>)(arg)
+	},
 }

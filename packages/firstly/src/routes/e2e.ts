@@ -106,18 +106,16 @@ for (const [ssr, symbols, uses] of [
 }
 
 test('FF_Grid skin keeps its look and yields to utilities', async ({ page }) => {
-	await page.goto('/ff-repo')
-	const btn = page.locator('[data-ff-grid] button[data-ff-grid-new]').first()
-	await expect(btn).toHaveCSS('padding', '3px 5px')
+	await page.goto('/grid')
+	const key = page.locator('[data-demo="full"] .ff-key').first()
+	await expect(key).toHaveCSS('border-radius', '7px')
 
-	const padding = await page.evaluate(() => {
+	const padding = await key.evaluate((el) => {
 		const style = document.createElement('style')
 		style.textContent = '@layer utilities { .p-test { padding: 20px } }'
 		document.head.append(style)
-		const b = document.createElement('button')
-		b.className = 'p-test'
-		document.querySelector('[data-ff-grid]')!.append(b)
-		return getComputedStyle(b).padding
+		el.classList.add('p-test')
+		return getComputedStyle(el).padding
 	})
 	expect(padding).toBe('20px')
 })

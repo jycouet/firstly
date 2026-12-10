@@ -34,6 +34,9 @@ tmp/
 # local implementation plans (superpowers) - not part of the package/docs
 docs/superpowers/
 
+# design lint: the config is shared, its cache is local
+.impeccable/hook.cache.json
+
 # stryker
 .stryker-tmp/
 **/reports/mutation/

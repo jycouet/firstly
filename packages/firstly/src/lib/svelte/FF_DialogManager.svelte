@@ -34,9 +34,9 @@
 		type DialogShellArgs,
 		type PromptItem,
 	} from './dialog.svelte.js'
-	import { ffConfig } from './FF_Config.svelte.js'
 	import FF_DialogScope from './FF_DialogScope.svelte'
 	import FF_PromptDefault from './FF_PromptDefault.svelte'
+	import { ffConfig } from './ffConfig.svelte.js'
 	import Icon from './ui/Icon.svelte'
 	import { LibIcon_Delete } from './ui/LibIcon.js'
 

@@ -9,7 +9,8 @@ import type {
 	DialogPromptArgs,
 	DialogShellArgs,
 } from './dialog.svelte.js'
-import type { CellConfig, MetaKind } from './grid/cellTypes.js'
+import type { CellConfig, GridOpenForm, MetaKind } from './grid/cellTypes.js'
+import { BUILTIN_GRID_MESSAGES, type GridMessages } from './grid/gridMessages.js'
 import type { IconOptions } from './ui/icon.js'
 
 /**
@@ -64,7 +65,11 @@ export type FF_ConfigValue = {
 			year?: LocalizedMessage
 			openCalendar?: LocalizedMessage
 		}
+		/** `<FF_Grid>` labels. */
+		grid?: Partial<GridMessages>
 	}
+	/** `<FF_Grid>`: swap the dialog that the `+` and the pencil open. */
+	grid?: { openForm?: GridOpenForm }
 	/** `<FF_DateInput>` default: the locale (BCP 47 tag) that orders the day, `en-US` if none. */
 	date?: { locale?: string }
 	/** Dialog skin: your own shell / confirm / prompt / actions snippets (override the built-in defaults). */
@@ -147,7 +152,11 @@ export function ffConfig() {
 				toast: { ...BUILTIN_MESSAGES.toast, ...m?.toast },
 				select: { ...BUILTIN_MESSAGES.select, ...m?.select },
 				date: { ...BUILTIN_MESSAGES.date, ...m?.date },
+				grid: { ...BUILTIN_GRID_MESSAGES, ...m?.grid },
 			}
+		},
+		get grid() {
+			return get?.().grid ?? {}
 		},
 		get date() {
 			return get?.().date ?? {}
