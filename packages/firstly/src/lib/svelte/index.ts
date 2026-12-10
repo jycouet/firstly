@@ -111,6 +111,7 @@ export type {
 	FF_GridProps,
 	FilterInput,
 	GridViewInput,
+	DeclaredFilter,
 	FilterValue,
 	FilterValues,
 	FilterField,

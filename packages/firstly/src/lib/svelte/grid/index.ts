@@ -37,6 +37,7 @@ export {
 	enumValuesOf,
 } from './filterModel.js'
 export type {
+	DeclaredFilter,
 	FilterValue,
 	FilterValues,
 	FilterField,
