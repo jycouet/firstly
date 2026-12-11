@@ -47,12 +47,12 @@ catalogs:
   testing:
     '@layerstack/utils': 1.0.1
     '@mdi/js': 7.4.47
-    '@playwright/test': 1.65.2
+    '@playwright/test': 1.66.0
     '@stryker-mutator/core': 10.1.1
     '@stryker-mutator/vitest-runner': 10.1.1
     '@vitest/browser-playwright': 5.1.2
     lucide: 1.89.0
-    playwright: 1.65.2
+    playwright: 1.66.0
     vitest: 5.1.2
 
   lib-author-helper:
