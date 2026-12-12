@@ -58,8 +58,6 @@
 	const ASC_FIRST: ('asc' | 'desc' | undefined)[] = ['asc', 'desc', undefined]
 	/** The next page loads this far before the end shows: a few rows, so a page that fills the screen does not pull the next one unasked. */
 	const END_MARGIN_PX = 300
-	/** Room a column without a width still needs: under it, the table scrolls sideways inside the panel. */
-	const MIN_COL_PX = 96
 	/** A value up to this wide is never cut: a longer one may end in an ellipsis. */
 	const SHORT_PX = 130
 	/** A value up to this wide (a name, a number) is shown whole before a longer one gets more than its floor. */
@@ -98,7 +96,7 @@
 		insert: insertProp,
 		update: updateProp,
 		delete: deleteProp,
-		skeletonRows = 8,
+		skeletonRows = 25,
 		include,
 		aggregate,
 		defaults,
@@ -387,7 +385,15 @@
 		if (!th || !ctx) return (s: string) => s.length * HEAD_CHAR_PX
 		const cs = getComputedStyle(th)
 		ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`
-		return (s: string) => ctx.measureText(s).width
+		// a skin may draw the names in capitals, spaced: the canvas knows neither
+		const spacing = parseFloat(cs.letterSpacing) || 0
+		const cased =
+			cs.textTransform === 'uppercase'
+				? (s: string) => s.toUpperCase()
+				: cs.textTransform === 'lowercase'
+					? (s: string) => s.toLowerCase()
+					: (s: string) => s
+		return (s: string) => ctx.measureText(cased(s)).width + spacing * s.length
 	})
 	const nameOf = (b: Cell<T>) => b.caption
 	/** Beside a name in its cell: the paddings, and the sort glyph of a sortable one. */
@@ -399,6 +405,8 @@
 	// a number and a day have a width of their own, a day with its hour a wider one; none is narrower than its name
 	const widthOf = (b: Cell<T>, name: number) => {
 		if (b.width) return b.width
+		// a snippet prints its own value: its column is measured like any free one
+		if (b.cellSnippet || b.component) return undefined
 		const f = b.field
 		const own =
 			f?.valueType === Number
@@ -436,7 +444,7 @@
 	const sized = (two: boolean) =>
 		cells.map((c) => {
 			const name = two ? nameHalf(c.b) : c.nameLine
-			return { ...c, width: widthOf(c.b, name), min: Math.max(MIN_COL_PX, name, c.b.min ?? 0) }
+			return { ...c, width: widthOf(c.b, name), min: Math.max(name, c.b.min ?? 0) }
 		})
 	const lined = $derived(sized(false))
 	const halved = $derived(sized(true))
@@ -593,6 +601,7 @@
 	})
 	// a short value is never cut, a key never: a column keeps room for them, and for its name
 	const floorOf = (c: Col, cap: number) => {
+		// values not read yet (loading): its name is all a column is known to need, so the skeleton fits as the rows will
 		const ask = asked[c.id] ?? 0
 		// a wrapped value breaks between its words: its column keeps room for the longest one
 		if (c.b.wrap) return Math.max(c.min, Math.min(ask, MID_PX))
@@ -608,7 +617,8 @@
 		),
 	)
 	// a long name over short values takes a second line and leaves the room to the columns that lack it. A page that draws its own names lays them out itself
-	const squeeze = $derived(!header && namesOnTwoLines(gridWidth, whole, floorsOf(lined, SHORT_PX)))
+	// the floors with names on two lines: folding a name cuts no value, a sideways scroll hides whole columns
+	const squeeze = $derived(!header && namesOnTwoLines(gridWidth, whole, floorsOf(halved, SHORT_PX)))
 	const setWidth = $derived(
 		columns.reduce((sum, c) => sum + (c.width ?? 0), hasActions ? actionsWidth : 0),
 	)
@@ -1207,6 +1217,22 @@
 	.tw.narrow {
 		overflow-x: auto;
 		border-radius: 0 0 var(--ff-r-lg) var(--ff-r-lg);
+	}
+	/* drawn, not overlaid: macOS hides an idle scrollbar, and columns out of view read as gone */
+	.tw.narrow::-webkit-scrollbar {
+		height: 10px;
+	}
+	.tw.narrow::-webkit-scrollbar-track {
+		background: var(--ff-band);
+	}
+	.tw.narrow::-webkit-scrollbar-thumb {
+		background: var(--ff-line-2);
+	}
+	@supports not selector(::-webkit-scrollbar) {
+		.tw.narrow {
+			scrollbar-width: thin;
+			scrollbar-color: var(--ff-line-2) var(--ff-band);
+		}
 	}
 	.narrow th,
 	.narrow tr.tot td {
