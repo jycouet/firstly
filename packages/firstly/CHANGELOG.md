@@ -1,5 +1,11 @@
 # firstly
 
+## 0.23.1
+
+### Patch Changes
+
+- [#512](https://github.com/jycouet/firstly/pull/512) [`5b62a00`](https://github.com/jycouet/firstly/commit/5b62a00adae865eb16e9bef9424cb07a1d711d67) Thanks [@jycouet](https://github.com/jycouet)! - bump `vite-plugin-kit-routes` to `^1.2.0` (path params are now encoded: pass raw values to `route()`) and `@ui-sdk/*` to `0.1.0-beta.25`
+
 ## 0.23.0
 
 ### Minor Changes
