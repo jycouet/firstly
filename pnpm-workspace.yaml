@@ -24,7 +24,7 @@ catalogs:
     sharp: 0.35.6
 
   best:
-    remult: 3.5.0-next.7
+    remult: 3.5.0
 
   tooling:
     '@typescript/native-preview': 7.0.0-dev.20260112.1
