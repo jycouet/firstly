@@ -17,8 +17,8 @@ export const twoLineWidth = (name: string, width: (text: string) => number) => {
 /**
  * Whether the long names take a second line: only when that gives room to a column that lacks it.
  * `whole`: px for every name and every value on one line. When the grid holds that, nothing is gained.
- * `floors`: px the columns need at least, their names on one line. When the grid does not hold that, the table
- * scrolls sideways and shows more of each value: folding names there would trade the scroll for cut values.
+ * `floors`: px the columns need at least, their names on two lines. When the grid does not hold even that, the
+ * table scrolls sideways anyway: folding names there gains nothing.
  */
 export const namesOnTwoLines = (room: number, whole: number, floors: number) =>
 	room > 0 && whole > room && floors <= room

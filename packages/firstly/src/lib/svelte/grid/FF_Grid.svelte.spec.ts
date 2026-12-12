@@ -51,6 +51,17 @@ class Chore {
 	@Fields.string({ allowNull: true }) ownerId: string | null = null
 }
 
+@Entity('ffg_visit', { allowApiCrud: true })
+class Visit {
+	@Fields.id() id = ''
+	@Fields.date() a = new Date()
+	@Fields.date() b = new Date()
+	@Fields.date() c = new Date()
+	@Fields.date() d = new Date()
+	@Fields.date() e = new Date()
+	@Fields.date() f = new Date()
+}
+
 const PAUSE_MS = 450
 
 let target: HTMLElement
@@ -470,6 +481,37 @@ describe('FF_Grid', () => {
 		await grid({ searchFields: ['name', 'secret'], filters: ['secret'] })
 		expect(searchBox()!.placeholder).toBe('Name')
 		expect(slotLabels()).not.toContain('Secret')
+	})
+
+	const visits = (box: number) => {
+		target = document.createElement('div')
+		target.style.width = `${box}px`
+		document.body.appendChild(target)
+		const cells = (['a', 'b', 'c', 'd', 'e', 'f'] as const).map((col) => ({
+			col,
+			cellSnippet: createRawSnippet(() => ({ render: () => '<span>2d ago</span>' })),
+		}))
+		shown = mount(FF_Grid, { target, props: { entity: Visit, cells, mode: 'readonly' } as never })
+	}
+	const fits = (box: number) => {
+		expect(target.querySelector('.tw.narrow')).toBeNull()
+		expect(target.querySelector('table')!.getBoundingClientRect().width).toBeLessThanOrEqual(box)
+	}
+
+	it('sizes a snippet column by what it prints, not by its field type', async () => {
+		await repo(Visit).insert({})
+		visits(800)
+		await settled()
+		// six timestamps at their own width would not fit: the grid would scroll sideways
+		await vi.waitFor(() => fits(800))
+	})
+
+	it('keeps its loading rows inside its box, before any value is read', async () => {
+		// a find that never answers: the grid stays on its skeleton
+		vi.spyOn(repo(Visit), 'find').mockReturnValue(new Promise(() => {}))
+		visits(800)
+		await vi.waitFor(() => expect(target.querySelectorAll('tbody tr.sk').length).toBe(25))
+		fits(800)
 	})
 })
 
