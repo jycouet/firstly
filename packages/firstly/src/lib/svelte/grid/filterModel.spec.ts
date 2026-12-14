@@ -795,3 +795,31 @@ describe('named filters', () => {
 		})
 	})
 })
+
+describe('loadOptions on a relation', () => {
+	// 12 sites named backwards, the first one with the most tickets
+	const names = 'lkjihgfedcba'.split('')
+	beforeEach(async () => {
+		remult.dataProvider = new InMemoryDataProvider()
+		await repo(TestSite).insert(names.map((name, i) => ({ id: i + 1, name })))
+		await repo(TestTicket).insert(
+			names.flatMap((_, i) =>
+				Array.from({ length: i === 0 ? 3 : 1 }, (_, n) => ({ id: `${i}-${n}`, siteId: i + 1 })),
+			),
+		)
+	})
+
+	it('should list the values in their own order, a page at a time, with the whole count', async () => {
+		// read after the provider is set: a relation's target repo is bound when its field is read
+		const [site] = filterFieldsOf(repo(TestTicket), [{ field: repo(TestTicket).fields.site }], [])
+		const first = await loadOptions(TestTicket, site, {}, '')
+		expect(first.options.map((o) => o.caption)).toEqual('abcdefghij'.split(''))
+		expect(first.options.find((o) => o.caption === 'l')).toBeUndefined()
+		expect(first).toMatchObject({ total: 12, more: true })
+
+		const both = await loadOptions(TestTicket, site, {}, '', BUILTIN_GRID_MESSAGES, 2)
+		expect(both.options.map((o) => o.caption)).toEqual(names.toReversed())
+		expect(both.options.at(-1)).toMatchObject({ caption: 'l', count: 3 })
+		expect(both.more).toBe(false)
+	})
+})

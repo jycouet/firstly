@@ -8,6 +8,19 @@ type Find = FindOptionsBase<unknown>
 const whereOf = (fo: ((...a: never[]) => Find) | Find | undefined, ...args: unknown[]) =>
 	(typeof fo === 'function' ? (fo as (...a: unknown[]) => Find)(...args) : fo)?.where ?? {}
 
+/** The relation's `findOptions.orderBy`, else the target's `defaultOrderBy`, else its caption field. */
+export const relationOrder = (field: FieldMetadata<unknown, any>) => {
+	const meta = getFieldMetaType(field)
+	if (meta.kind !== 'relation') return undefined
+	const repo = meta.repoTarget
+	const fo = (field.options as { findOptions?: (() => Find) | Find }).findOptions
+	const own = (typeof fo === 'function' ? fo() : fo)?.orderBy
+	if (own) return own
+	// undefined: remult applies the entity's `defaultOrderBy`
+	if (repo.metadata.options.defaultOrderBy) return undefined
+	return { [firstInterestingField(repo).key]: 'asc' } as Find['orderBy']
+}
+
 /** Options of a toOne select: narrowed by `findOptionsForEdit(row)` + `findOptions`, the current value kept on top. */
 export const relationOptions = async (
 	field: FieldMetadata<unknown, any>,
@@ -33,7 +46,12 @@ export const relationOptions = async (
 
 	// more rows than this: the user searches
 	const limit = opts.findOptionsLimit ?? 24
-	const rows = await repo.find({ include: find.include, where, limit })
+	const rows = await repo.find({
+		include: find.include,
+		where,
+		orderBy: find.orderBy ?? relationOrder(field),
+		limit,
+	})
 
 	if (
 		search === '' &&
