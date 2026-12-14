@@ -76,7 +76,7 @@
 	{#if isList}
 		<FF_OptionList
 			label={f.label}
-			load={(q) => loadOptions(entity, f, scope, q, t)}
+			load={(q, pages) => loadOptions(entity, f, scope, q, t, pages)}
 			loadKey={scopeKey}
 			picked={value?.set ?? []}
 			remote={f.kind === 'relation'}

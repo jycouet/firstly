@@ -66,6 +66,7 @@ export type GridMessages = {
 	searchIn: (label: string) => string
 	noMatch: LocalizedMessage
 	total: (count: number) => string
+	showMore: LocalizedMessage
 	// the views
 	views: LocalizedMessage
 	viewNamed: (name: string) => string
@@ -132,6 +133,7 @@ export const BUILTIN_GRID_MESSAGES: GridMessages = {
 	searchIn: (label) => `Search in ${label}`,
 	noMatch: 'Nothing by that name.',
 	total: (count) => `${count} in all`,
+	showMore: 'Show more',
 	views: 'Views and favourites',
 	viewNamed: (name) => `View: ${name}`,
 	viewList: 'Views',

@@ -14,7 +14,11 @@
 
 	type Props = {
 		label: string
-		load: (search: string) => Promise<{ options: FilterOption[]; total?: number }>
+		/** `more`: further pages wait, asked with a higher `pages`. */
+		load: (
+			search: string,
+			pages: number,
+		) => Promise<{ options: FilterOption[]; total?: number; more?: boolean }>
 		/** What the rows depend on besides the search: a change reloads. */
 		loadKey?: string
 		picked: Picked[]
@@ -49,19 +53,23 @@
 	/** The values of the whole list, counted before any search. */
 	let whole = $state(0)
 	let loading = $state(true)
+	let pages = $state(1)
+	let more = $state(false)
 	let run = 0
 
 	$effect(() => {
 		void loadKey
 		const q = search
+		const n = pages
 		const mine = ++run
 		const ask = untrack(() => load)
 		const timer = setTimeout(
 			async () => {
-				const found = await ask(q).catch(() => undefined)
+				const found = await ask(q, n).catch(() => undefined)
 				// a slower answer to an older question
 				if (mine !== run) return
 				options = found?.options ?? []
+				more = !!found?.more
 				// a search's answer may not count again: the last known whole stays
 				total = found?.total ?? total
 				if (!q) whole = options.filter((o) => o.id !== null).length
@@ -75,6 +83,7 @@
 	const long = $derived(remote || whole >= LONG_FROM)
 	// a server list shows its first values only: its own count is not the whole
 	const count = $derived(total ?? (remote ? undefined : whole))
+	const shown = $derived(options.filter((o) => o.id !== null).length)
 
 	const isSel = (id: FilterOption['id']) => picked.some((p) => p.id === id)
 	// who was picked when the list opened comes first and keeps that place: nothing moves under the pointer
@@ -179,6 +188,7 @@
 			<GridIcon name="search" small />
 			<input
 				bind:value={search}
+				oninput={() => (pages = 1)}
 				placeholder={resolveMessage(t.search)}
 				aria-label={t.searchIn(label)}
 				autocomplete="off"
@@ -200,9 +210,18 @@
 		{/if}
 	</div>
 	{#if long && count && !loading}
-		<p class="tot">
-			{#if picked.length}<b>{picked.length}</b> / {count}{:else}{t.total(count)}{/if}
-		</p>
+		<div class="tot">
+			{#if more && !search}
+				<button type="button" class="ff-link" onclick={() => pages++}>
+					{resolveMessage(t.showMore)}
+				</button>
+				<span>{shown} / {count}</span>
+			{:else if picked.length}
+				<span><b>{picked.length}</b> / {count}</span>
+			{:else}
+				<span>{t.total(count)}</span>
+			{/if}
+		</div>
 	{/if}
 </div>
 
@@ -290,13 +309,22 @@
 	}
 	/* under the list, out of its scroll: always in sight */
 	.tot {
-		margin: 0;
+		display: flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 8px;
 		padding: 6px 8px 0;
 		border-top: 1px solid var(--ff-line-2);
 		font-size: 0.86em;
 		font-variant-numeric: tabular-nums;
 		color: var(--ff-tx-2);
-		text-align: right;
+	}
+	.tot button {
+		margin-right: auto;
+		padding: 0;
+		border: 0;
+		background: none;
+		font: inherit;
 	}
 	.tot b {
 		color: var(--ff-pri-fg);

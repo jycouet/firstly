@@ -14,7 +14,7 @@ import {
 import { entityItem } from './entityItem.js'
 import { BUILTIN_GRID_MESSAGES, type GridMessages } from './gridMessages.js'
 import { getFieldMetaType } from './metaKind.js'
-import { relationOptions, relationTotal } from './relationOptions.js'
+import { relationOptions, relationOrder, relationTotal } from './relationOptions.js'
 
 const REGEX_DIACRITICS = /\p{Diacritic}/gu
 const REGEX_ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
@@ -138,7 +138,7 @@ export const soundPrefs = (found: unknown): Partial<GridPrefs> => {
 }
 
 const NOBODY = '\u0000nobody'
-/** A relation list shows this many rows, the search does the rest. */
+/** A relation list shows this many rows per page. */
 const RELATION_SHOWN = 10
 /** The API caps a read without a limit at one page: a count needs every group. */
 const GROUPS_LIMIT = 5000
@@ -714,7 +714,9 @@ export const loadOptions = async <E>(
 	scope: EntityFilter<E>,
 	search: string,
 	t: GridMessages = BUILTIN_GRID_MESSAGES,
-): Promise<{ options: FilterOption[]; total?: number }> => {
+	/** A relation shows this many pages of values. */
+	pages = 1,
+): Promise<{ options: FilterOption[]; total?: number; more?: boolean }> => {
 	const e = entity as ClassType<unknown>
 	const where = scope as EntityFilter<unknown>
 	const countWith = (clause: EntityFilter<unknown>) =>
@@ -772,31 +774,31 @@ export const loadOptions = async <E>(
 	const fk = fkOf(f.field)
 	const counts = fk ? await countsBy(e, fk, where) : undefined
 	let rows: unknown[]
+	let more = false
 	if (search || !counts?.size) {
 		rows = (await relationOptions(f.field, {}, search, null)).rows
 	} else {
-		// nothing typed: who has the most rows here
+		// nothing typed: the values found here, in the relation's own order, a page at a time
 		const idField = target.metadata.idMetadata.field as Field
-		const top = [...counts.entries()]
-			.filter(([id]) => id !== NOBODY)
-			.sort((a, b) => b[1] - a[1])
-			.slice(0, RELATION_SHOWN)
-			.map(([id]) => castId(idField)(id))
-		rows = top.length
-			? await target.find({ where: target.metadata.idMetadata.getIdFilter(...(top as never[])) })
+		const ids = [...counts.keys()].filter((id) => id !== NOBODY).map(castId(idField))
+		rows = ids.length
+			? await target.find({
+					where: target.metadata.idMetadata.getIdFilter(...(ids as never[])),
+					orderBy: relationOrder(f.field),
+					limit: RELATION_SHOWN * Math.max(1, pages),
+				})
 			: []
+		more = rows.length < ids.length
 	}
 	const cast = castId(fk ? (repo(e).fields.find(fk) as Field) : undefined)
-	const items: FilterOption[] = rows
-		.map((row) => {
-			const item = entityItem(target, row)
-			return {
-				id: cast(item.id),
-				caption: item.caption ?? '',
-				count: counts ? (counts.get(String(item.id)) ?? 0) : undefined,
-			}
-		})
-		.sort((a, b) => (b.count ?? 0) - (a.count ?? 0) || a.caption.localeCompare(b.caption))
+	const items: FilterOption[] = rows.map((row) => {
+		const item = entityItem(target, row)
+		return {
+			id: cast(item.id),
+			caption: item.caption ?? '',
+			count: counts ? (counts.get(String(item.id)) ?? 0) : undefined,
+		}
+	})
 	const nobody = (f.field.options as { filterNobodyLabel?: string }).filterNobodyLabel
 	if (nobody && !search)
 		items.unshift({
@@ -806,6 +808,7 @@ export const loadOptions = async <E>(
 		})
 	return {
 		options: items,
+		more,
 		// nothing to group by: the relation's own count, asked with the first list only
 		total: counts
 			? counts.size - (counts.has(NOBODY) ? 1 : 0)
