@@ -1,5 +1,15 @@
 # firstly
 
+## 0.23.1
+
+### Patch Changes
+
+- [#517](https://github.com/jycouet/firstly/pull/517) [`f59f2f4`](https://github.com/jycouet/firstly/commit/f59f2f432a506a02f9445d78073a5dd2512f115c) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Grid` fits its box more often, loading included: a snippet column is sized by what it prints, names fold on two lines before the table scrolls sideways, names are measured with the skin's case and letter spacing, no 96px floor per column. The sideways scrollbar is drawn on macOS. `skeletonRows` defaults to 25
+
+- [#512](https://github.com/jycouet/firstly/pull/512) [`5b62a00`](https://github.com/jycouet/firstly/commit/5b62a00adae865eb16e9bef9424cb07a1d711d67) Thanks [@jycouet](https://github.com/jycouet)! - bump `vite-plugin-kit-routes` to `^1.2.0` (path params are now encoded: pass raw values to `route()`) and `@ui-sdk/*` to `0.1.0-beta.25`
+
+- [#522](https://github.com/jycouet/firstly/pull/522) [`c50ebee`](https://github.com/jycouet/firstly/commit/c50ebeeceae1ef35941f24a96695560de6dbe2c7) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Grid` relation filter lists its values in the relation's order (`findOptions.orderBy`, else the target's `defaultOrderBy`, else its caption field), 10 at a time with `Show more` and `10 / 57` under the list. `relationOptions` uses the same order
+
 ## 0.23.0
 
 ### Minor Changes
