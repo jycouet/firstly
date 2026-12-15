@@ -58,7 +58,9 @@ export const api = remultSveltekit({
 })
 ```
 
-`SUPER_ADMIN_EMAILS` is a comma-separated list. Matching users get every role from `Roles` on boot.
+`SUPER_ADMIN_EMAILS` is a comma-separated list. Matching users with a verified email (see [email verification](#-plays-well-with-the-mail-module)) get every role from `Roles` on boot.
+
+Set `BETTER_AUTH_SECRET` (`openssl rand -base64 32`): without it, better-auth refuses to run in production.
 
 > Using `$env/static/private` (not `process.env`) keeps it type-checked and safely stripped from the client bundle - the SvelteKit way.
 

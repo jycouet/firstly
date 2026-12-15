@@ -6,8 +6,14 @@ import { remult, withRemult } from 'remult'
 import { sendMail } from '../../../lib/mail/server'
 import { authEntities } from '../entities'
 
+const REGEX_HTML_CHARS = /[&<>"']/g
+
+const escapeHtml = (s: string) =>
+	s.replace(REGEX_HTML_CHARS, (c) => `&#${c.charCodeAt(0)};`)
+
 export const auth = betterAuth({
-	secret: process.env.BETTER_AUTH_SECRET ?? 'firstly-dev-insecure-secret',
+	// No fallback: unset, better-auth uses its dev default and refuses to run with it in production.
+	secret: process.env.BETTER_AUTH_SECRET,
 	baseURL: process.env.BETTER_AUTH_URL,
 	database: remultAdapter({
 		// When you `npm run auth:generate` you need to have `authEntities: {}`
@@ -20,7 +26,8 @@ export const auth = betterAuth({
 
 	user: {
 		additionalFields: {
-			roles: { type: 'string[]' },
+			// input: false, or sign-up and update-user take roles from the body.
+			roles: { type: 'string[]', input: false },
 		},
 	},
 
@@ -40,7 +47,7 @@ export const auth = betterAuth({
 					title: 'Reset your password',
 					sections: [
 						{
-							html: `<p>Hi ${user.name || 'there'},</p>
+							html: `<p>Hi ${escapeHtml(user.name || 'there')},</p>
 								<p>We received a request to reset your password. Click the button below to choose a new one.</p>
 								<p style="color:#666;font-size:12px">If you didn't request this, you can ignore this email.</p>`,
 							cta: { html: 'Reset password', link: url },

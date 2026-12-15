@@ -55,7 +55,8 @@ export class User {
 	})
 	updatedAt!: Date
 
-	@Fields.json()
+	// Who is admin is no business of every signed-in user; their own roles ride on remult.user.
+	@Fields.json({ includeInApi: Roles_Auth.Auth_Admin })
 	roles: string[] = []
 }
 
@@ -73,7 +74,8 @@ export class Session {
 	@Fields.date({ required: true })
 	expiresAt = new Date()
 
-	@Fields.string({ required: true, validate: Validators.unique() })
+	// Secrets stay server-side, admins included: a token read or written through the api is someone else's sign-in.
+	@Fields.string({ required: true, validate: Validators.unique(), includeInApi: false })
 	token = ''
 
 	@Fields.createdAt({ required: true, allowApiUpdate: false })
@@ -116,13 +118,13 @@ export class Account {
 	@Relations.toOne<Account, User>(() => User, 'userId')
 	user!: User
 
-	@Fields.string({ required: false })
+	@Fields.string({ required: false, includeInApi: false })
 	accessToken = ''
 
-	@Fields.string({ required: false })
+	@Fields.string({ required: false, includeInApi: false })
 	refreshToken = ''
 
-	@Fields.string({ required: false })
+	@Fields.string({ required: false, includeInApi: false })
 	idToken = ''
 
 	@Fields.date({ required: false })
@@ -134,7 +136,7 @@ export class Account {
 	@Fields.string({ required: false })
 	scope = ''
 
-	@Fields.string({ required: false })
+	@Fields.string({ required: false, includeInApi: false })
 	password = ''
 
 	@Fields.createdAt({ required: true, allowApiUpdate: false })
@@ -155,10 +157,11 @@ export class Verification {
 	})
 	id!: string
 
-	@Fields.string({ required: true })
+	// Holds the reset and verification tokens.
+	@Fields.string({ required: true, includeInApi: false })
 	identifier = ''
 
-	@Fields.string({ required: true })
+	@Fields.string({ required: true, includeInApi: false })
 	value = ''
 
 	@Fields.date({ required: true })
