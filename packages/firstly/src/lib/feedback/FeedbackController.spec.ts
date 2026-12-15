@@ -110,3 +110,96 @@ describe('feedback attachments', () => {
 		).rejects.toThrow()
 	})
 })
+
+describe('feedback scope', () => {
+	const repository = { name: 'r', owner: { login: 'o' } }
+	const feedbackIssue = {
+		id: 'I1',
+		number: 1,
+		title: 'mine',
+		repository,
+		milestone: { title: '[FB] Sprint' },
+		labels: {
+			nodes: [
+				{ id: 'L_FB', name: 'fb' },
+				{ id: 'L_WAIT', name: 'Waiting' },
+			],
+		},
+	}
+
+	let sent: { query: string; variables: Record<string, any> }[]
+	const github = (node: unknown) =>
+		vi.spyOn(globalThis, 'fetch').mockImplementation(async (_url, init) => {
+			const body = JSON.parse(init!.body as string)
+			sent.push(body)
+			if (body.query.includes('FeedbackIssue')) return ok({ node })
+			return ok({ any: { issue: { id: 'x' } } })
+		})
+	const mutations = () => sent.filter((c) => c.query.trim().startsWith('mutation'))
+
+	beforeEach(() => {
+		sent = []
+		remult.dataProvider = new InMemoryDataProvider()
+		remult.context.feedbackOptions = {
+			GITHUB_API_TOKEN: 'token',
+			repo: { owner: 'o', name: 'r' },
+			milestones: { title_filter: '[FB]' },
+			highlight_label: 'Waiting',
+		}
+		vi.spyOn(console, 'error').mockImplementation(() => {})
+	})
+	afterEach(() => vi.restoreAllMocks())
+
+	it.each([
+		['an issue of another repo', { ...feedbackIssue, repository: { ...repository, name: 'other' } }],
+		['a pull request', {}],
+		['an unknown id', null],
+		['an issue outside a feedback milestone', { ...feedbackIssue, milestone: { title: 'Roadmap' } }],
+	])('refuses to act on %s', async (_, node) => {
+		github(node)
+		await expect(FeedbackController.close('X', [])).rejects.toThrow('not a feedback issue')
+		await expect(FeedbackController.reOpen('X')).rejects.toThrow('not a feedback issue')
+		await expect(
+			FeedbackController.addCommentOnIssue('X', 1, 't', 'b', { page: '/' }, []),
+		).rejects.toThrow('not a feedback issue')
+		expect(mutations()).toEqual([])
+	})
+
+	it('closes with labels re-read server-side', async () => {
+		github(feedbackIssue)
+		await FeedbackController.close('I1', [{ id: 'L_EVIL', name: 'evil' }])
+		const [close] = mutations()
+		expect(close.variables.inputIssue).toEqual({ id: 'I1', labelIds: ['L_FB'] })
+		expect(close.variables.inputClose).toEqual({ issueId: 'I1' })
+	})
+
+	it('comments with labels, number and title re-read server-side', async () => {
+		github(feedbackIssue)
+		const saved = vi.fn()
+		remult.context.feedbackOptions.saved = saved
+		await FeedbackController.addCommentOnIssue('I1', 999, 'fake', 'b', { page: '/' }, [
+			{ id: 'L_EVIL', name: 'evil' },
+		])
+		const [comment] = mutations()
+		expect(comment.variables.inputIssue).toEqual({ id: 'I1', labelIds: ['L_FB'] })
+		expect(saved).toHaveBeenCalledWith(expect.objectContaining({ number: 1, title: 'mine' }))
+	})
+
+	it('getIssue refuses an issue outside a feedback milestone', async () => {
+		vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(
+				ok({ repository: { issue: { ...feedbackIssue, milestone: null, comments: { nodes: [] } } } }),
+			)
+		await expect(FeedbackController.getIssue(1)).rejects.toThrow('not a feedback issue')
+	})
+
+	it('getIssues refuses a milestone outside title_filter', async () => {
+		vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(
+				ok({ repository: { milestone: { title: 'Roadmap', issues: { nodes: [] } } } }),
+			)
+		await expect(FeedbackController.getIssues(3, 'OPEN')).rejects.toThrow('not a feedback milestone')
+	})
+})
