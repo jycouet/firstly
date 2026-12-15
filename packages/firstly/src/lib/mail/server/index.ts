@@ -171,6 +171,8 @@ export const sendMail: (
 		attachments,
 	}
 	const html = easyOptionsToUse.toHtml ? easyOptionsToUse.toHtml(metadata) : toHtml(metadata)
+	// Sections are the body: their links (verify, reset, sign-in) would let a log reader act as the recipient.
+	const logged = easyOptionsToUse.saveHtml ? metadata : { ...metadata, sections: undefined }
 
 	nodemailerOptions = {
 		defaults: {
@@ -207,7 +209,7 @@ export const sendMail: (
 				to: JSON.stringify(to),
 				html: easyOptionsToUse.saveHtml ? html : '',
 				topic,
-				metadata: { ...metadata, transport: extractTransportInfo(data, previewUrl) },
+				metadata: { ...logged, transport: extractTransportInfo(data, previewUrl) },
 			})
 			return { data }
 		} else {
@@ -220,7 +222,7 @@ export const sendMail: (
 				to: JSON.stringify(to),
 				html: easyOptionsToUse.saveHtml ? html : '',
 				topic,
-				metadata: { ...metadata, transport: extractTransportInfo(data) },
+				metadata: { ...logged, transport: extractTransportInfo(data) },
 			})
 			return { data }
 		}
@@ -273,7 +275,7 @@ Auth was refused - check your provider's API key. Docs: ${white(`https://firstly
 			to: JSON.stringify(to),
 			html: easyOptionsToUse.saveHtml ? html : '',
 			topic,
-			metadata,
+			metadata: logged,
 		})
 
 		return { error }
