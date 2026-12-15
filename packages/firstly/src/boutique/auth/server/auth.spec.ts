@@ -41,7 +41,8 @@ describe('auth recipe', () => {
 		remult.dataProvider = db.current as InMemoryDataProvider
 		remult.user = undefined
 		mails.length = 0
-		for (const e of [Account, User]) await repo(e).deleteMany({ where: { id: { $ne: '' } } })
+		await repo(Account).deleteMany({ where: { id: { $ne: '' } } })
+		await repo(User).deleteMany({ where: { id: { $ne: '' } } })
 	})
 
 	it('a sign-up does not pick its own roles', async () => {

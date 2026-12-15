@@ -8,8 +8,7 @@ import { authEntities } from '../entities'
 
 const REGEX_HTML_CHARS = /[&<>"']/g
 
-const escapeHtml = (s: string) =>
-	s.replace(REGEX_HTML_CHARS, (c) => `&#${c.charCodeAt(0)};`)
+const escapeHtml = (s: string) => s.replace(REGEX_HTML_CHARS, (c) => `&#${c.charCodeAt(0)};`)
 
 export const auth = betterAuth({
 	// No fallback: unset, better-auth uses its dev default and refuses to run with it in production.
