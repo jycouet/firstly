@@ -507,15 +507,15 @@ dialog.confirm(m.delete_confirm, { confirmLabel: m.delete, danger: true })
 Grab a boutique recipe with [`degit`](https://github.com/Rich-Harris/degit):
 
 ```bash
-npx degit jycouet/firstly/packages/firstly/src/boutique/auth src/modules/auth
+npx degit jycouet/firstly/packages/firstly/src/boutique/auth src/lib/modules/auth
 ```
 
 Once copied, **it's your code**. Rewire imports (use your framework's env convention, e.g. `$app/env/private` in SvelteKit), adjust UI, plug in providers. Register its module the same way as an imported one:
 
 ```ts
-import { auth } from '#lib/modules/auth/server/module.js'
+import { auth } from '#lib/modules/auth/server/index.js'
 
-export const api = remultApi({ modules: [auth({ SUPER_ADMIN_EMAILS })] })
+export const api = remultApi({ modules: [auth({ ROLES_SUPER_ADMIN_EMAILS })] })
 ```
 
 Full instructions live in each boutique's README.
@@ -525,15 +525,15 @@ Full instructions live in each boutique's README.
 Each module exposes a `Roles_<ModuleName>` object and users merge them into one app-wide `Roles`.
 
 ```ts
-// app/roles.ts
+// Roles.ts
 import { Roles_Cron } from 'firstly/cron'
 import { Roles_Mail } from 'firstly/mail'
 import { Roles_SqlAdmin } from 'firstly/sqlAdmin'
 
-import { Roles_Auth } from '#lib/modules/auth/entities.js'
+import { Roles_Auth } from '#lib/modules/auth/Roles_Auth.js'
 
 export const Roles = {
-	Admin: 'admin',
+	SuperAdmin: 'super-admin',
 	...Roles_Auth, // Auth.Admin
 	...Roles_Mail, // Mail.Admin
 	...Roles_Cron, // Cron.Admin
@@ -541,7 +541,7 @@ export const Roles = {
 } as const
 ```
 
-Use `Roles.*` in `allowApi*` decorators and assign them to users via the auth boutique's `addRolesToUser` helper or `SUPER_ADMIN_EMAILS`.
+Use `Roles.*` in `allowApi*` decorators and assign them to users via the auth boutique: `permissions` on the user, or every role for the emails in `ROLES_SUPER_ADMIN_EMAILS`.
 
 ## Naming - `FF_` (firstly's) vs `App_` (yours)
 
