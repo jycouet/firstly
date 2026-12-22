@@ -61,7 +61,6 @@
     "@layerstack/utils": "catalog:testing",
     "@kitql/postgres": "catalog:db",
     "@mdi/js": "catalog:testing",
-    "@nerdfolio/remult-better-auth": "catalog:boutique",
     "@stryker-mutator/core": "catalog:testing",
     "@stryker-mutator/vitest-runner": "catalog:testing",
     "@sveltejs/adapter-node": "catalog:sveltekit",

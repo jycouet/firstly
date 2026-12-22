@@ -56,7 +56,6 @@ catalogs:
     vitest: 5.1.2
 
   boutique:
-    '@nerdfolio/remult-better-auth': 0.4.3
     better-auth: 1.7.31
 
   lib-author-helper:

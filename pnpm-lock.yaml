@@ -10,9 +10,6 @@ catalogs:
       specifier: 3.5.1
       version: 3.5.1
   boutique:
-    '@nerdfolio/remult-better-auth':
-      specifier: 0.4.3
-      version: 0.4.3
     better-auth:
       specifier: 1.7.31
       version: 1.7.31
@@ -269,9 +266,6 @@ importers:
       '@mdi/js':
         specifier: catalog:testing
         version: 7.4.47
-      '@nerdfolio/remult-better-auth':
-        specifier: catalog:boutique
-        version: 0.4.3(better-auth@1.7.31(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.2))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.2))(pg@8.23.1)(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vitest@5.1.2))(remult@3.5.1(pg@8.23.1))
       '@stryker-mutator/core':
         specifier: catalog:testing
         version: 10.1.1(@types/node@26.6.12)
@@ -1607,13 +1601,6 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
-
-  '@nerdfolio/remult-better-auth@0.4.3':
-    resolution: {integrity: sha512-4hL6Jc8l4hFvyZnHup/ssFLYHlMkL7BGnbB9gbGWS8889CwQ2l0If8X92cQscTEKCtWcCOJIE9afnmYbnKNVGQ==}
-    engines: {node: '>=22', pnpm: '>=10'}
-    peerDependencies:
-      better-auth: ^1.4.22
-      remult: ^3.3.6
 
   '@noble/ciphers@2.5.0':
     resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
@@ -6147,11 +6134,6 @@ snapshots:
       '@emnapi/runtime': 2.0.0-beta.3
       '@tybys/wasm-util': 0.10.5
     optional: true
-
-  '@nerdfolio/remult-better-auth@0.4.3(better-auth@1.7.31(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.2))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.2))(pg@8.23.1)(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vitest@5.1.2))(remult@3.5.1(pg@8.23.1))':
-    dependencies:
-      better-auth: 1.7.31(@sveltejs/kit@3.5.2(@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vite@8.4.2))(svelte@5.60.2(@typescript-eslint/types@8.75.0))(typescript@6.0.3)(vite@8.4.2))(pg@8.23.1)(svelte@5.60.2(@typescript-eslint/types@8.75.0))(vitest@5.1.2)
-      remult: 3.5.1(pg@8.23.1)
 
   '@noble/ciphers@2.5.0': {}
 

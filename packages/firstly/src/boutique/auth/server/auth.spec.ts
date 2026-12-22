@@ -3,25 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { InMemoryDataProvider, remult, Remult, repo } from 'remult'
 import { TestApiDataProvider } from 'remult/server'
 
-import { Account, User, Verification } from '../entities'
+import { auth as authModule } from '.'
+import { Account, Session, User, Verification } from '../authEntities'
+import { Roles } from '../Roles'
 import { Roles_Auth } from '../Roles_Auth'
 import { auth } from './auth'
-import { addRolesToUser } from './authHelpers'
 
 const { db, mails } = vi.hoisted(() => ({
 	db: { current: undefined as unknown },
 	mails: [] as { sections: { html: string }[] }[],
 }))
-vi.mock('@nerdfolio/remult-better-auth', async (original) => {
-	const { remultAdapter } = await original<typeof import('@nerdfolio/remult-better-auth')>()
+vi.mock('remult/module/better-auth', async (original) => {
+	const { remultAdapter } = await original<typeof import('remult/module/better-auth')>()
 	return {
 		remultAdapter: (cfg: Parameters<typeof remultAdapter>[0]) =>
-			remultAdapter({
-				...cfg,
-				get dataProvider() {
-					return db.current as never
-				},
-			}),
+			remultAdapter({ ...cfg, dataProvider: async () => db.current as never }),
 	}
 })
 vi.mock('firstly/mail/server', () => ({
@@ -34,6 +30,19 @@ vi.mock('firstly/mail/server', () => ({
 const signUp = (email: string, body: Record<string, unknown> = {}) =>
 	auth.api.signUpEmail({ body: { email, password: 'password-123', name: 'Eve', ...body } as never })
 
+/** The `remult.user` a request of this signed-up user gets. */
+const userOf = async (email: string, options?: Parameters<typeof authModule>[0]) => {
+	const { headers } = await auth.api.signInEmail({
+		body: { email, password: 'password-123' },
+		returnHeaders: true,
+	})
+	const cookie = headers.getSetCookie().map((c) => c.split(';')[0])
+	remult.user = undefined
+	remult.context.headers = { getAll: () => ({ cookie: cookie.join('; ') }) } as never
+	await authModule(options).initRequest!(undefined, undefined as never)
+	return remult.user as { roles?: string[] } | undefined
+}
+
 // better-auth keeps the repos of its first call: one database for the file, emptied before each test.
 db.current = new InMemoryDataProvider()
 
@@ -42,26 +51,37 @@ describe('auth recipe', () => {
 		remult.dataProvider = db.current as InMemoryDataProvider
 		remult.user = undefined
 		mails.length = 0
-		await repo(Account).deleteMany({ where: { id: { $ne: '' } } })
-		await repo(User).deleteMany({ where: { id: { $ne: '' } } })
-		await repo(Verification).deleteMany({ where: { id: { $ne: '' } } })
+		for (const entity of [Account, Session, User, Verification]) {
+			await repo<{ id: string }>(entity).deleteMany({ where: 'all' })
+		}
 	})
 
-	it('a sign-up does not pick its own roles', async () => {
-		await signUp('eve@x.dev', { roles: [Roles_Auth.Auth_Admin] }).catch(() => {})
+	it('a sign-up does not pick its own permissions', async () => {
+		await signUp('eve@x.dev', { permissions: [Roles_Auth.Auth_Admin] }).catch(() => {})
 		const eve = await repo(User).findFirst({ email: 'eve@x.dev' })
-		expect(eve?.roles ?? []).toEqual([])
+		expect(eve?.permissions ?? []).toEqual([])
 	})
 
-	it('super admin roles need a verified email', async () => {
+	it('super admins get every role while their email is in the env', async () => {
 		await signUp('boss@x.dev')
-		await addRolesToUser(['boss@x.dev'], [Roles_Auth.Auth_Admin])
-		const squatter = await repo(User).findFirst({ email: 'boss@x.dev' })
-		expect(squatter!.roles).toEqual([])
+		const inEnv = await userOf('boss@x.dev', { ROLES_SUPER_ADMIN_EMAILS: 'a@x.dev, boss@x.dev' })
+		expect(inEnv?.roles).toEqual(Object.values(Roles))
+		expect((await userOf('boss@x.dev'))?.roles).toEqual([])
+	})
 
-		await repo(User).update(squatter!.id, { emailVerified: true })
-		await addRolesToUser(['boss@x.dev'], [Roles_Auth.Auth_Admin])
-		expect((await repo(User).findId(squatter!.id))!.roles).toEqual([Roles_Auth.Auth_Admin])
+	it('permissions become roles, unknown ones are left out', async () => {
+		await signUp('eve@x.dev')
+		const eve = await repo(User).findFirst({ email: 'eve@x.dev' })
+		await repo(User).update(eve!.id, { permissions: [Roles.Editor, 'old-role'] })
+		expect((await userOf('eve@x.dev'))?.roles).toEqual([Roles.Editor])
+	})
+
+	it('a disabled user is signed out everywhere', async () => {
+		await signUp('eve@x.dev')
+		const eve = await repo(User).findFirst({ email: 'eve@x.dev' })
+		await repo(User).update(eve!.id, { isDisabled: true })
+		expect(await userOf('eve@x.dev')).toBeUndefined()
+		expect(await repo(Session).count()).toBe(0)
 	})
 
 	it('the reset mail does not render the name as html', async () => {
@@ -85,11 +105,11 @@ describe('auth recipe', () => {
 		expect(signIn.user.email).toBe('eve@x.dev')
 	})
 
-	it('a signed-in user does not read the roles of others', async () => {
+	it('a signed-in user does not read the permissions of others', async () => {
 		await signUp('eve@x.dev')
 		await signUp('boss@x.dev', { name: 'Boss' })
 		const boss = await repo(User).findFirst({ email: 'boss@x.dev' })
-		await repo(User).update(boss!.id, { roles: [Roles_Auth.Auth_Admin] })
+		await repo(User).update(boss!.id, { permissions: [Roles_Auth.Auth_Admin] })
 		remult.user = { id: 'eve' }
 		const api = new Remult(TestApiDataProvider({ dataProvider: remult.dataProvider }))
 		expect(JSON.stringify(await api.repo(User).find())).not.toContain(Roles_Auth.Auth_Admin)

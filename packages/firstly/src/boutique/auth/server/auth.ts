@@ -1,53 +1,31 @@
-import { remultAdapter } from '@nerdfolio/remult-better-auth'
-import { betterAuth, type BetterAuthOptions } from 'better-auth'
-import type { AdapterFactory } from 'better-auth/adapters'
+import { betterAuth } from 'better-auth'
 
 import { remult, withRemult } from 'remult'
+import { remultAdapter } from 'remult/module/better-auth'
 import { sendMail } from 'firstly/mail/server'
 
-import { authEntities } from '../entities'
+import { BETTER_AUTH_SECRET, ORIGIN } from '$app/env/private'
+
+import { authEntities } from '../authEntities'
 
 const REGEX_HTML_CHARS = /[&<>"']/g
 
 const escapeHtml = (s: string) => s.replace(REGEX_HTML_CHARS, (c) => `&#${c.charCodeAt(0)};`)
 
-/** better-auth 1.7 uses up a reset token from plain rows only, the adapter returns entity instances. */
-const withConsumeOne =
-	(adapter: AdapterFactory<BetterAuthOptions>): typeof adapter =>
-	(options) => {
-		const db = adapter(options)
-		const patched: typeof db = {
-			...db,
-			async consumeOne<T>({ model, where }: Parameters<typeof db.consumeOne>[0]) {
-				const row = await db.findOne<T & { id: string }>({ model, where })
-				if (!row) return null
-				const deleted = await db.deleteMany({ model, where: [{ field: 'id', value: row.id }] })
-				return deleted === 1 ? row : null
-			},
-			transaction: (run) => run(patched),
-		}
-		return patched
-	}
-
 export const auth = betterAuth({
 	// No fallback: unset, better-auth uses its dev default and refuses to run with it in production.
-	secret: process.env.BETTER_AUTH_SECRET,
-	baseURL: process.env.BETTER_AUTH_URL,
-	database: withConsumeOne(
-		remultAdapter({
-			// To regenerate the entities you need to have `authEntities: {}`
-			// It generates all entites needed for better-auth. You might need to check diffs in GIT.
-			// Help: https://github.com/nerdfolio/remult-better-auth
-			authEntities,
-			// authEntities: {},
-			usePlural: true,
-		}),
-	),
+	secret: BETTER_AUTH_SECRET,
+	baseURL: ORIGIN,
+	database: remultAdapter({
+		// better-auth's `generate` CLI regenerates ../authEntities.ts from this config (check diffs in GIT).
+		authEntities,
+	}),
 
 	user: {
 		additionalFields: {
-			// input: false, or sign-up and update-user take roles from the body.
-			roles: { type: 'string[]', input: false },
+			// Set by an admin through remult, never from an auth request.
+			permissions: { type: 'string[]', input: false },
+			isDisabled: { type: 'boolean', defaultValue: false, input: false },
 		},
 	},
 
@@ -77,4 +55,47 @@ export const auth = betterAuth({
 			})
 		},
 	},
+
+	// Doors are closed by default: users are managed through remult.
+	// All better-auth endpoints are listed: a commented line is an open door.
+	disabledPaths: [
+		// needed to sign up, in and out
+		// '/sign-up/email',
+		// '/sign-in/email',
+		// '/sign-out',
+		// '/get-session',
+		// needed to reset a password
+		// '/request-password-reset',
+		// '/reset-password',
+		// health check & error page
+		// '/ok',
+		// '/error',
+
+		// user & session writes
+		'/update-user',
+		'/update-session',
+		'/change-email',
+		'/delete-user',
+		'/delete-user/callback',
+		// these return or need session tokens
+		'/list-sessions',
+		'/revoke-session',
+		'/revoke-sessions',
+		'/revoke-other-sessions',
+		// password flows
+		'/change-password',
+		'/verify-password',
+		// email verification: open both once you send verification emails
+		'/send-verification-email',
+		'/verify-email',
+		// social providers
+		'/sign-in/social',
+		'/link-social',
+		'/unlink-account',
+		'/list-accounts',
+		'/account-info',
+		'/get-access-token',
+		'/refresh-token',
+		// '/callback/:id' and '/reset-password/:token' can't be listed: only exact paths match.
+	],
 })
