@@ -85,6 +85,7 @@
     "@vitejs/devtools-vite": "catalog:devtools",
     "@vitejs/devtools-vitest": "catalog:devtools",
     "@vitest/browser-playwright": "catalog:testing",
+    "better-auth": "catalog:boutique",
     "eslint": "catalog:kitql",
     "lucide": "catalog:testing",
     "pg": "catalog:db",

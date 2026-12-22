@@ -4,11 +4,12 @@
   "version": "0.0.2",
   "scripts": {
     "sync-skills": "node scripts/sync-skills.mjs",
-    "dev": "pnpm sync-skills && astro dev",
+    "sync-external-docs": "node scripts/sync-external-docs.mjs",
+    "dev": "pnpm sync-skills && pnpm sync-external-docs && astro dev",
     "lint": "kitql-lint -d",
     "format": "kitql-lint -f -d",
     "start": "astro dev",
-    "build": "pnpm sync-skills && astro build",
+    "build": "pnpm sync-skills && pnpm sync-external-docs && astro build",
     "preview": "astro preview",
     "astro": "astro"
   },
