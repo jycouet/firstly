@@ -138,6 +138,7 @@ export const sendMail: (
 	let { nodemailer: nodemailerOptions } = options ?? {}
 	const easyOptionsToUse = {
 		...easyOptions,
+		saveHtml: easyOptions.saveHtml ?? globalOptions?.saveHtml,
 		service: easyOptions.service ?? globalOptions?.service,
 		primaryColor: easyOptions.primaryColor ?? globalOptions?.primaryColor,
 		secondaryColor: easyOptions.secondaryColor ?? globalOptions?.secondaryColor,
