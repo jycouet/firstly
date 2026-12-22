@@ -1,4 +1,6 @@
 /* Import after Tailwind (or alone); an app overrides any --ff-* variable after the import to brand it. */
+/* Loaded before the app's sheet (a page import, in dev), the first @layer below would fix an order where preflight beats utilities. */
+@layer theme, base, firstly, components, utilities;
 @layer theme {
 	:root {
 		--ff-bg: #1b2124;
