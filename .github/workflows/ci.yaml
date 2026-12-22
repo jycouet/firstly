@@ -12,7 +12,8 @@ concurrency:
 jobs:
  part-2:
   name: full-ci
-  runs-on: ubuntu-latest
+  # Playwright 1.59 has no browsers for ubuntu 26.04.
+  runs-on: ubuntu-24.04
   timeout-minutes: 10
   continue-on-error: true
 
