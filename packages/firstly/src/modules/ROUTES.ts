@@ -10,6 +10,7 @@
  */
 const PAGES = {
   "/": `/`,
+  "/auth": `/auth`,
   "/dialog": `/dialog`,
   "/ff-repo": `/ff-repo`,
   "/grid": `/grid`,
@@ -161,7 +162,7 @@ export function route<T extends keyof AllTypes>(key: T, ...params: any[]): strin
 * ```
 */
 export type KIT_ROUTES = {
-  PAGES: { '/': never, '/dialog': never, '/ff-repo': never, '/grid': never, '/grid/menus': never, '/icon': never, '/query-repo': never, '/remult-api-server': never, '/remult-api-universal': never, '/select': never, '/skin': never, '/sp': never, '/toast': never }
+  PAGES: { '/': never, '/auth': never, '/dialog': never, '/ff-repo': never, '/grid': never, '/grid/menus': never, '/icon': never, '/query-repo': never, '/remult-api-server': never, '/remult-api-universal': never, '/select': never, '/skin': never, '/sp': never, '/toast': never }
   SERVERS: Record<string, never>
   ACTIONS: Record<string, never>
   LINKS: { 'remult_admin': never, 'github': 'owner' | 'repo' }
