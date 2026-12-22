@@ -138,6 +138,7 @@ export const sendMail: (
 	let { nodemailer: nodemailerOptions } = options ?? {}
 	const easyOptionsToUse = {
 		...easyOptions,
+		saveHtml: easyOptions.saveHtml ?? globalOptions?.saveHtml,
 		service: easyOptions.service ?? globalOptions?.service,
 		primaryColor: easyOptions.primaryColor ?? globalOptions?.primaryColor,
 		secondaryColor: easyOptions.secondaryColor ?? globalOptions?.secondaryColor,
@@ -171,6 +172,8 @@ export const sendMail: (
 		attachments,
 	}
 	const html = easyOptionsToUse.toHtml ? easyOptionsToUse.toHtml(metadata) : toHtml(metadata)
+	// Sections are the body, links included: logged on the same terms as the html.
+	const logged = easyOptionsToUse.saveHtml ? metadata : { ...metadata, sections: undefined }
 
 	nodemailerOptions = {
 		defaults: {
@@ -207,7 +210,7 @@ export const sendMail: (
 				to: JSON.stringify(to),
 				html: easyOptionsToUse.saveHtml ? html : '',
 				topic,
-				metadata: { ...metadata, transport: extractTransportInfo(data, previewUrl) },
+				metadata: { ...logged, transport: extractTransportInfo(data, previewUrl) },
 			})
 			return { data }
 		} else {
@@ -220,7 +223,7 @@ export const sendMail: (
 				to: JSON.stringify(to),
 				html: easyOptionsToUse.saveHtml ? html : '',
 				topic,
-				metadata: { ...metadata, transport: extractTransportInfo(data) },
+				metadata: { ...logged, transport: extractTransportInfo(data) },
 			})
 			return { data }
 		}
@@ -273,7 +276,7 @@ Auth was refused - check your provider's API key. Docs: ${white(`https://firstly
 			to: JSON.stringify(to),
 			html: easyOptionsToUse.saveHtml ? html : '',
 			topic,
-			metadata,
+			metadata: logged,
 		})
 
 		return { error }
