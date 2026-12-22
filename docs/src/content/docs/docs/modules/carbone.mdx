@@ -1,0 +1,57 @@
+---
+title: Module - Carbone
+---
+
+Render documents (PDF, DOCX, ...) from templates with [Carbone](https://carbone.io). Templates and a
+log of every upload / download / delete / render are stored in the `carboneTemplates` and
+`carboneLogs` entities.
+
+## Setup
+
+```ts
+// src/server/api.ts
+import { remultApi } from 'remult/remult-sveltekit'
+
+import { carbone } from 'firstly/carbone/server'
+
+export const api = remultApi({
+	modules: [
+		carbone({
+			// REQUIRED - a key starting with `test` renders PDFs only
+			CARBONE_API_KEY: process.env.CARBONE_API_KEY,
+			// OPTIONAL - api_url: 'https://api.carbone.io', api_version: '5', test
+		}),
+	],
+})
+```
+
+## Use
+
+```ts
+import { CarboneController, carboneFileUtils } from 'firstly/carbone'
+
+declare const file: File // from an <input type="file">
+
+await CarboneController.uploadTemplate({
+	name: 'invoice',
+	base64: await carboneFileUtils.fileToBase64(file),
+	deleteOlderTemplatesWithSameName: true,
+})
+
+const doc = await CarboneController.render({
+	templateName: 'invoice',
+	data: { customer: 'ACME', total: 42 },
+	convertTo: 'pdf',
+	filename: 'invoice-42',
+})
+carboneFileUtils.downloadFile(doc.data, doc.filename, doc.contentType)
+```
+
+`render` takes `templateName`, `templateId` or a one-off `templateBase64`. Also
+`downloadTemplate` and `deleteTemplate`.
+
+## Roles
+
+Each call needs `Roles_Carbon.Carbon_Admin` or its own role: `Carbon_UploadTemplate`,
+`Carbon_DownloadTemplate`, `Carbon_DeleteTemplate`, `Carbon_Render`. `Carbon_ViewTemplate` reads the
+templates list.
