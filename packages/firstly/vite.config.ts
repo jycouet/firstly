@@ -21,6 +21,7 @@ const config = defineConfig(({ mode }) => {
 				'remult/internals',
 				'@mdi/js',
 				'lucide',
+				'better-auth/svelte',
 				'@ui-sdk/svelte/alert-dialog',
 				'@ui-sdk/svelte/async-options',
 				'@ui-sdk/svelte/combobox',

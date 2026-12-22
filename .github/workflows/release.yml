@@ -30,6 +30,10 @@ jobs:
      # with:
      #   nodeVersion: 18
 
+   # The demo app loads the auth recipe, which refuses to run without a secret.
+   - name: 🔑 auth secret
+     run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
    - name: Configure npm for trusted publishing
      run: |
       # Verify npm version supports trusted publishing (requires 11.5.1+)
