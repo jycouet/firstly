@@ -16,19 +16,27 @@ jobs:
   name: Release
   runs-on: ubuntu-latest
   steps:
+   # This job can publish: every action is pinned by SHA, with no shared setup (its own actions are tags) and no cache.
    - name: Checkout Repo
-     uses: actions/checkout@v7
+     uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
      with:
       # This makes Actions fetch all Git history so that Changesets can generate changelogs with the correct commits
       fetch-depth: 0
 
-   - uses: jycouet/jycouet/shared-config/setup@main
-     name: setup env
+   - name: Install Node.js
+     uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
      with:
-      nodeVersion: 24
-      pnpmVersion: 10.13.1
-     # with:
-     #   nodeVersion: 18
+      node-version: 24
+      package-manager-cache: false
+
+   - name: Install pnpm
+     uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+     with:
+      version: 10.13.1
+      run_install: false
+
+   - name: Install dependencies
+     run: pnpm install --frozen-lockfile
 
    # The demo app loads the auth recipe, which refuses to run without a secret.
    - name: 🔑 auth secret
@@ -61,7 +69,7 @@ jobs:
 
    - name: Create Release Pull Request or Publish to npm
      id: changesets
-     uses: changesets/action@v2.1.2
+     uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
      with:
       # This expects you to have a script called release which does a build for your packages and calls changeset publish
       publish-script: pnpm changeset:publish
