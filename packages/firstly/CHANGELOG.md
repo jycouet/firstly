@@ -1,5 +1,15 @@
 # firstly
 
+## 0.23.2
+
+### Patch Changes
+
+- [#527](https://github.com/jycouet/firstly/pull/527) [`0ce909b`](https://github.com/jycouet/firstly/commit/0ce909b5a655456d6f3f2d85eff8665e6361ecbf) Thanks [@jycouet](https://github.com/jycouet)! - security(feedback): `FeedbackController` only reads and acts on issues of the configured repo and feedback milestones. `close`, `reOpen` and `addCommentOnIssue` re-read the issue server-side and ignore the caller's labels, number and title.
+
+- [#528](https://github.com/jycouet/firstly/pull/528) [`ff3aecd`](https://github.com/jycouet/firstly/commit/ff3aecdad7d58073d6d01ec97ff8d7533edf13c3) Thanks [@jycouet](https://github.com/jycouet)! - fix(mail): the `_ff_mails` log keeps `sections` (and their links) only with `saveHtml`, like the html, and `mail({ saveHtml: true })` is no longer ignored
+
+- [#524](https://github.com/jycouet/firstly/pull/524) [`c373403`](https://github.com/jycouet/firstly/commit/c37340314565d685fe010db474784f86f28f32f5) Thanks [@renovate](https://github.com/apps/renovate)! - fix(skin): `skin.css` declares the layer order, so Tailwind utilities win whichever stylesheet loads first
+
 ## 0.23.1
 
 ### Patch Changes
