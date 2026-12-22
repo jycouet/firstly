@@ -1,0 +1,59 @@
+---
+title: Module - MCP query engine
+---
+
+`firstly/mcp` lets a model read your remult entities through one MCP tool, `query_data`: a remult
+filter, a select, an optional `groupBy` with `sum` / `avg` / `min` / `max`, related rows, a row cap.
+Read-only and default-deny: only entities with an `ai` option are listed, and every read goes through
+their API rules as the caller.
+
+```bash
+npm add valibot @tmcp/adapter-valibot
+```
+
+## Expose an entity
+
+```ts
+// src/lib/Task.ts
+import { Entity, Fields } from 'remult'
+
+import 'firstly/mcp' // types the `ai` options
+
+@Entity<Task>('tasks', {
+	allowApiRead: true,
+	ai: { defaultFields: ['title', 'done'], description: 'One to-do per row' },
+})
+export class Task {
+	@Fields.id() id = ''
+	@Fields.string() title = ''
+	@Fields.boolean() done = false
+	@Fields.number({ ai: { hint: 'minutes' } }) estimate = 0
+}
+```
+
+`ai` also takes `fields`, `relations`, `sections`, `fieldsAllowed`, `selectOnly`, `bareFields`,
+`loads`, `docs` and `args` (a valibot schema; the parsed value is on `remult.context.queryArgs`).
+
+## Serve the tool
+
+```ts
+import { queryDataTool } from 'firstly/mcp/server'
+
+import { Task } from '#lib/Task.js'
+
+// Per caller: what they may read decides what is listed.
+const tool = queryDataTool([Task])
+
+// tools/list: tool.name, tool.description, tool.inputSchema
+// tools/call:
+const answer = await tool.answer({ entity: 'tasks', where: { done: false }, limit: 20 })
+if ('error' in answer) console.warn(answer.error)
+```
+
+`answerEntity(Task, query)` runs one query without the tool. `configureEntityQuery({ ... })`, once
+at startup, sets the hooks: `scope` (a filter ANDed on every read, related ones included), `me`
+(what `$me` in a where stands for, default `remult.user?.id`), `caption`, `written`,
+`describe`, `optionsOf`.
+
+For tmcp tools: `ToolJsonSchemaAdapter` and `writtenJsonSchema` give smaller, stable schemas,
+`withCompactIssues(schema)` sends rejections back as `{ path, message }` only.
