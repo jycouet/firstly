@@ -363,9 +363,9 @@ initial focus; a custom `confirm` snippet keeps that shape.
 
 ## `toast` - notifications (Svelte 5)
 
-`toast` (from `firstly/svelte`) is a thin wrapper over [svelte-sonner](https://svelte-sonner.vercel.app)
+`toast` (from `firstly/svelte`) is a thin wrapper over [ui-sdk](https://ui-sdk.dev)'s toast
 (a direct firstly dependency - consumers install nothing). Mount `<FF_ToastManager />` once (it renders
-sonner's `<Toaster>`; sonner props via `<FF_Config toast={{ position, richColors, ... }}>`).
+the toast region; defaults via `<FF_Config toast={{ side, align, maxVisible, ... }}>`).
 
 **The first arg is the `description`** (the body) and **may contain HTML**. A bold **title** sits above
 it; it **defaults per kind** (`error` → "Error", …) and is overridable via `opts.title`:

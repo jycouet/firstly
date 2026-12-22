@@ -1,0 +1,73 @@
+---
+title: Module - Feedback
+---
+
+Your users file feedback from the app; it lands as GitHub issues in milestones of one repo. The app
+holds the GitHub token, signed-in users call the `FeedbackController` BackendMethods
+(`/api/ff/feedback/*`).
+
+## Setup
+
+```ts
+// src/server/api.ts
+import { remultApi } from 'remult/remult-sveltekit'
+
+import { feedback } from 'firstly/feedback/server'
+
+export const api = remultApi({
+	modules: [
+		feedback({
+			// REQUIRED - write access to the repo
+			GITHUB_API_TOKEN: process.env.GITHUB_API_TOKEN ?? '',
+			repo: { owner: 'my-org', name: 'my-app' },
+			// OPTIONAL - milestones whose title has this (shown without it)
+			milestones: { title_filter: '[feedback]', labels_filters: ['feedback'] },
+			// OPTIONAL - added on create
+			create_label: 'feedback',
+			// OPTIONAL - flags an issue as waiting for the user
+			highlight_label: 'waiting',
+		}),
+	],
+})
+```
+
+Also: `transformMetadata({ user, metadata })` to shape what is stored with an issue, `saved(issue)`
+after each create.
+
+## Use
+
+```ts
+import { FeedbackController } from 'firstly/feedback'
+
+const [milestone] = await FeedbackController.getMilestones()
+const issues = await FeedbackController.getIssues(milestone.number, 'OPEN')
+await FeedbackController.createIssue(milestone.id, 'Export is slow', 'Steps: ...', {
+	page: location.pathname,
+})
+```
+
+Then `getIssue`, `addCommentOnIssue`, `close`, `reOpen`.
+
+## Attachments
+
+Images and videos (`ATTACHMENT_TYPES`, up to `ATTACHMENT_MAX_COUNT` files of `ATTACHMENT_MAX_MB`)
+upload to GitHub as soon as they are picked or pasted:
+
+```svelte
+<script lang="ts">
+	import { FeedbackAttachmentPicker } from 'firstly/feedback/svelte'
+
+	const picker = new FeedbackAttachmentPicker({
+		onReject: (file, reason) => console.warn(file.name, reason),
+	})
+</script>
+
+<textarea onpaste={picker.onpaste}></textarea>
+<input
+	type="file"
+	multiple
+	accept={picker.accept}
+	onchange={(e) => picker.attach([...(e.currentTarget.files ?? [])])}
+/>
+<!-- send: createIssue(..., [], picker.attachments), disabled while picker.uploading -->
+```

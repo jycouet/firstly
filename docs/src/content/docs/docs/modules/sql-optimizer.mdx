@@ -1,0 +1,39 @@
+---
+title: Module - SQL Optimizer
+---
+
+Pick Postgres indexes from the queries your app really runs, with `EXPLAIN` evidence. Capture the
+queries, then let the `ff-sql-opt` bin rank them and compare candidate indexes.
+
+## Capture
+
+```ts
+// server side, once
+import { SqlDatabase } from 'remult'
+
+import { FF_LogToConsole } from 'firstly'
+import { withSqlCapture } from 'firstly/sqlOptimizer/server'
+
+SqlDatabase.LogToConsole = withSqlCapture((...a) => FF_LogToConsole(...a))
+```
+
+Then run the tests or click through the app with `FF_SQL_CAPTURE=tmp/sql-capture.jsonl`. Every
+SELECT is appended with its route and request. Env unset: logging is untouched, so it can stay.
+
+## Analyse
+
+```bash
+npx ff-sql-opt top --by total --explain
+npx ff-sql-opt compare <id>
+npx ff-sql-opt ddl <table> "<spec>"
+```
+
+- `top`: hot queries, their share of the captured ms, N+1.
+- `compare`: baseline vs candidate indexes.
+- `ddl`: the `CREATE INDEX` and its `sqlCreateIndex` line.
+- `help`: every command.
+
+It reads `DATABASE_URL` (use a local database with real volume) and builds each candidate inside a
+rolled back transaction: the database is left as is. Ship the winners with
+[`sqlCreateIndex`](/docs/modules/sql-admin#schema-drift---sqldrift-). The `sql-optimizer` agent
+skill runs the whole loop.

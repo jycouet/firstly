@@ -1,0 +1,53 @@
+---
+title: queryRepo (experimental)
+---
+
+`queryRepo(E)` from `firstly/svelte/query` is `repo(E)` for reactive reads, on SvelteKit remote
+functions. SSR reads through the API (its rules apply, as the current user) and hydration sends no
+query.
+
+It needs remote functions and async Svelte:
+
+```ts
+// vite.config.ts
+sveltekit({
+	compilerOptions: { experimental: { async: true } },
+	experimental: { remoteFunctions: true },
+})
+```
+
+```ts
+// src/lib/Task.ts
+import { Entity, Fields } from 'remult'
+
+@Entity('tasks', { allowApiCrud: true })
+export class Task {
+	@Fields.id() id = ''
+	@Fields.string() title = ''
+	@Fields.boolean() done = false
+}
+```
+
+```svelte
+<script lang="ts">
+	import { repo } from 'remult'
+
+	import { queryRepo } from 'firstly/svelte/query'
+
+	import { Task } from '#lib/Task.js'
+
+	let tasks = $derived(await queryRepo(Task).find({ where: { done: false } }))
+	let total = $derived(await queryRepo(Task).count())
+</script>
+
+{#each tasks as task (task.id)}
+	<button onclick={() => repo(Task).update(task.id, { done: true })}>{task.title}</button>
+{/each}
+<p>{tasks.length} / {total}</p>
+```
+
+- Reads: `find(options?)`, `findFirst(where?, options?)`, `count(where?)`.
+- A plain `repo(E)` write in the browser refreshes the queries of `E` on screen (importing
+  `firstly/svelte/query` wraps `remult.dataProvider` in the browser). Call `.refresh()` for what it
+  can't see: BackendMethods, `include`d entities, other users' writes.
+- Arguments travel in a GET: long filters can exceed the URL limit.
