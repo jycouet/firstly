@@ -40,6 +40,11 @@ jobs:
      if: steps.changed.outputs.packages != ''
      run: pnpm i
 
+   # The demo app loads the auth recipe, which refuses to build without a secret.
+   - name: 🔑 auth secret
+     if: steps.changed.outputs.packages != ''
+     run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
    - name: 🚧 Build firstly
      if: steps.changed.outputs.packages != ''
      run: pnpm -F firstly compile
