@@ -2,11 +2,15 @@ import { repo } from 'remult'
 import { remultApi } from 'remult/remult-sveltekit'
 import { carbone } from 'firstly/carbone/server'
 
+import { ROLES_SUPER_ADMIN_EMAILS } from '$app/env/private'
+
 import { mail } from '#lib/mail/server/index.js'
 import { ApiItem } from '#modules/demo/ApiItem.js'
 import { Task } from '#modules/demo/Task.js'
 import { Person, Ticket, TicketStatus } from '#modules/demo/Ticket.js'
 import { MailController } from '#modules/mail/MailController.js'
+
+import { auth } from '../boutique/auth/server'
 
 const NAMES = ['Ada', 'Brook', 'Cleo', 'Dev', 'Esme', 'Finn']
 const VERBS = ['Draft', 'Review', 'Ship', 'Plan', 'Fix', 'Test']
@@ -43,6 +47,8 @@ export const api = remultApi({
 		}
 	},
 	modules: [
+		auth({ ROLES_SUPER_ADMIN_EMAILS }),
+
 		mail({
 			from: 'noreply@firstly.fun',
 			service: 'Firstly',
