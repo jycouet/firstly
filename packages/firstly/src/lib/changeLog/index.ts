@@ -126,13 +126,6 @@ export class FieldDecider<entityType> {
 		if (!options?.excludeValues) this.excludedValues = []
 		// @ts-ignore
 		else this.excludedValues = options.excludeValues(meta.fields)
-		// A value the API hides (secret, or for some roles only) is logged as `***`: log readers are not its audience.
-		this.excludedValues.push(
-			...meta.fields.toArray().filter((c) => {
-				const inApi = c.metadata.options.includeInApi
-				return inApi !== undefined && inApi !== true
-			}),
-		)
 		this.excludedFields.push(
 			...meta.fields.toArray().filter((c) => c.metadata.options.serverExpression),
 		)

@@ -12,8 +12,7 @@ export interface change {
 
 @Entity<ChangeLog>('_ff_change_logs', {
 	caption: 'FF Change Logs',
-	// An audit trail: written by the server's hooks only, never through the API.
-	allowApiRead: Roles_ChangeLog.ChangeLog_Admin,
+	allowApiCrud: Roles_ChangeLog.ChangeLog_Admin,
 	defaultOrderBy: {
 		changeDate: 'desc',
 	},
