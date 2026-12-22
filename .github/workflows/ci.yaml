@@ -35,6 +35,10 @@ jobs:
       pnpmVersion: 10.13.1
       withCaching: false
 
+   # The demo app loads the auth recipe, which refuses to run without a secret.
+   - name: 🔑 auth secret
+     run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
    - name: 🧹 lint
      run: pnpm -r lint
 
