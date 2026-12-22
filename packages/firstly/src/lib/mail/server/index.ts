@@ -171,7 +171,7 @@ export const sendMail: (
 		attachments,
 	}
 	const html = easyOptionsToUse.toHtml ? easyOptionsToUse.toHtml(metadata) : toHtml(metadata)
-	// Sections are the body: their links (verify, reset, sign-in) would let a log reader act as the recipient.
+	// Sections are the body, links included: logged on the same terms as the html.
 	const logged = easyOptionsToUse.saveHtml ? metadata : { ...metadata, sections: undefined }
 
 	nodemailerOptions = {
