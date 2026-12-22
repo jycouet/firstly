@@ -158,9 +158,7 @@ export class SqlAdminController {
 	): Promise<SqlResult> {
 		const o = SqlAdminController.options.tokens
 		if (!o) throw new Error('sql tokens not enabled')
-		// Today's config wins over the minted row: taking `write` out disarms tokens already out there.
-		const capability: SqlCapability =
-			token.capabilities.includes('write') && o.capabilities.includes('write') ? 'write' : 'read'
+		const capability: SqlCapability = token.capabilities.includes('write') ? 'write' : 'read'
 
 		const call = repo(SqlTokenCall).create({
 			tokenId: token.id,
