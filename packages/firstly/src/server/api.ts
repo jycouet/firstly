@@ -8,6 +8,8 @@ import { Task } from '#modules/demo/Task.js'
 import { Person, Ticket, TicketStatus } from '#modules/demo/Ticket.js'
 import { MailController } from '#modules/mail/MailController.js'
 
+import { auth } from '../boutique/auth/server/module'
+
 const NAMES = ['Ada', 'Brook', 'Cleo', 'Dev', 'Esme', 'Finn']
 const VERBS = ['Draft', 'Review', 'Ship', 'Plan', 'Fix', 'Test']
 const THINGS = ['the landing page', 'the invoice export', 'the sign-in flow', 'the weekly digest']
@@ -43,6 +45,10 @@ export const api = remultApi({
 		}
 	},
 	modules: [
+		auth({
+			SUPER_ADMIN_EMAILS: process.env.SUPER_ADMIN_EMAILS,
+		}),
+
 		mail({
 			from: 'noreply@firstly.fun',
 			service: 'Firstly',

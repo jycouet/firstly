@@ -507,7 +507,7 @@ dialog.confirm(m.delete_confirm, { confirmLabel: m.delete, danger: true })
 Grab a boutique recipe with [`degit`](https://github.com/Rich-Harris/degit):
 
 ```bash
-npx degit jycouet/firstly/packages/firstly/src/boutique/auth src/modules/auth
+npx degit jycouet/firstly/packages/firstly/src/boutique/auth src/lib/modules/auth
 ```
 
 Once copied, **it's your code**. Rewire imports (use your framework's env convention, e.g. `$app/env/private` in SvelteKit), adjust UI, plug in providers. Register its module the same way as an imported one:
@@ -530,7 +530,7 @@ import { Roles_Cron } from 'firstly/cron'
 import { Roles_Mail } from 'firstly/mail'
 import { Roles_SqlAdmin } from 'firstly/sqlAdmin'
 
-import { Roles_Auth } from '#lib/modules/auth/entities.js'
+import { Roles_Auth } from '#lib/modules/auth/Roles_Auth.js'
 
 export const Roles = {
 	Admin: 'admin',
