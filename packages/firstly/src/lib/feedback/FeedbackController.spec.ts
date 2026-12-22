@@ -165,9 +165,18 @@ describe('feedback scope', () => {
 		expect(mutations()).toEqual([])
 	})
 
+	it('labels_filters narrows the scope, create_label stays in it', async () => {
+		const { feedbackOptions } = remult.context
+		feedbackOptions.milestones = { title_filter: '[FB]', labels_filters: ['app'] }
+		github(feedbackIssue)
+		await expect(FeedbackController.reOpen('I1')).rejects.toThrow('not a feedback issue')
+		feedbackOptions.create_label = 'fb'
+		await expect(FeedbackController.reOpen('I1')).resolves.toBe('done')
+	})
+
 	it('closes with labels re-read server-side', async () => {
 		github(feedbackIssue)
-		await FeedbackController.close('I1', [{ id: 'L_EVIL', name: 'evil' }])
+		await FeedbackController.close('I1', [{ id: 'L_OTHER', name: 'other' }])
 		const [close] = mutations()
 		expect(close.variables.inputIssue).toEqual({ id: 'I1', labelIds: ['L_FB'] })
 		expect(close.variables.inputClose).toEqual({ issueId: 'I1' })
@@ -178,7 +187,7 @@ describe('feedback scope', () => {
 		const saved = vi.fn()
 		remult.context.feedbackOptions.saved = saved
 		await FeedbackController.addCommentOnIssue('I1', 999, 'fake', 'b', { page: '/' }, [
-			{ id: 'L_EVIL', name: 'evil' },
+			{ id: 'L_OTHER', name: 'other' },
 		])
 		const [comment] = mutations()
 		expect(comment.variables.inputIssue).toEqual({ id: 'I1', labelIds: ['L_FB'] })

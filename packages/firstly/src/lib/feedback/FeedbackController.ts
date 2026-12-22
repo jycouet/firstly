@@ -99,10 +99,12 @@ function inFeedbackScope(issue: {
 	milestone?: { title: string } | null
 	labels: { nodes: Label[] }
 }) {
-	const labels = remult.context.feedbackOptions.milestones?.labels_filters
+	const { milestones, create_label } = remult.context.feedbackOptions
+	const labels = milestones?.labels_filters
 	return (
 		inFeedbackMilestone(issue.milestone) &&
-		(!labels?.length || issue.labels.nodes.some((l) => labels.includes(l.name)))
+		(!labels?.length ||
+			issue.labels.nodes.some((l) => l.name === create_label || labels.includes(l.name)))
 	)
 }
 
