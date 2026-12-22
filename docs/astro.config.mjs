@@ -74,6 +74,10 @@ export default defineConfig({
 							link: '/docs/modules/mail',
 						},
 						{
+							label: 'MCP query engine',
+							link: '/docs/modules/mcp',
+						},
+						{
 							label: 'SQL Admin',
 							link: '/docs/modules/sql-admin',
 						},

@@ -55,6 +55,11 @@ catalogs:
     playwright: 1.65.2
     vitest: 5.1.2
 
+  # firstly/mcp's optional peers
+  mcp:
+    '@tmcp/adapter-valibot': 0.1.7
+    valibot: 1.6.0
+
   boutique:
     better-auth: 1.7.31
 
