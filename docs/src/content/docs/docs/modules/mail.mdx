@@ -94,7 +94,7 @@ DMARC DNS records to paste into your registrar), grab an API key, then:
 
 ```ts
 // Load RESEND_API_KEY from your framework's env helper:
-//   SvelteKit:   import { RESEND_API_KEY } from '$env/static/private'
+//   SvelteKit:   import { RESEND_API_KEY } from '$app/env/private'
 //   Next / Node: const RESEND_API_KEY = process.env.RESEND_API_KEY!
 
 export const api = remultApi({
@@ -152,7 +152,7 @@ Same deal for `<SqlAdmin />` and any other component shipped from this package.
 </Aside>
 
 Both gate on the `Mail.Admin` role (assigned via the auth boutique's
-`addRolesToUser` helper or `SUPER_ADMIN_EMAILS`). Users without the role see an
+`permissions` on the user or `ROLES_SUPER_ADMIN_EMAILS`). Users without the role see an
 inline notice instead of the form / list, so it's safe to land on a route any
 authenticated user can reach.
 

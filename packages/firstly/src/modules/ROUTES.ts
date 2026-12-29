@@ -10,8 +10,18 @@
  */
 const PAGES = {
   "/": `/`,
+  "/auth": `/auth`,
   "/dialog": `/dialog`,
   "/ff-repo": `/ff-repo`,
+  "/grid": `/grid`,
+  "/grid/menus": `/grid/menus`,
+  "/icon": `/icon`,
+  "/query-repo": `/query-repo`,
+  "/remult-api-server": `/remult-api-server`,
+  "/remult-api-universal": `/remult-api-universal`,
+  "/select": `/select`,
+  "/skin": `/skin`,
+  "/sp": `/sp`,
   "/toast": `/toast`
 }
 
@@ -38,7 +48,7 @@ const LINKS = {
     params = params ?? {}
     params['owner'] = params['owner'] ?? "jycouet"; 
     params['repo'] = params['repo'] ?? "firstly"; 
-    return `https://github.com/${params['owner']}/${params['repo']}`
+    return `https://github.com/${encodeParam(params['owner'])}/${encodeParam(params['repo'])}`
   }
 }
 
@@ -83,6 +93,11 @@ export const appendSp = (
 }
 
 /**
+ * Encode a path param, so a `/` or `?` in a value can't change the url
+ */
+export const encodeParam = (v: unknown) => encodeURIComponent(String(v))
+
+/**
  * get the current search params
  * 
  * Could be use like this:
@@ -115,7 +130,7 @@ export const routes = [
 /**
  * To be used like this: 
  * ```ts
- * import { route } from './ROUTES'
+ * import { route } from '#lib/ROUTES.js'
  * 
  * route('site_id', { id: 1 })
  * ```
@@ -136,7 +151,7 @@ export function route<T extends keyof AllTypes>(key: T, ...params: any[]): strin
 *
 * Full example:
 * ```ts
-* import type { KIT_ROUTES } from '$lib/ROUTES'
+* import type { KIT_ROUTES } from '#lib/ROUTES.js'
 * import { kitRoutes } from 'vite-plugin-kit-routes'
 *
 * kitRoutes<KIT_ROUTES>({
@@ -147,7 +162,7 @@ export function route<T extends keyof AllTypes>(key: T, ...params: any[]): strin
 * ```
 */
 export type KIT_ROUTES = {
-  PAGES: { '/': never, '/dialog': never, '/ff-repo': never, '/toast': never }
+  PAGES: { '/': never, '/auth': never, '/dialog': never, '/ff-repo': never, '/grid': never, '/grid/menus': never, '/icon': never, '/query-repo': never, '/remult-api-server': never, '/remult-api-universal': never, '/select': never, '/skin': never, '/sp': never, '/toast': never }
   SERVERS: Record<string, never>
   ACTIONS: Record<string, never>
   LINKS: { 'remult_admin': never, 'github': 'owner' | 'repo' }

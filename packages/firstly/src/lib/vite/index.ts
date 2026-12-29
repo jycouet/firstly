@@ -36,16 +36,20 @@ export function firstly<KIT_ROUTES extends RouteMappings>(options?: {
 	// 	},
 	// })
 
+	p.push({
+		name: 'vite-plugin-firstly',
+		// Oxc leaves remult's decorators raw unless it finds experimentalDecorators in a tsconfig
+		config: () => ({ oxc: { decorator: { legacy: true } } }),
+	})
+
 	p.push(
 		kitRoutes<KIT_ROUTES>({
-			...(options?.kitRoutes ?? {}),
-			...{
-				format_page_route_id: true,
-				logs: {
-					post_update_run: false,
-					update: false,
-					...options?.kitRoutes?.logs,
-				},
+			format_page_route_id: true,
+			...options?.kitRoutes,
+			logs: {
+				post_update_run: false,
+				update: false,
+				...options?.kitRoutes?.logs,
 			},
 		}),
 	)
@@ -65,7 +69,12 @@ export function firstly<KIT_ROUTES extends RouteMappings>(options?: {
 				},
 			],
 			debug: options?.stripper?.debug ?? false,
-			nullify: options?.stripper?.nullify ?? ['$env/static/private', '$env/dynamic/private'],
+			nullify: options?.stripper?.nullify ?? [
+				'$app/env/private',
+				// deprecated by Kit 3, but still resolvable
+				'$env/static/private',
+				'$env/dynamic/private',
+			],
 		}),
 	)
 

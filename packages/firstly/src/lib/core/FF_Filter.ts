@@ -1,6 +1,11 @@
-import { remult } from 'remult'
+import { remult, repo } from 'remult'
+import type { ClassType, EntityFilter } from 'remult'
 
 import { containsWords } from './containsWords.js'
+import { namedFilterMember } from './namedFilter.js'
+
+// Never `[undefined]`: a null in `$in` matches `is null`, exposing ownerless rows to anonymous users.
+const ownerFilter = (col: string) => ({ [col]: remult.user?.id ? [remult.user.id] : [] }) as any
 
 /**
  * Filter helpers that build a remult `EntityFilter`.
@@ -17,8 +22,8 @@ export const FF_Filter = {
 	/**
 	 * Prefilter rows where `col` equals the current user id.
 	 *
-	 * `col` defaults to `'userId'` if omitted. When anonymous, yields
-	 * `IN (NULL)` which matches nothing.
+	 * `col` defaults to `'userId'` if omitted. When anonymous, matches nothing
+	 * (not even rows with a null owner).
 	 *
 	 * @example
 	 * Owner-only prefilter (typed):
@@ -34,8 +39,7 @@ export const FF_Filter = {
 	 * For "admin sees all, others see only their own", prefer
 	 * `FF_Filter.ownerOr` instead of inlining the combination yourself.
 	 */
-	owner: <T>(col: keyof T & string = 'userId' as keyof T & string) =>
-		({ [col]: [remult.user?.id] }) as any,
+	owner: <T>(col: keyof T & string = 'userId' as keyof T & string) => ownerFilter(col),
 
 	/**
 	 * Prefilter that returns `{}` (no filter) when the current user has any of
@@ -48,7 +52,7 @@ export const FF_Filter = {
 	 * Admin sees all, others only their own (typed):
 	 * ```ts
 	 * import { FF_Entity, FF_Filter } from 'firstly'
-	 * import { Roles } from '$lib/roles'
+	 * import { Roles } from '#lib/roles.js'
 	 *
 	 * \@FF_Entity<Task>('tasks', {
 	 *   apiPrefilter: () => FF_Filter.ownerOr<Task>({ roles: [Roles.Admin] }),
@@ -64,7 +68,7 @@ export const FF_Filter = {
 		roles: string[]
 	}) => {
 		if (roles.some((r) => remult.isAllowed(r))) return {} as any
-		return { [col]: [remult.user?.id] } as any
+		return ownerFilter(col)
 	},
 
 	/**
@@ -80,4 +84,15 @@ export const FF_Filter = {
 	 * ```
 	 */
 	containsWords,
+
+	/** The `where` of a named filter of the entity: `FF_Filter.named(Ticket, 'mine', true)`. */
+	named: <E>(entity: ClassType<E>, name: string, arg: boolean | string[]): EntityFilter<E> => {
+		const custom = (entity as unknown as Record<string, unknown>)[namedFilterMember(name)]
+		// never "no filter": a filter that matches every row is worse than an error
+		if (typeof custom !== 'function')
+			throw new Error(
+				`${repo(entity).metadata.key}: no filter named "${name}". Named filters need @FF_Entity.`,
+			)
+		return (custom as (arg: boolean | string[]) => EntityFilter<E>)(arg)
+	},
 }

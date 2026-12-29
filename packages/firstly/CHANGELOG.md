@@ -1,5 +1,198 @@
 # firstly
 
+## 0.23.1
+
+### Patch Changes
+
+- [#517](https://github.com/jycouet/firstly/pull/517) [`f59f2f4`](https://github.com/jycouet/firstly/commit/f59f2f432a506a02f9445d78073a5dd2512f115c) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Grid` fits its box more often, loading included: a snippet column is sized by what it prints, names fold on two lines before the table scrolls sideways, names are measured with the skin's case and letter spacing, no 96px floor per column. The sideways scrollbar is drawn on macOS. `skeletonRows` defaults to 25
+
+- [#512](https://github.com/jycouet/firstly/pull/512) [`5b62a00`](https://github.com/jycouet/firstly/commit/5b62a00adae865eb16e9bef9424cb07a1d711d67) Thanks [@jycouet](https://github.com/jycouet)! - bump `vite-plugin-kit-routes` to `^1.2.0` (path params are now encoded: pass raw values to `route()`) and `@ui-sdk/*` to `0.1.0-beta.25`
+
+- [#522](https://github.com/jycouet/firstly/pull/522) [`c50ebee`](https://github.com/jycouet/firstly/commit/c50ebeeceae1ef35941f24a96695560de6dbe2c7) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Grid` relation filter lists its values in the relation's order (`findOptions.orderBy`, else the target's `defaultOrderBy`, else its caption field), 10 at a time with `Show more` and `10 / 57` under the list. `relationOptions` uses the same order
+
+## 0.23.0
+
+### Minor Changes
+
+- [#508](https://github.com/jycouet/firstly/pull/508) [`b99e5f2`](https://github.com/jycouet/firstly/commit/b99e5f28eb7c4e7db78050a5dc72fb112db2d7e2) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Grid` with search, filters, views, sort and sums, and the `FF_Config.grid.openForm` seam for your own form
+  
+  Its labels are English: translate them through `FF_Config.messages.grid`.
+  
+  Named filters: an entity declares `filters` with no field behind them, a grid shows one as a slot or a 3-state key (`{ filter: 'mine', key: true }`), and `FF_Filter.named(Entity, 'mine', true)` gives its `where`. Needs `@FF_Entity`.
+  
+  `writeParams` writes the grid's view, search and filters back to the link (`paramKeys` renames `view` and `search`, `paramOf` gives one filter as a link says it).
+  
+  `level` indents a tree, `rowMenu` gives each row its own menu, `createMenu` turns the `+` into a menu (shown whatever the insert rights: each item says itself whether it is disabled).
+  
+  A menu too wide for the screen stays inside it: a long `hint` goes under its caption.
+  
+  A paginated `ff().many()` keeps the pages it has loaded after a write.
+  
+  `ffConfig`, `setFFConfig` and the config types are typed again in the published package.
+  
+  Breaking:
+  
+  - the `data-ff-grid*` hooks and the bundled grid skin are gone: import `firstly/svelte/skin.css`
+  - the "More" button is replaced by loading on scroll
+  - the boutique `App_Grid` is removed: use `FF_Grid`
+
+- [#508](https://github.com/jycouet/firstly/pull/508) [`b99e5f2`](https://github.com/jycouet/firstly/commit/b99e5f28eb7c4e7db78050a5dc72fb112db2d7e2) Thanks [@jycouet](https://github.com/jycouet)! - `firstly/svelte/skin.css`: the default skin as `--ff-*` variables and `ff-*` classes, with the look of `FF_Select` and `FF_DateInput`
+
+## 0.22.0
+
+### Minor Changes
+
+- [#503](https://github.com/jycouet/firstly/pull/503) [`cf396fb`](https://github.com/jycouet/firstly/commit/cf396fb358a30704c04813b286ee8d53305b8771) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Select` multiple: no more chips, the selection reads as one line, as many captions as fit then `+N`; the list's checks toggle.
+
+## 0.21.0
+
+### Minor Changes
+
+- [#501](https://github.com/jycouet/firstly/pull/501) [`3db0dcc`](https://github.com/jycouet/firstly/commit/3db0dcc37068333f7c834a348264a00fe0edf66a) Thanks [@jycouet](https://github.com/jycouet)! - `FF_MenuItem.hint`: muted text on the right of an item, e.g. why it is disabled.
+
+## 0.20.3
+
+### Patch Changes
+
+- [#499](https://github.com/jycouet/firstly/pull/499) [`9197385`](https://github.com/jycouet/firstly/commit/91973856b7d26517cfaba1a9d87cfc89edab82c3) Thanks [@jycouet](https://github.com/jycouet)! - fix(FF_DateInput): a click selects the part under it, digits replace it then move on to the next part (`4` as a day is `04`), left and right arrows move from part to part. Shift or PageUp/PageDown step a week on the day.
+
+## 0.20.2
+
+### Patch Changes
+
+- [#498](https://github.com/jycouet/firstly/pull/498) [`6121d1e`](https://github.com/jycouet/firstly/commit/6121d1e7c8164e146b9b2107ccc385871d506b67) Thanks [@jycouet](https://github.com/jycouet)! - fix(FF_DateInput): editing one part of a written day no longer shifts digits into the next part (`07/12/2026`, two backspaces gave `12/20/26`; a digit typed after the `7` saved year 1220). Typing in a full part starts it over, Backspace/Delete step over a separator. New `editDayField` in `firstly/formats`.
+
+- [#496](https://github.com/jycouet/firstly/pull/496) [`f25a416`](https://github.com/jycouet/firstly/commit/f25a416320aea3ff2601e58d6c749207dd95ccde) Thanks [@jycouet](https://github.com/jycouet)! - fix(docs): date page builds again (`<->` in the helpers table broke MDX)
+
+## 0.20.1
+
+### Patch Changes
+
+- [#494](https://github.com/jycouet/firstly/pull/494) [`bead59d`](https://github.com/jycouet/firstly/commit/bead59d8e2e3af0b0a6420c016a1956f9d457d8d) Thanks [@jycouet](https://github.com/jycouet)! - fix(cell): sibling cells stay top-aligned (`Middle*` content align no longer centres cells of uneven height)
+
+## 0.20.0
+
+### Minor Changes
+
+- [#489](https://github.com/jycouet/firstly/pull/489) [`5de5fbb`](https://github.com/jycouet/firstly/commit/5de5fbb647e505568201cc7860250e5a7d73e02e) Thanks [@jycouet](https://github.com/jycouet)! - feat(cell): `visible: (row) => boolean` on a cell hides it in `GroupFields` live on the draft, `--ff-spacing-y` sets the cell's vertical padding apart from `--ff-spacing`, and label + error align on their text baseline.
+
+- [#490](https://github.com/jycouet/firstly/pull/490) [`8fbd1b8`](https://github.com/jycouet/firstly/commit/8fbd1b893450a679450be9e44e49fb3ab3198146) Thanks [@jycouet](https://github.com/jycouet)! - feat(dialog): titled dialog. `show`/`open` take `title`, `class` and `remove` (a delete key on the title line); a body adds title-line keys with `dialogTitleActions(snippet)`. New `<FF_DialogActions>` cancel / save footer, skinnable via `<FF_Config dialog={{ actions }}>`, labels from `messages.cancel` / `messages.save`.
+
+### Patch Changes
+
+- [#492](https://github.com/jycouet/firstly/pull/492) [`ff839e6`](https://github.com/jycouet/firstly/commit/ff839e6093789781b447cc6b5460460e0f2baae8) Thanks [@jycouet](https://github.com/jycouet)! - fix: `<FF_Config>` forwards `date` (the `FF_DateInput` default locale)
+
+## 0.19.0
+
+### Minor Changes
+
+- [#487](https://github.com/jycouet/firstly/pull/487) [`21f1642`](https://github.com/jycouet/firstly/commit/21f1642345f869e1083e26f41b45ec3cb5a3efc7) Thanks [@jycouet](https://github.com/jycouet)! - feat: the default confirm cancels with a ✕ top-right instead of a cancel button. The ✕ takes the initial focus, so Enter no longer confirms on open.
+
+- [#485](https://github.com/jycouet/firstly/pull/485) [`aef27cd`](https://github.com/jycouet/firstly/commit/aef27cda9c6e0bb2977362ebe03ded133ef18f51) Thanks [@jycouet](https://github.com/jycouet)! - - `FF_DateInput` (`firstly/svelte`): a day typed in the locale's order, taken as soon as it is complete; arrow keys step the part under the caret and announce on blur. Default cell input for `Fields.dateOnly`.
+  - `firstly/formats`: day and time field helpers (`formatDayField`, `parseDayField`, `maskDayField`, `parseTimeField`, ...) and locale/zone helpers (`resolveDateLocale`, `todayIn`, `instantFromWallClock`, ...).
+
+- [#486](https://github.com/jycouet/firstly/pull/486) [`05a856a`](https://github.com/jycouet/firstly/commit/05a856a311996ae71db7eb8ec530ffa8637c5702) Thanks [@jycouet](https://github.com/jycouet)! - feat(mail): refreshed default mail template. Renders in Outlook desktop, Gmail, Apple Mail and on mobile, supports dark mode, adds a preheader from the first section, and picks readable text on light brand colors. Same `toHtml` inputs.
+
+## 0.18.0
+
+### Minor Changes
+
+- [#483](https://github.com/jycouet/firstly/pull/483) [`673ffb1`](https://github.com/jycouet/firstly/commit/673ffb1fe46d40efa1dd6ed62a4c3c15c9379c45) Thanks [@jycouet](https://github.com/jycouet)! - feat: `FF_Fields.currency` / `FF_Fields.percent`, `persisted(key, defaults)`, `dialog.confirmDelete(topic?)` (labels in `<FF_Config messages.delete>`, also used by `confirmRemove`), dark toast tones.
+  
+  `displayPercent(value, { locale?, digits? })` is locale-aware (`fr` stays the default) and dashes `null`. `FieldOptions` gains `suffix`, `suffixWithS`, `suffixEdit`, `suffixEditWithS` and `step`.
+
+## 0.17.0
+
+### Minor Changes
+
+- [#479](https://github.com/jycouet/firstly/pull/479) [`5fa220e`](https://github.com/jycouet/firstly/commit/5fa220e346883c8e21a02300a38cb87d13aea278) Thanks [@jycouet](https://github.com/jycouet)! - feat(ff): `ff(E).draft(row?)`, per-field `errors`, `save(write?)` / `run(op)`, and same-row refresh: a save or delete through any handle refreshes the other handles showing that row (`onRowChanged` / `isRowWatched` for views outside `ff`).
+  
+  BREAKING: writes never throw. `save()` resolves the row or `undefined`, `delete()` / `remove()` resolve `true` / `false`; check the result instead of `try / catch`. `error` no longer carries field messages, read `errors.<field>`. A `one` no longer re-fetches after its own save.
+
+## 0.16.2
+
+### Patch Changes
+
+- [#477](https://github.com/jycouet/firstly/pull/477) [`bcb2ebf`](https://github.com/jycouet/firstly/commit/bcb2ebf946a0fd09e14d6a51e8334494db0f3cbc) Thanks [@jycouet](https://github.com/jycouet)! - fix(grid): toOne relations are editable cells, not computed ones. `buildCells` default cells show a toOne in place of its key, `GroupFields` shows computed cells as values in edit mode, and `isComputedField` is exported.
+
+## 0.16.1
+
+### Patch Changes
+
+- [#473](https://github.com/jycouet/firstly/pull/473) [`b99330b`](https://github.com/jycouet/firstly/commit/b99330b096da01658d34eb9e9ea97e180ee2b454) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Select`: a preset value with `loadOptions` shows its caption once loaded
+
+## 0.16.0
+
+### Minor Changes
+
+- [#432](https://github.com/jycouet/firstly/pull/432) [`b730821`](https://github.com/jycouet/firstly/commit/b730821b3b57d354a30570fcf7d143c8ab4ec02d) Thanks [@jycouet](https://github.com/jycouet)! - BREAKING: `dialog` and `toast` render on ui-sdk (svelte-sonner dropped). Focus returns to each layer's opener, confirm is a real `alertdialog`. Custom skins use the re-exported `FF_Dialog*` / `FF_AlertDialog*` parts, `ffAutofocus` / `ffTrapFocus` are removed, `<FF_Config toast>` takes ui-sdk region options.
+
+- [#432](https://github.com/jycouet/firstly/pull/432) [`b730821`](https://github.com/jycouet/firstly/commit/b730821b3b57d354a30570fcf7d143c8ab4ec02d) Thanks [@jycouet](https://github.com/jycouet)! - feat: `FF_Select` (single, multiple with chips, server search, create) and `FF_Menu`, plus `firstly/svelte/layer.css` to import first in the app stylesheet
+
+### Patch Changes
+
+- [#460](https://github.com/jycouet/firstly/pull/460) [`2da2f88`](https://github.com/jycouet/firstly/commit/2da2f88ced960f78447e808edd8771d52fa8affc) Thanks [@jycouet](https://github.com/jycouet)! - feat(feedback): attach pictures and videos - `FeedbackController.uploadAttachment`, `attachments` arg on `createIssue` / `addCommentOnIssue`, helpers in `firstly/feedback`, `uploadGithubAttachment` in `firstly/feedback/server`, `FeedbackAttachmentPicker` in `firstly/feedback/svelte`
+
+- [#465](https://github.com/jycouet/firstly/pull/465) [`b28e32c`](https://github.com/jycouet/firstly/commit/b28e32ccd8e23641a49f0f4bcb4c5a6082208cfb) Thanks [@jycouet](https://github.com/jycouet)! - - `stackHandleClientError`: the base masks only `unknown` errors, `error()` and framework errors keep their message
+  - `withStaleDeployReload`: refetch failed chunks with `cache: 'reload'` before reloading, so a cached chunk 404 doesn't survive the reload
+  - `handleCaching`: docs say what it actually sees (not `/_app/*`), plus a CDN note
+
+- [#463](https://github.com/jycouet/firstly/pull/463) [`b532e07`](https://github.com/jycouet/firstly/commit/b532e0738c333f05dfa777073d91bd3f30d978d8) Thanks [@jycouet](https://github.com/jycouet)! - fix: `@layerstack/utils` is no longer a dependency (only the demo used it)
+
+- [#464](https://github.com/jycouet/firstly/pull/464) [`e012b07`](https://github.com/jycouet/firstly/commit/e012b07b488d6c3a47497e35d1b4a26a4f4a0aa9) Thanks [@jycouet](https://github.com/jycouet)! - `<SqlTokens />`: after mint, copy a message without the token (agent asks for it through a secret prompt) plus the token alone, or one message with the token
+
+## 0.15.0
+
+### Minor Changes
+
+- [#435](https://github.com/jycouet/firstly/pull/435) [`cee0dd2`](https://github.com/jycouet/firstly/commit/cee0dd29f261742fa254cf375a8bae52eb5e0984) Thanks [@jycouet](https://github.com/jycouet)! - `ff-sql-opt` CLI: picks Postgres indexes from captured queries with EXPLAIN evidence, ranked by real impact (calls x ms saved, per route and page). Capture with `withSqlCapture` from `firstly/sqlOptimizer/server`.
+
+### Patch Changes
+
+- [#448](https://github.com/jycouet/firstly/pull/448) [`e873330`](https://github.com/jycouet/firstly/commit/e873330cefc87a6ee99d62085c0d8aa951bf2518) Thanks [@jycouet](https://github.com/jycouet)! - fix(feedback): a failed metadata comment no longer fails `createIssue` / `addCommentOnIssue`, GitHub errors without `data` throw a clear error
+
+- [#446](https://github.com/jycouet/firstly/pull/446) [`aa3dd22`](https://github.com/jycouet/firstly/commit/aa3dd229b4097ee2da44e764ce38273b3a199544) Thanks [@jycouet](https://github.com/jycouet)! - Bump `@kitql/helpers` to ^0.9.0, `vite-plugin-kit-routes` to ^1.1.3 and `vite-plugin-stripper` to ^0.11.0
+
+- [#445](https://github.com/jycouet/firstly/pull/445) [`4d67d08`](https://github.com/jycouet/firstly/commit/4d67d08988c2784fa45b7aa8a385dfd4edcc17bb) Thanks [@jycouet](https://github.com/jycouet)! - fix(FF_Filter): `owner` / `ownerOr` match nothing when anonymous, no longer rows with a null owner
+
+## 0.14.0
+
+### Minor Changes
+
+- [#433](https://github.com/jycouet/firstly/pull/433) [`e955c89`](https://github.com/jycouet/firstly/commit/e955c89630440451d19d2ac3f7ed6d9b0ff65c0c) Thanks [@jycouet](https://github.com/jycouet)! - feat(grid): ship the default skin in `@layer firstly` so consumer utilities win. With Tailwind v4, declare `@layer theme, base, firstly, components, utilities;` before `@import 'tailwindcss'`.
+
+- [#418](https://github.com/jycouet/firstly/pull/418) [`87284a5`](https://github.com/jycouet/firstly/commit/87284a5b460c8011ca998b6dd03682a8877af5e8) Thanks [@jycouet](https://github.com/jycouet)! - Requires remult >= 3.5. sqlAdmin drift: index builders and relation index coverage follow remult `NullSort.order`, with `NULLS FIRST` on `allowNull` columns when `asc` is `NULLS FIRST`, and drop the other `X` / `X_NF` variant so the index swaps. `nullSort` overrides.
+
+## 0.13.0
+
+### Minor Changes
+
+- [#428](https://github.com/jycouet/firstly/pull/428) [`6733f6c`](https://github.com/jycouet/firstly/commit/6733f6caebf91f04f5f7554c4ca487950e19bd16) Thanks [@jycouet](https://github.com/jycouet)! - `<Icon>` (Svelte 5) also draws Lucide icon nodes (`data={Skull}` from `lucide`, stroke-drawn, `strokeWidth`), so it can replace `@lucide/svelte`. Server rendering defaults to `'sprite'`: each distinct icon once as a `<symbol>` + a `<use>` per occurrence. App defaults go in `<FF_Config icon={{ ssr, strokeWidth }}>` (`ssr: false` for the old empty box).
+  
+  BREAKING: `LibIcon_*` are redrawn in Lucide style and are now `IconNode`s instead of path strings (except `LibIcon_Man`, `LibIcon_Woman`, `LibIcon_Empty`). `@mdi/js` is no longer a dependency. An `<Icon>` without `caption` is `aria-hidden`. Server-rendered icons are drawn (sprite) instead of an empty box.
+
+## 0.12.1
+
+### Patch Changes
+
+- [#426](https://github.com/jycouet/firstly/pull/426) [`db738bc`](https://github.com/jycouet/firstly/commit/db738bc528347794a9d0b516b6c892cc0a850970) Thanks [@jycouet](https://github.com/jycouet)! - `firstly({ kitRoutes })` options now win over firstly's defaults: `format_page_route_id: false` keeps route keys without their groups.
+
+## 0.12.0
+
+### Minor Changes
+
+- [#419](https://github.com/jycouet/firstly/pull/419) [`16cfc80`](https://github.com/jycouet/firstly/commit/16cfc808e55e7cdb275020052c6207a16b12ab66) Thanks [@jycouet](https://github.com/jycouet)! - `FF_Grid`: first sort click is `desc` for Date/Number columns (`asc` otherwise), override per cell with `firstSort`. On landing, the header arrow also reflects the entity `defaultOrderBy`.
+
+- [#405](https://github.com/jycouet/firstly/pull/405) [`5324a64`](https://github.com/jycouet/firstly/commit/5324a6471fb20fdca6a6fb16970d2235192e0431) Thanks [@jycouet](https://github.com/jycouet)! - Add experimental `queryRepo` (`firstly/svelte/query`): `$derived(await queryRepo(E).find())` with API rules on SSR, no query on hydration, and plain `repo(E)` writes refreshing it.
+
+- [#406](https://github.com/jycouet/firstly/pull/406) [`b2f1664`](https://github.com/jycouet/firstly/commit/b2f1664429490ebb989e4dbd8c0002b0cf6e2b37) Thanks [@jycouet](https://github.com/jycouet)! - New `reloadOnStaleChunk()` for `hooks.client`: a failed lazy import in a component reloads when a new version is deployed.
+
+- [#406](https://github.com/jycouet/firstly/pull/406) [`dac5a18`](https://github.com/jycouet/firstly/commit/dac5a18c2164bb5bedd7bd729ba74cabee57fa26) Thanks [@jycouet](https://github.com/jycouet)! - SvelteKit 3 only (Node 22.17+), stay on `0.11.x` for Kit 2. `SP` navigates with `replace: true, reset: false`: `keepFocus` and `noScroll` in `gotoOpts` now throw, use `reset`. `firstly()` sets legacy decorators and nullifies `$app/env/private` on the client. `withStaleDeployReload` reads Kit 3's `handleError` input and skips preloads.
+
+### Patch Changes
+
+- [#425](https://github.com/jycouet/firstly/pull/425) [`59d01d6`](https://github.com/jycouet/firstly/commit/59d01d6f6e862b24b50853820bdac782b2dad64d) Thanks [@jycouet](https://github.com/jycouet)! - `SP.computing` stays `true` until the navigation lands, not just until `goto` is called.
+
 ## 0.11.0
 
 ### Minor Changes

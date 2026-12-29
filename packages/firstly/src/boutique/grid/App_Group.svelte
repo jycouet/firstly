@@ -5,14 +5,7 @@
 
 	import { repo } from 'remult'
 	import type { ClassType, EntityFilter } from 'remult'
-	import {
-		dialog,
-		errorMessage,
-		ff,
-		GroupFields,
-		type CellInput,
-		type HubConfig,
-	} from 'firstly/svelte'
+	import { dialog, ff, GroupFields, type CellInput, type HubConfig } from 'firstly/svelte'
 
 	type Props = {
 		entity: ClassType<T>
@@ -31,22 +24,9 @@
 	const groupCells = $derived(cells ?? hub.cells)
 	const r = untrack(() => ff(entity).one(() => ({ where: where ?? hub.where })))
 
-	let errors = $state<Record<string, string | undefined>>({})
-	let formError = $state('')
-
 	async function save() {
-		try {
-			const saved = await r.save()
-			errors = {}
-			formError = ''
-			onsaved?.(saved)
-		} catch (err) {
-			// per-field errors come from modelState (shown beside each field); only surface a
-			// form-level message for errors that aren't tied to a field.
-			const ms = (err as { modelState?: Record<string, string> })?.modelState
-			errors = ms ?? {}
-			formError = ms ? '' : errorMessage(err)
-		}
+		const saved = await r.save()
+		if (saved) onsaved?.(saved)
 	}
 	async function del() {
 		const res = await dialog.confirm('Delete this record?', { danger: true })
@@ -62,8 +42,8 @@
 		draft={r.item}
 		cells={groupCells}
 		{mode}
-		{errors}
-		error={formError}
+		errors={r.errors}
+		error={r.error}
 		busy={r.isWriting}
 		canSave={r.meta.apiUpdateAllowed(r.item)}
 		onsave={save}

@@ -1,10 +1,11 @@
 {
   "name": "firstly",
-  "version": "0.11.0",
+  "version": "0.23.1",
   "type": "module",
   "description": "Firstly, an opinionated Remult setup!",
   "bin": {
-    "ff-sql": "./bin/ff-sql.js"
+    "ff-sql": "./bin/ff-sql.js",
+    "ff-sql-opt": "./bin/ff-sql-opt.js"
   },
   "funding": "https://github.com/sponsors/jycouet",
   "homepage": "https://firstly.fun/",
@@ -15,7 +16,12 @@
   },
   "license": "MIT",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.17"
+  },
+  "imports": {
+    "#lib": "./src/lib/index.ts",
+    "#lib/*": "./src/lib/*",
+    "#modules/*": "./src/modules/*"
   },
   "scripts": {
     "prepare": "svelte-kit sync",
@@ -26,17 +32,18 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "check:w": "svelte-check --tsconfig ./tsconfig.json --watch",
     "//// ---- TEST ---- ////": "",
-    "test:e2e": "CI=true PORT=4142 playwright test",
-    "test:unit": "TZ=Europe/Paris vitest",
-    "test:unit:ci": "TZ=Europe/Paris vitest run",
+    "test:e2e": "playwright test",
+    "test:unit": "vitest",
+    "test:unit:ci": "vitest run",
+    "test:mutation": "stryker run",
     "//// ---- PROD ---- ////": "",
     "compile": "vite build && npm run package && node ./scripts/package.js",
     "package": "svelte-package",
     "//// ---- THE END ---- ////": ""
   },
   "peerDependencies": {
-    "@sveltejs/kit": ">=1.0.0 <4.0.0 || ^3.0.0-next.0",
-    "remult": ">=3.3.7",
+    "@sveltejs/kit": "^3.0.0",
+    "remult": ">=3.5.0-next.1",
     "svelte": ">=5"
   },
   "peerDependenciesMeta": {
@@ -51,33 +58,47 @@
     }
   },
   "devDependencies": {
+    "@layerstack/utils": "catalog:testing",
+    "@kitql/postgres": "catalog:db",
+    "@mdi/js": "catalog:testing",
+    "@stryker-mutator/core": "catalog:testing",
+    "@stryker-mutator/vitest-runner": "catalog:testing",
     "@sveltejs/adapter-node": "catalog:sveltekit",
     "@sveltejs/kit": "catalog:sveltekit",
     "@sveltejs/package": "catalog:sveltekit",
+    "@sveltejs/vite-devtools-svelte": "catalog:devtools",
     "@sveltejs/vite-plugin-svelte": "catalog:sveltekit",
     "@tailwindcss/vite": "catalog:ui",
+    "@types/pg": "catalog:db",
     "@typescript/native-preview": "catalog:tooling",
-    "@vitest/browser": "catalog:testing",
+    "@vitejs/devtools": "catalog:devtools",
+    "@vitejs/devtools-rolldown": "catalog:devtools",
+    "@vitejs/devtools-vite": "catalog:devtools",
+    "@vitejs/devtools-vitest": "catalog:devtools",
+    "@vitest/browser-playwright": "catalog:testing",
+    "better-auth": "catalog:boutique",
     "eslint": "catalog:kitql",
+    "lucide": "catalog:testing",
+    "pg": "catalog:db",
     "playwright": "catalog:testing",
     "remult": "catalog:best",
     "svelte": "catalog:svelte",
     "svelte-check": "catalog:svelte",
     "tailwindcss": "catalog:ui",
     "tslib": "catalog:tooling",
+    "typescript": "catalog:tooling",
     "vite": "catalog:tooling",
     "vitest": "catalog:testing"
   },
   "dependencies": {
     "@kitql/helpers": "catalog:lib-dep-publish",
-    "@layerstack/utils": "catalog:lib-dep-publish",
-    "@mdi/js": "catalog:lib-dep-publish",
     "@types/nodemailer": "catalog:lib-dep-publish",
     "clsx": "catalog:lib-dep-publish",
     "cron": "catalog:lib-dep-publish",
     "esm-env": "catalog:lib-dep-publish",
     "nodemailer": "catalog:lib-dep-publish",
-    "svelte-sonner": "catalog:lib-dep-publish",
+    "@ui-sdk/core": "catalog:lib-dep-publish",
+    "@ui-sdk/svelte": "catalog:lib-dep-publish",
     "tailwind-merge": "catalog:lib-dep-publish",
     "vite-plugin-kit-routes": "catalog:lib-dep-publish",
     "vite-plugin-stripper": "catalog:lib-dep-publish"
@@ -98,10 +119,17 @@
       "svelte": "./esm/svelte/index.js",
       "default": "./esm/svelte/index.js"
     },
+    "./svelte/query": {
+      "types": "./esm/svelte/query/index.svelte.d.ts",
+      "svelte": "./esm/svelte/query/index.svelte.js",
+      "default": "./esm/svelte/query/index.svelte.js"
+    },
     "./svelte/server": {
       "types": "./esm/svelte/server/index.d.ts",
       "default": "./esm/svelte/server/index.js"
     },
+    "./svelte/layer.css": "./esm/svelte/layer.css",
+    "./svelte/skin.css": "./esm/svelte/skin.css",
     "./vite": {
       "types": "./esm/vite/index.d.ts",
       "default": "./esm/vite/index.js"
@@ -134,6 +162,11 @@
       "types": "./esm/feedback/server/index.d.ts",
       "default": "./esm/feedback/server/index.js"
     },
+    "./feedback/svelte": {
+      "types": "./esm/feedback/svelte/index.d.ts",
+      "svelte": "./esm/feedback/svelte/index.js",
+      "default": "./esm/feedback/svelte/index.js"
+    },
     "./mail": {
       "types": "./esm/mail/index.d.ts",
       "svelte": "./esm/mail/index.js",
@@ -159,6 +192,10 @@
     "./sqlAdmin/server": {
       "types": "./esm/sqlAdmin/server/index.d.ts",
       "default": "./esm/sqlAdmin/server/index.js"
+    },
+    "./sqlOptimizer/server": {
+      "types": "./esm/sqlOptimizer/server/index.d.ts",
+      "default": "./esm/sqlOptimizer/server/index.js"
     }
   },
   "files": [

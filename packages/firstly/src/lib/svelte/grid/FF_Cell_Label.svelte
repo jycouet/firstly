@@ -19,16 +19,19 @@
 		class={config.class}
 		style={getStyle(config)}
 	>
+		<!-- one flex item, so a wrapping caption keeps its trailing marker (e.g. required *) inline -->
 		<!-- eslint-disable-next-line svelte/no-at-html-tags -- trusted, app-authored caption -->
-		{@html elementProps?.html}
+		<span>{@html elementProps?.html}</span>
 	</label>
 {/if}
 
 <style>
-	[data-ff-cell-label] {
-		display: block;
-		max-width: 100%;
-		min-width: 0;
-		overflow-wrap: anywhere;
+	@layer firstly {
+		[data-ff-cell-label] {
+			display: block;
+			max-width: 100%;
+			min-width: 0;
+			overflow-wrap: anywhere;
+		}
 	}
 </style>

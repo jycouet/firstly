@@ -1,0 +1,2 @@
+/* Import first in the app's global stylesheet: declares ui-sdk's layer before every other one, so app styles win. */
+@import '@ui-sdk/core/layer.css';

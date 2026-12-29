@@ -1,7 +1,7 @@
 <script lang="ts" generics="E">
 	// Published cell-value renderer: the ONE place that turns a resolved Cell + row into output.
 	// Render order: cellSnippet → component (props + rowToProps) → field_link <a> → displayCell.
-	// Reused by the boutique FF_Grid and any app's own App_Grid, so the component+props escape is free.
+	// Reused by FF_Grid and any app's own grid, so the component+props escape is free.
 	// resolveCellComponent returns the Component synchronously for eager `() => Comp` thunks (so
 	// {#await} renders straight through, no flash) and a Promise for lazy `() => import(...)` thunks.
 	import { displayCell } from './buildCells.js'

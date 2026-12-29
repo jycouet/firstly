@@ -1,6 +1,13 @@
 import { Allow, BackendMethod, EntityError, remult } from 'remult'
 import { stry } from '@kitql/helpers'
 
+import {
+	ATTACHMENT_MAX_MB,
+	ATTACHMENT_TYPES,
+	withAttachments,
+	type FeedbackAttachment,
+} from './attachments'
+
 async function getGitHub(query: string, variables?: Record<string, any>) {
 	if (import.meta.env.SSR) {
 		if (!remult.context.feedbackOptions.GITHUB_API_TOKEN) {
@@ -8,27 +15,38 @@ async function getGitHub(query: string, variables?: Record<string, any>) {
 			throw new EntityError({ message: 'Feedback module not well configured' })
 		}
 
-		try {
-			const headers: Headers = new Headers({
-				Authorization: 'Bearer ' + remult.context.feedbackOptions.GITHUB_API_TOKEN,
-				'Content-Type': 'application/json',
-			})
-			const body = stry({ query, variables }, 0)
-			const GITHUB_GRAPHQL_ENDPOINT = 'https://api.github.com/graphql'
-			const response = await fetch(GITHUB_GRAPHQL_ENDPOINT, { method: 'POST', headers, body })
-			const result = await response.json()
-			if (result.errors) {
-				console.error(`result ERRORS`, body, stry(result))
-			}
-			return result.data
-		} catch (error) {
-			console.error(`error`, error)
+		const headers: Headers = new Headers({
+			Authorization: 'Bearer ' + remult.context.feedbackOptions.GITHUB_API_TOKEN,
+			'Content-Type': 'application/json',
+		})
+		const body = stry({ query, variables }, 0)
+		const GITHUB_GRAPHQL_ENDPOINT = 'https://api.github.com/graphql'
+		const response = await fetch(GITHUB_GRAPHQL_ENDPOINT, { method: 'POST', headers, body })
+		const result = await response.json().catch(() => ({}))
+		if (!response.ok || result.errors) {
+			console.error(`GitHub ${response.status}`, body, stry(result))
 		}
+		// Rate limits (403) and outages come back without `data`: fail loud, not with a TypeError later.
+		if (!result.data) {
+			throw new EntityError({ message: `GitHub request failed (${response.status})` })
+		}
+		return result.data
 	}
 	return null
 }
 
+// Best-effort: the issue or comment already exists, a lost metadata comment must not fail the call.
 async function addMetaData(issueId: string, obj: Record<string, any>) {
+	if (import.meta.env.SSR) {
+		try {
+			await addMinimizedComment(issueId, obj)
+		} catch (error) {
+			console.error(`feedback metadata not saved on ${issueId}`, stry(obj), error)
+		}
+	}
+}
+
+async function addMinimizedComment(issueId: string, obj: Record<string, any>) {
 	if (import.meta.env.SSR) {
 		const commentToMinimize = await getGitHub(
 			`mutation AddComment($input: AddCommentInput!) {
@@ -66,6 +84,67 @@ async function addMetaData(issueId: string, obj: Record<string, any>) {
 			},
 		)
 	}
+}
+
+type Label = { id: string; name: string }
+
+const notFeedbackIssue = () => new EntityError({ message: 'feedback: not a feedback issue' })
+
+function inFeedbackMilestone(milestone?: { title: string } | null) {
+	const filter = remult.context.feedbackOptions.milestones?.title_filter
+	return !!milestone && (!filter || milestone.title.includes(filter))
+}
+
+function inFeedbackScope(issue: {
+	milestone?: { title: string } | null
+	labels: { nodes: Label[] }
+}) {
+	const { milestones, create_label } = remult.context.feedbackOptions
+	const labels = milestones?.labels_filters
+	return (
+		inFeedbackMilestone(issue.milestone) &&
+		(!labels?.length ||
+			issue.labels.nodes.some((l) => l.name === create_label || labels.includes(l.name)))
+	)
+}
+
+// Node ids are global and the token writes more than feedback: never act on the caller's id unchecked.
+async function feedbackIssue(issueId: string) {
+	const data = await getGitHub(
+		`query FeedbackIssue($id: ID!) {
+      node(id: $id) {
+        ... on Issue {
+          id
+          number
+          title
+          repository { name owner { login } }
+          milestone { title }
+          labels(first: 25) { nodes { id name } }
+        }
+      }
+    }`,
+		{ id: issueId },
+	)
+	const issue = data.node as {
+		id: string
+		number: number
+		title: string
+		repository?: { name: string; owner: { login: string } }
+		milestone?: { title: string } | null
+		labels: { nodes: Label[] }
+	} | null
+	const { repo } = remult.context.feedbackOptions
+	const sameRepo =
+		issue?.repository?.owner.login.toLowerCase() === repo.owner.toLowerCase() &&
+		issue?.repository?.name.toLowerCase() === repo.name.toLowerCase()
+	if (!issue || !sameRepo || !inFeedbackScope(issue)) throw notFeedbackIssue()
+	return issue
+}
+
+/** Drops the highlight label: the user answered. */
+function keptLabelIds(labels: Label[]) {
+	const highlight = remult.context.feedbackOptions.highlight_label
+	return (highlight ? labels.filter((c) => c.name !== highlight) : labels).map((c) => c.id)
 }
 
 export class FeedbackController {
@@ -133,6 +212,7 @@ export class FeedbackController {
 	      ) {
 	        repository(name: $repository, owner: $owner) {
 	          milestone(number: $milestoneNumber) {
+	            title
 	            issues(first: $take, after: $cursor, filterBy: $filters, orderBy: $issueOrder) {
 	              nodes {
 	                id
@@ -166,6 +246,9 @@ export class FeedbackController {
 					issueOrder,
 				},
 			)
+			if (!inFeedbackMilestone(data.repository.milestone)) {
+				throw new EntityError({ message: 'feedback: not a feedback milestone' })
+			}
 
 			return data.repository.milestone.issues.nodes.map((issue: any) => {
 				const labels: string[] = issue.labels.nodes.map((label: any) => label.name)
@@ -209,6 +292,7 @@ export class FeedbackController {
 	    bodyHTML
 	    state
 	    title
+	    milestone { title }
 	    labels(first: 25){
 	      nodes{
 	        id
@@ -240,6 +324,7 @@ export class FeedbackController {
 					issueNumber,
 				},
 			)
+			if (!data.repository.issue || !inFeedbackScope(data.repository.issue)) throw notFeedbackIssue()
 
 			type Item = { bodyHTML: string; who?: string; createdAt: Date; public: boolean; title: string }
 			const items: Item[] = []
@@ -316,8 +401,10 @@ export class FeedbackController {
 		metadata: { page: string },
 		/** Extra label names applied on top of `create_label` (unknown names are ignored). */
 		labels: string[] = [],
+		attachments: FeedbackAttachment[] = [],
 	) {
 		if (import.meta.env.SSR) {
+			const fullBody = withAttachments(body, attachments)
 			const repoInfo = await getGitHub(
 				`query RepoInfo(
 	        $repository: String!
@@ -363,7 +450,7 @@ export class FeedbackController {
 						milestoneId: milestoneId,
 						labelIds,
 						title: title ?? 'New Feedback (wo title...)',
-						body: body,
+						body: fullBody,
 					},
 				},
 			)
@@ -380,7 +467,7 @@ export class FeedbackController {
 			remult.context.feedbackOptions.saved?.({
 				number: toRet.number,
 				title: title,
-				body,
+				body: fullBody,
 				metadata: feedbackMetadata,
 			})
 
@@ -392,24 +479,27 @@ export class FeedbackController {
 	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback' })
 	static async addCommentOnIssue(
 		issueId: string,
-		issueNumber: number,
-		title: string,
+		/** Ignored: re-read server-side. */
+		_issueNumber: number,
+		/** Ignored: re-read server-side. */
+		_title: string,
 		body: string,
 		metadata: { page: string },
-		labels: { id: string; name: string }[],
+		/** Ignored: re-read server-side. */
+		_labels: Label[],
+		attachments: FeedbackAttachment[] = [],
 	) {
 		if (import.meta.env.SSR) {
+			const fullBody = withAttachments(body, attachments)
+			const issue = await feedbackIssue(issueId)
 			const inputComment: { subjectId: string; body: string } = {
-				subjectId: issueId,
-				body,
+				subjectId: issue.id,
+				body: fullBody,
 			}
 
 			const inputIssue: { id: string; labelIds: string[] } = {
-				id: issueId,
-				labelIds: (remult.context.feedbackOptions.highlight_label
-					? labels.filter((c) => c.name !== remult.context.feedbackOptions.highlight_label)
-					: labels
-				).map((c) => c.id),
+				id: issue.id,
+				labelIds: keptLabelIds(issue.labels.nodes),
 			}
 
 			await getGitHub(
@@ -439,12 +529,12 @@ export class FeedbackController {
 					user: remult.user,
 					metadata,
 				}) ?? metadata
-			await addMetaData(issueId, feedbackMetadata)
+			await addMetaData(issue.id, feedbackMetadata)
 
 			remult.context.feedbackOptions.saved?.({
-				number: issueNumber,
-				title,
-				body,
+				number: issue.number,
+				title: issue.title,
+				body: fullBody,
 				metadata: feedbackMetadata,
 			})
 
@@ -454,18 +544,20 @@ export class FeedbackController {
 	}
 
 	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback' })
-	static async close(issueId: string, labels: { id: string; name: string }[]) {
+	static async close(
+		issueId: string,
+		/** Ignored: re-read server-side. */
+		_labels: Label[] = [],
+	) {
 		if (import.meta.env.SSR) {
+			const issue = await feedbackIssue(issueId)
 			const inputClose: { issueId: string } = {
-				issueId,
+				issueId: issue.id,
 			}
 
 			const inputIssue: { id: string; labelIds: string[] } = {
-				id: issueId,
-				labelIds: (remult.context.feedbackOptions.highlight_label
-					? labels.filter((c) => c.name !== remult.context.feedbackOptions.highlight_label)
-					: labels
-				).map((c) => c.id),
+				id: issue.id,
+				labelIds: keptLabelIds(issue.labels.nodes),
 			}
 
 			await getGitHub(
@@ -496,8 +588,9 @@ export class FeedbackController {
 	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback' })
 	static async reOpen(issueId: string) {
 		if (import.meta.env.SSR) {
+			const issue = await feedbackIssue(issueId)
 			const input: { issueId: string } = {
-				issueId,
+				issueId: issue.id,
 			}
 
 			await getGitHub(
@@ -517,5 +610,24 @@ export class FeedbackController {
 			return 'done'
 		}
 		throw new Error('feedback.reOpen: server-only')
+	}
+
+	/**
+	 * One file per call, as it is picked: each gets the whole body limit, and a refused
+	 * file shows before Send. @returns the asset URL to pass back as an attachment.
+	 */
+	@BackendMethod({ allowed: Allow.authenticated, apiPrefix: 'ff/feedback', transactional: false })
+	static async uploadAttachment(base64: string, name: string, contentType: string) {
+		if (import.meta.env.SSR) {
+			if (!ATTACHMENT_TYPES.includes(contentType))
+				throw new EntityError({ message: 'feedback.uploadAttachment: type' })
+			const bytes = Buffer.from(base64, 'base64')
+			if (bytes.length > ATTACHMENT_MAX_MB * 1024 * 1024)
+				throw new EntityError({ message: 'feedback.uploadAttachment: size' })
+			const { uploadGithubAttachment } = await import('./server/uploadGithubAttachment')
+			const { GITHUB_API_TOKEN, repo } = remult.context.feedbackOptions
+			return uploadGithubAttachment({ token: GITHUB_API_TOKEN, repo, bytes, name, contentType })
+		}
+		throw new Error('feedback.uploadAttachment: server-only')
 	}
 }

@@ -1,0 +1,14 @@
+{
+	"detector": {
+		"ignoreRules": [],
+		"ignoreFiles": [],
+		"ignoreValues": [
+			{
+				"rule": "overused-font",
+				"value": "helvetica",
+				"createdAt": "2026-12-09T17:43:54.078Z",
+				"reason": "user confirmed: Outlook fallback stack in the mail template, no web font loads there"
+			}
+		]
+	}
+}

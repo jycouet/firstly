@@ -43,13 +43,36 @@
 			.filter(Boolean)
 			.join(' ')
 
+	// What the agent runs once it holds the token in a file from a secret prompt.
+	const SECRET_FILE = '"$(cat <secret-file>)"'
+
+	type Minted = { token: string; capabilities: SqlCapability[]; ttl: SqlTokenTtl; expiresAt: Date }
+
+	const access = (m: Minted) =>
+		`SQL access to ${location.origin} is ready: ${
+			m.capabilities.includes('write') ? m.capabilities.join(' + ') : 'read only'
+		}, expires in ${m.ttl} (${fmt(m.expiresAt)}).`
+
+	const messages = (m: Minted) => {
+		const cmd = command ?? defaultCommand
+		return {
+			ask: [
+				access(m),
+				'Ask me for the token through a secret prompt (request_secret, file delivery), never in chat. Then run:',
+				cmd(SECRET_FILE),
+			].join('\n'),
+			token: m.token,
+			full: [access(m), cmd(m.token)].join('\n'),
+		}
+	}
+
 	let name = $state('')
 	let picked = $state<SqlCapability[]>(['read'])
 	let ttl = $state<SqlTokenTtl>('1h')
-	let minted = $state<string | null>(null)
+	let minted = $state<Minted | null>(null)
 	let busy = $state(false)
 	let error = $state('')
-	let copied = $state(false)
+	let copied = $state<keyof ReturnType<typeof messages> | null>(null)
 
 	let tokens = $state<SqlToken[]>([])
 	let calls = $state<SqlTokenCall[]>([])
@@ -70,7 +93,13 @@
 		busy = true
 		error = ''
 		try {
-			minted = await SqlAdminController.mintToken(name, picked, ttl)
+			const token = await SqlAdminController.mintToken(name, picked, ttl)
+			minted = {
+				token,
+				capabilities: [...picked],
+				ttl,
+				expiresAt: new Date(Date.now() + SQL_TOKEN_TTLS[ttl]),
+			}
 			name = ''
 			await refresh()
 		} catch (err) {
@@ -125,11 +154,11 @@
 		picked = on ? [...new Set([...picked, c])] : picked.filter((x) => x !== c)
 	}
 
-	async function copy(text: string) {
+	async function copy(text: string, which: NonNullable<typeof copied>) {
 		try {
 			await navigator.clipboard.writeText(text)
-			copied = true
-			setTimeout(() => (copied = false), 1500)
+			copied = which
+			setTimeout(() => (copied = null), 1500)
 		} catch (e) {
 			log.error('copy failed', e)
 		}
@@ -226,19 +255,38 @@
 		{/if}
 
 		{#if minted}
-			{@const line = (command ?? defaultCommand)(minted)}
-			<div class="border border-primary bg-muted p-4 text-sm">
+			{@const msg = messages(minted)}
+			<div class="flex flex-col gap-4 border border-primary bg-muted p-4 text-sm">
 				<p class="text-xs font-medium tracking-wide text-primary uppercase">Shown once - copy it now</p>
-				<code class="mt-2 block font-mono break-all select-all">{line}</code>
-				<p class="mt-2 text-xs text-muted-foreground">
-					The token is in the line: paste it with a leading space, or put it in an env file, to keep it
-					out of your shell history.
-				</p>
-				<div class="mt-3 flex gap-2">
-					<button type="button" class={btn} onclick={() => copy(line)}>
-						{copied ? 'Copied' : 'Copy'}
-					</button>
-					<button type="button" class={btn} onclick={() => (minted = null)}>Dismiss</button>
+
+				<div>
+					<p class="font-medium text-foreground">1. Message, then token in a secret prompt</p>
+					<pre class="mt-2 font-mono text-xs break-all whitespace-pre-wrap select-all">{msg.ask}</pre>
+					<p class="mt-2 text-xs text-muted-foreground">
+						Paste the message to your agent. When it opens its secret prompt, paste the token there: it
+						never lands in the chat.
+					</p>
+					<div class="mt-2 flex gap-2">
+						<button type="button" class={btn} onclick={() => copy(msg.ask, 'ask')}>
+							{copied === 'ask' ? 'Copied' : 'Copy message'}
+						</button>
+						<button type="button" class={btn} onclick={() => copy(msg.token, 'token')}>
+							{copied === 'token' ? 'Copied' : 'Copy token'}
+						</button>
+					</div>
+				</div>
+
+				<div class="border-t border-border pt-4">
+					<p class="font-medium text-foreground">2. Message with the token</p>
+					<p class="mt-1 text-xs text-destructive">
+						The token is in the text: it ends up in the chat transcript and your shell history.
+					</p>
+					<div class="mt-2 flex gap-2">
+						<button type="button" class={btn} onclick={() => copy(msg.full, 'full')}>
+							{copied === 'full' ? 'Copied' : 'Copy message + token'}
+						</button>
+						<button type="button" class={btn} onclick={() => (minted = null)}>Dismiss</button>
+					</div>
 				</div>
 			</div>
 		{/if}

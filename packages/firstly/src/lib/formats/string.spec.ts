@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { nameify, slugify, splitTrim } from './strings'
+import {
+	arrToStr,
+	displayPhone,
+	extractMailInfo,
+	formatNumber,
+	mask,
+	nameify,
+	slugify,
+	splitTrim,
+	suffixWithS,
+	toTitleCase,
+} from './strings'
 
 describe('splitTrim', () => {
 	it('splits on commas and newlines, trims, drops empties', () => {
@@ -116,5 +127,96 @@ describe('nameify', () => {
 
 	it('should handle email', () => {
 		expect(nameify('no ho@gmail.com')).toBe('No Ho')
+	})
+})
+
+describe('formatNumber', () => {
+	it('uses comma decimals and space thousands', () => {
+		expect(formatNumber(1234567.891)).toBe('1 234 567,89')
+		expect(formatNumber(1000, 0)).toBe('1 000')
+		expect(formatNumber(999.5, 1)).toBe('999,5')
+	})
+	it('zeroes invalid input', () => {
+		expect(formatNumber(NaN)).toBe('0.00')
+		expect(formatNumber(undefined as any, 1)).toBe('0.0')
+		expect(formatNumber(null as any)).toBe('0.00')
+	})
+})
+
+describe('displayPhone', () => {
+	it('passes through, empties undefined', () => {
+		expect(displayPhone(null, '0601020304')).toBe('0601020304')
+		expect(displayPhone(null, undefined)).toBe('')
+	})
+})
+
+describe('arrToStr', () => {
+	it('joins truthy parts', () => {
+		expect(arrToStr(['a', undefined, '', 'b'])).toBe('a - b')
+		expect(arrToStr('x')).toBe('x')
+		expect(arrToStr(undefined)).toBe('')
+		expect(arrToStr([])).toBe('')
+	})
+})
+
+describe('mask', () => {
+	it('keeps the last 4 chars', () => {
+		expect(mask('1234567890')).toBe('******7890')
+		expect(mask('abc')).toBe('abc')
+		expect(mask(undefined)).toBe('')
+	})
+})
+
+describe('suffixWithS', () => {
+	it('pluralizes above 1', () => {
+		expect(suffixWithS(2, 'jour')).toBe('jours')
+		expect(suffixWithS(1.5, 'jour')).toBe('jours')
+	})
+	it('stays singular at 0, 1 and below', () => {
+		expect(suffixWithS(0, 'jour')).toBe('jour')
+		expect(suffixWithS(1, 'jour')).toBe('jour')
+		expect(suffixWithS(0.5, 'jour')).toBe('jour')
+		expect(suffixWithS(-3, 'jour')).toBe('jour')
+	})
+	it('never pluralizes units ending with ²', () => {
+		expect(suffixWithS(10, 'm²')).toBe('m²')
+	})
+})
+
+describe('toTitleCase', () => {
+	it('handles dashes, underscores and camelCase', () => {
+		expect(toTitleCase('hello-world_fooBar')).toBe('Hello World Foo Bar')
+		expect(toTitleCase('HELLO')).toBe('Hello')
+	})
+})
+
+describe('extractMailInfo', () => {
+	it('parses "First Last <email>"', () => {
+		expect(extractMailInfo('jean yves  Couet <JY@Firstly.Fun>')).toEqual({
+			firstName: 'Jean-Yves',
+			lastName: 'COUET',
+			email: 'jy@firstly.fun',
+		})
+	})
+	it('derives names from first.last@ emails', () => {
+		expect(extractMailInfo('<Jean.Couet@Firstly.fun>,')).toEqual({
+			firstName: 'Jean',
+			lastName: 'COUET',
+			email: 'jean.couet@firstly.fun',
+		})
+	})
+	it('uses the local part as last name without a dot', () => {
+		expect(extractMailInfo('couet@firstly.fun')).toEqual({
+			firstName: '',
+			lastName: 'COUET',
+			email: 'couet@firstly.fun',
+		})
+	})
+	it('keeps a plain name as last name', () => {
+		expect(extractMailInfo(' <Couet>, ')).toEqual({ firstName: '', lastName: 'Couet', email: '' })
+	})
+	it('throws or empties on missing input', () => {
+		expect(() => extractMailInfo('')).toThrow('No mail provided')
+		expect(extractMailInfo('', false)).toEqual({ firstName: '', lastName: '', email: '' })
 	})
 })

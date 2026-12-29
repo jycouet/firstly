@@ -1,6 +1,6 @@
 ---
 name: firstly
-description: 'firstly - a thin opinionated layer on top of Remult (framework-agnostic, SvelteKit reference). Use when the user mentions firstly, FF_Entity, BaseEnum, the reactive ff layer (ff/FF_Many/FF_One), the cell layer (buildCells/FF_Cell/FF_Grid/GroupFields), firstly modules (mail, cron, changeLog, sqlAdmin), the client stack (stackHttpClient/withShortTermCache/withTabSharing), or the boutique copy-paste recipes (auth, grid) - or when building with firstly alongside Remult.'
+description: 'firstly - a thin opinionated layer on top of Remult (framework-agnostic, SvelteKit reference). Use when the user mentions firstly, FF_Entity, BaseEnum, the reactive ff layer (ff/FF_Many/FF_One), the cell layer (buildCells/FF_Cell/FF_Grid/GroupFields), firstly modules (mail, cron, changeLog, sqlAdmin), the client stack (stackHttpClient/withShortTermCache/withTabSharing), icons (Icon/LibIcon, replacing @lucide/svelte), or the boutique copy-paste recipes (auth, grid) - or when building with firstly alongside Remult.'
 ---
 
 # Firstly Patterns
@@ -57,6 +57,18 @@ for (const s of getValueList(TaskStatus)) {
 
 `BaseEnum`'s constructor takes `(id, options)` - no need to redeclare fields on each subclass.
 
+## `FF_Fields` - money and percent
+
+`@FF_Fields.currency()` (euros) and `@FF_Fields.percent({ locale?, digits? })` (0-100, `locale` may be
+a function read at display time) from `'firstly'`: 2-decimal input with `suffixEdit`, locale-aware
+`displayValue`, blank when null. Don't repeat `Fields.number({ displayValue, suffixEdit, step })`.
+
+## `persisted` - localStorage state (Svelte 5)
+
+`persisted(key, defaults)` from `'firstly/svelte'`: deep `$state` mirrored to localStorage. Stored
+values merge over `defaults` (unknown keys dropped, wrong types reset), SSR gets `defaults`. Call at
+module level.
+
 ## Installing Firstly
 
 ```bash
@@ -65,13 +77,23 @@ npm add firstly@latest -D
 
 No CLI, no scaffolder. Works in any Remult project.
 
+firstly 0.12+ supports SvelteKit 3 only (Node 22.17+); Kit 2 stays on `0.11.x`. The `firstly()` Vite plugin sets `oxc: { decorator: { legacy: true } }` for remult's decorators. Without the plugin, add it to the Vite config.
+
+Set remult's NULL order app-wide (remult 3.5+), in a module imported by both server and client - the paginator needs both sides to agree, and drift indexes follow it:
+
+```ts
+// shared/null-sort.ts
+import { NullSort } from 'remult/internals'
+
+NullSort.order = { asc: 'NULLS FIRST', desc: 'NULLS LAST' }
+```
+
 ## 📦 Modules (import)
 
 Register like any Remult module.
 
 ```ts
 import { remultApi } from 'remult/remult-sveltekit' // or remult-next, remult-express...
-
 import { cron } from 'firstly/cron/server'
 import { mail } from 'firstly/mail/server'
 
@@ -113,7 +135,9 @@ The component ships prefilled queries (`Default`, `Tables & Sizes`, `Indexes`, `
 
 `exec(sql, capabilities = ['read'])`: `read` = READ ONLY transaction over the extended protocol (one statement, no `commit; insert` escape), `write` = as is. Opt-in `tokens: { capabilities: ['read'], userFromId? }` adds bearer tokens (`<SqlTokens />`, same `POST /api/ff/sqlAdmin/exec` endpoint, `mintToken(name?, …)` - empty name = `swift-otter-3f9`) so a script or an AI on a dev machine can query prod; the token acts as its minter, answers one path only, needs a live session to mint/revoke, every call logged. Revoke (`update(id, { revokedAt })`) keeps the row and its calls; delete drops both and is refused on a live token, and `purgeTokens()` deletes every dead token at once. `sqlAdmin: false` registers no controller (and throws if `tokens` is set - they share the `exec` endpoint). The pg pool is taken from the data provider, nothing to pass.
 
-Schema drift (FK indexes, PKs, nullability, orphan columns): opt in per check with `sqlAdmin({ drift: { entities: () => collectEntities(modules), relationIndexes: true, primaryKeys: true, nullable: true, orphanColumns: true } })`, then mount `<SqlDrift />` to dry-run / apply - prefer it over hand-written index migrations or `initApi` DDL. For a custom index in code: `sqlCreateIndex(Entity, ['a', 'b'], { ifNotExists: true })` from `firstly/sqlAdmin/server`.
+Schema drift (FK indexes, PKs, nullability, orphan columns): opt in per check with `sqlAdmin({ drift: { entities: () => collectEntities(modules), relationIndexes: true, primaryKeys: true, nullable: true, orphanColumns: true } })`, then mount `<SqlDrift />` to dry-run / apply - prefer it over hand-written index migrations or `initApi` DDL. For a custom index in code: `sqlCreateIndex(Entity, ['a', 'b'], { ifNotExists: true })` from `firstly/sqlAdmin/server`. Both put `NULLS FIRST` on `allowNull` columns when `NullSort.order.asc` is `'NULLS FIRST'` (else Postgres skips the index on those sorts).
+
+Which indexes to add: every now and then (a slow page, a new list or grid, before a release), capture the real queries with `withSqlCapture` (`firstly/sqlOptimizer/server`) and let the `ff-sql-opt` (optimizer) bin pick them, with EXPLAIN evidence and impact per route. The `sql-optimizer` skill runs that loop.
 
 #### Writing SQL against a remult schema
 
@@ -143,7 +167,7 @@ Tiny helpers for the common "owner-only" / "admin or owner" patterns. `FF_Allow`
 import { Fields } from 'remult'
 import { FF_Allow, FF_Entity, FF_Filter } from 'firstly'
 
-import { Roles } from '$lib/roles'
+import { Roles } from '#lib/roles.js'
 
 @FF_Entity<Task>('tasks', {
 	// Owner-only writes:
@@ -227,11 +251,14 @@ Key rules:
   works with any PK incl. composite `id: ['a','b']`); `create(...)` starts a blank draft; argless
   `save()` / `remove()` act on the `draft`; `save(row)` / `remove(row)` target any row; `cancel()`
   drops the draft (and clears `error`). The list reconciles **automatically** (`load` = sorted upsert,
-  `paginate` = refresh, `listen` = liveQuery). A failed write fills `error` and re-throws.
+  `paginate` = refresh, `listen` = liveQuery).
+- **Writes never throw** (all shapes): `save()` resolves the row or `undefined`, `delete()` /
+  `remove()` resolve `true` / `false`. Per-field messages land in `errors.<field>`, the rest in
+  `error`. Write `if (await r.save()) close()`, not `try / catch`.
 - **`edit` has two modes (why):** default `edit(row)` edits an isolated **clone** - instant (no fetch,
   no flicker), saving updates (the clone keeps remult's existing-row state), and `cancel()` leaves the
   list untouched. That's the "edit the row in front of me" case, so it's the default. `edit(row, {
-refetch: true })` re-reads fresh first (async, `draft` briefly `undefined` → guard `{#if draft}`) for
+  refetch: true })` re-reads fresh first (async, `draft` briefly `undefined` → guard `{#if draft}`) for
   when the list may be stale and you want the latest server values before editing.
 - **Action+confirm orchestration (`many`)** - the confirm/show/cancel dance, on the handle:
   `confirmRemove(row, { message?, danger?, toast?, ... })` (confirm → `remove(row)` → auto
@@ -239,9 +266,18 @@ refetch: true })` re-reads fresh first (async, `draft` briefly `undefined` → g
   `onclick={() => list.confirmRemove(row)}`), and `editInDialog(row, body, { refetch? })` /
   `createInDialog(body, { defaults? })` (seed `draft` → `dialog.show(body)` → always `cancel()` on
   close). The `body` snippet binds `draft` and calls `save()` itself (so a failed/validation save
-  keeps the dialog open via `error`); these just own the seed + cleanup.
+  keeps the dialog open via `errors` / `error`); these just own the seed + cleanup.
 - **Single record (`one`)**: bind a form to `item`; argless `save()` / `delete()` act on it;
-  `create(...)` seeds a draft; `refresh()` re-fetches. `onFirst((latest) => ...)` (on **both** `many`
+  `create(...)` seeds a draft; `refresh()` re-fetches. It keeps the row it saved (no re-fetch unless a
+  toOne key changed). `save(write)` routes through a BackendMethod with the same busy / `errors`;
+  `run(op)` for any other write on the row.
+- **`ff(E).draft(row?)`** = `one` without a query (no `$effect`: fine in a click handler). A held row
+  is edited as a copy; plain values / nothing = a new row.
+- **Same-row refresh is built in**: a save / delete through any handle refreshes the other handles
+  showing that row (entity + id, composite too), so an `ff` write needs no reload. A
+  handle with unsaved edits keeps them; a disabled one does nothing. Views outside `ff`:
+  `onRowChanged(meta, row, fn)` / `isRowWatched(meta, row)`.
+- **`onFirst((latest) => ...)`** (on **both** `many`
   and `one`) seeds editable `$state` once and never re-fires - why: a live source would otherwise
   re-run a `$derived`/`$effect` on every tick and clobber an in-progress edit. Read-only display →
   `$derived(handle.items[0])`; `onFirst` only when the seed must become editable.
@@ -257,7 +293,8 @@ refetch: true })` re-reads fresh first (async, `draft` briefly `undefined` → g
   datetime as `timestamptz` (a `@Fields.date()` stored as SQL `date` ties same-day rows and makes
   `date desc` non-deterministic; Remult won't ALTER an existing column, so verify at the DB).
 
-Types: `FF_Many<T, Strategy>`, `FF_One<T>`, `FF_Builder<T>`, `FF_RepoOptions`, `ManyStrategy`.
+Types: `FF_Many<T, Strategy>`, `FF_One<T>`, `FF_Draft<T>`, `FF_Errors<T>`, `FF_Builder<T>`,
+`FF_RepoOptions`, `ManyStrategy`.
 
 ## `repoFetch` / `loadRepo` - reading in loads with API rules
 
@@ -298,8 +335,8 @@ export const load = async (event) => {
 ## Cell layer - metadata-driven grids & forms (Svelte 5)
 
 Grids and forms are built from **field metadata** declared once on the entity and rendered anywhere -
-published `<FF_Grid>` / `buildCells` / `<GroupFields>` plus the copy-own `grid` boutique
-(`App_Grid` / `App_Group`). When building a grid, form, or any `FF_Cell` / `FF_CellValue` /
+published `<FF_Grid>` (needs `firstly/svelte/skin.css`) / `buildCells` / `<GroupFields>` plus the
+copy-own `grid` boutique (`App_Group`). When building a grid, form, or any `FF_Cell` / `FF_CellValue` /
 `hub` / `ui`-driven UI, read [`cell.md`](cell.md) for the full layer.
 
 ## `dialog` - headless dialogs (Svelte 5)
@@ -310,11 +347,19 @@ never use the result as a boolean, the object is always truthy so `if (await dia
 silently always passes.** `dialog.show(body, opts)` (`body` = snippet receiving `close(result?)`) and
 `dialog.open(component, { props })` resolve `{ ok, data }`; `dialog.confirm(message, { title?,
 danger?, confirmLabel?, cancelLabel? })` resolves `{ ok }` (no `data`); `dialog.prompt({...})`
-resolves `{ ok, data: string }`.
+resolves `{ ok, data: string }`. `dialog.confirmDelete(topic?)` = destructive confirm, labels from
+`<FF_Config messages={{ delete: { title, confirm, message: (topic) => ... } }}>`.
+Titled dialog: `show`/`open` take `title` (label, message fn, or `{ caption, icon, href }`), `class`
+(body wrapper) and `remove` (delete key on the title line, `true` once gone closes it, skips
+`allowClose`); a body adds title-line keys with `dialogTitleActions(snippet)` during init.
+`<FF_DialogActions oncancel saving? disabled? />` = cancel + submit footer inside the body's `<form>`,
+labels `messages.cancel`/`messages.save`, skin `<FF_Config dialog={{ actions }}>`.
 Mount `<FF_DialogManager />` once at the app root: it's **headless** (owns esc / scroll-lock /
 stacking) and renders built-in **default** shell + confirm styled in semantic Tailwind tokens
 (`bg-card`, `border-border`, `bg-primary`, `bg-destructive`, ...) so they inherit the app theme with
 zero config. Pass `shell` / `confirm` snippets to fully restyle. Confirm labels are `LocalizedMessage`.
+Confirm cancels with a ✕ top-right (`aria-label={cancelLabel}`), first in the DOM so it takes the
+initial focus; a custom `confirm` snippet keeps that shape.
 
 ## `toast` - notifications (Svelte 5)
 
@@ -341,16 +386,39 @@ functions for i18n). `many.confirmRemove` uses `toast.fromError` on a failed del
 user or network/error text (XSS). `toast.fromError` HTML-escapes its extracted message, so error text
 is always safe to show; titles are always plain text.
 
+## `Icon` - one icon component (Svelte 5)
+
+`<Icon data>` from `firstly/svelte` takes a Lucide node (`import { Skull } from 'lucide'`, the vanilla
+package, stroke-drawn, `strokeWidth` tunable), mdi-style `d` path(s) (fill, e.g. DB-stored picker
+icons), or an `<svg>` string. It replaces `@lucide/svelte`: `<Skull class="size-4" />` becomes
+`<Icon data={Skull} size="1rem" />`. firstly's own `LibIcon_*` are Lucide nodes.
+
+Server rendering defaults to `'sprite'`: each distinct icon once as a `<symbol>` + a `<use>` per
+occurrence (icons visible before hydration, ~40 B more per icon than the box), no setup needed.
+Override per app with `<FF_Config icon={{ ssr, strokeWidth }}>`: `false` sends an
+empty sized box, drawn in the browser; `true` inlines everything (heaviest). The browser always draws
+inline after hydration.
+
+## Skin - the default look as CSS (Svelte)
+
+`@import 'firstly/svelte/skin.css';` after Tailwind (plain CSS, works alone). Variables are `--ff-*`
+(`--ff-panel`, `--ff-pri`, `--ff-tx`...), classes are `ff-*` (`ff-key`, `ff-ctl`, `ff-chk`, `ff-pop`,
+`ff-tag`, `ff-panel`...); `FF_Select` and `FF_DateInput` wear it once imported. An app brands it by
+overriding `--ff-*` after the import. The full list lives in the docs page `/docs/svelte/skin`.
+
 ## `stackHandleClientError` - stack `hooks.client.js` error handlers
 
 `stackHandleClientError` (from `firstly/svelte`) composes `handleError` middlewares, mirroring
 `stackHttpClient`. Middlewares run outermost-first; each either short-circuits (return without
-calling `next`) or calls `next(input)`. The base returns `{ message: 'Something went wrong' }`.
+calling `next`) or calls `next(input)`. The base masks only `kind: 'unknown'` errors as
+`{ message: 'Something went wrong' }`; `error()` and framework errors keep their status and message
+(Kit merges the hook's return over the caught error).
 
-`withStaleDeployReload()` is the built-in middleware: after a deploy an open client (esp. SPA builds)
-404s on a lazy chunk; SvelteKit's `updated.check()` recovery lies behind a CDN caching `version.json`.
-It trusts the failure signal instead - on a chunk-load error it hard-reloads once (time-boxed
-one-shot guard, no reload loop), passing every other error to `next`.
+Kit reloads a failed navigation on its own when `updated.check()` sees a new version.
+`withStaleDeployReload()` catches the rest: a CDN-cached `version.json` hiding the deploy, or a chunk
+404 the browser cached. On a chunk-load error it refetches the failed chunks with `cache: 'reload'` (a
+plain reload reuses the HTTP cache), then hard-reloads once (time-boxed one-shot guard, no reload
+loop), passing every other error to `next`.
 
 ```js
 // src/hooks.client.js
@@ -364,14 +432,19 @@ export const handleError = stackHandleClientError(withStaleDeployReload(), (next
 
 Only chunk-load errors reload (a blind 404 reload would break client-side not-found routes).
 
+`reloadOnStaleChunk()` covers what Kit leaves out: a lazy `import()` inside a component failing after
+a deploy. It reloads only when `updated.check()` confirms a new version. Call it at the top of
+`hooks.client.js`, in every app.
+
 ## `handleCaching` - deploy-safe `Cache-Control` headers
 
-`handleCaching` (from `firstly/svelte/server`) is the server-side twin of `withStaleDeployReload`:
-a `hooks.server.js` handle that sets `Cache-Control` so browsers/CDNs survive deploys without
-purge-everything. `/_app/immutable/*` (200 only) → immutable 1 year; HTML, API and **every non-200**
-→ `no-cache, no-store, must-revalidate`. Never widen the immutable rule: `/_app/version.json` is not
-hashed, and an immutable **404** (chunk requested mid-deploy) gets cached by the browser for a year -
-a permanent white page only "disable cache" fixes.
+`handleCaching` (from `firstly/svelte/server`) is a `hooks.server.js` handle: HTML, API and **every
+non-200** → `no-cache, no-store, must-revalidate`, so a CDN never serves a page pointing at a previous
+deploy's chunks. It never sees `/_app/*`: adapters (adapter-node included) serve those files
+statically, and Kit answers a missing one with a `max-age=0` 404 before hooks run.
+
+CDN: respect origin headers, no "Browser Cache TTL" override. It turns those `max-age=0` 404s into
+hours of cached 404s that a reload does not clear.
 
 ```js
 // src/hooks.server.js
@@ -424,7 +497,7 @@ with `resolveMessage(m)` (`typeof m === 'function' ? m() : m`). Pass the message
 pre-resolved string) so locale switches stay reactive:
 
 ```ts
-import * as m from '$lib/paraglide/messages'
+import * as m from '#lib/paraglide/messages.js'
 
 dialog.confirm(m.delete_confirm, { confirmLabel: m.delete, danger: true })
 ```
@@ -434,15 +507,15 @@ dialog.confirm(m.delete_confirm, { confirmLabel: m.delete, danger: true })
 Grab a boutique recipe with [`degit`](https://github.com/Rich-Harris/degit):
 
 ```bash
-npx degit jycouet/firstly/packages/firstly/src/boutique/auth src/modules/auth
+npx degit jycouet/firstly/packages/firstly/src/boutique/auth src/lib/modules/auth
 ```
 
-Once copied, **it's your code**. Rewire imports (use your framework's env convention, e.g. `$env/static/private` in SvelteKit), adjust UI, plug in providers. Register its module the same way as an imported one:
+Once copied, **it's your code**. Rewire imports (use your framework's env convention, e.g. `$app/env/private` in SvelteKit), adjust UI, plug in providers. Register its module the same way as an imported one:
 
 ```ts
-import { auth } from '$lib/modules/auth/server/module'
+import { auth } from '#lib/modules/auth/server/index.js'
 
-export const api = remultApi({ modules: [auth({ SUPER_ADMIN_EMAILS })] })
+export const api = remultApi({ modules: [auth({ ROLES_SUPER_ADMIN_EMAILS })] })
 ```
 
 Full instructions live in each boutique's README.
@@ -452,15 +525,15 @@ Full instructions live in each boutique's README.
 Each module exposes a `Roles_<ModuleName>` object and users merge them into one app-wide `Roles`.
 
 ```ts
-// app/roles.ts
+// Roles.ts
 import { Roles_Cron } from 'firstly/cron'
 import { Roles_Mail } from 'firstly/mail'
 import { Roles_SqlAdmin } from 'firstly/sqlAdmin'
 
-import { Roles_Auth } from '$lib/modules/auth/entities'
+import { Roles_Auth } from '#lib/modules/auth/Roles_Auth.js'
 
 export const Roles = {
-	Admin: 'admin',
+	SuperAdmin: 'super-admin',
 	...Roles_Auth, // Auth.Admin
 	...Roles_Mail, // Mail.Admin
 	...Roles_Cron, // Cron.Admin
@@ -468,7 +541,7 @@ export const Roles = {
 } as const
 ```
 
-Use `Roles.*` in `allowApi*` decorators and assign them to users via the auth boutique's `addRolesToUser` helper or `SUPER_ADMIN_EMAILS`.
+Use `Roles.*` in `allowApi*` decorators and assign them to users via the auth boutique: `permissions` on the user, or every role for the emails in `ROLES_SUPER_ADMIN_EMAILS`.
 
 ## Naming - `FF_` (firstly's) vs `App_` (yours)
 
@@ -479,5 +552,5 @@ The prefix tells you who owns the code:
   `FF_LogToConsole`, `FF_Many` / `FF_One` (reactive handle types), `FF_Grid` / `FF_CellValue`. If you
   see it in an import path, it's firstly's. Factory functions stay camelCase (e.g. `ff`).
 - **`App_` = your app's** - the copy-own **boutique** version you degit into your codebase and own from
-  then on (e.g. `App_Grid` / `App_Group`, copied from `FF_Grid` / `GroupFields`). Often a boutique
-  recipe is the same code as its `FF_` counterpart, just yours to restyle.
+  then on (e.g. `App_Group`, copied from `GroupFields`). Often a boutique recipe is the same code as
+  its `FF_` counterpart, just yours to restyle.

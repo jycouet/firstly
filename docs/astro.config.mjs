@@ -83,6 +83,10 @@ export default defineConfig({
 					label: 'Svelte',
 					items: [
 						{
+							label: 'reading data',
+							link: '/docs/svelte/data',
+						},
+						{
 							label: 'ff (reactive layer)',
 							link: '/docs/svelte/ff',
 						},
@@ -97,6 +101,18 @@ export default defineConfig({
 						{
 							label: 'toast',
 							link: '/docs/svelte/toast',
+						},
+						{
+							label: 'select & menu',
+							link: '/docs/svelte/select',
+						},
+						{
+							label: 'date',
+							link: '/docs/svelte/date',
+						},
+						{
+							label: 'skin',
+							link: '/docs/svelte/skin',
 						},
 					],
 				},

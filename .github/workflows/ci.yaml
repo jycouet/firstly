@@ -14,7 +14,6 @@ jobs:
   name: full-ci
   runs-on: ubuntu-latest
   timeout-minutes: 10
-  continue-on-error: true
 
   env:
    CI: true
@@ -31,9 +30,13 @@ jobs:
    - name: 🧑‍💻 Setup env
      uses: jycouet/jycouet/shared-config/setup@main
      with:
-      nodeVersion: 22.12.0
+      nodeVersion: 22.18.0
       pnpmVersion: 10.13.1
       withCaching: false
+
+   # The demo app loads the auth recipe, which refuses to run without a secret.
+   - name: 🔑 auth secret
+     run: echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
 
    - name: 🧹 lint
      run: pnpm -r lint

@@ -1,8 +1,9 @@
-import type { Component, ComponentProps, Snippet } from 'svelte'
+import { getContext, setContext, type Component, type ComponentProps, type Snippet } from 'svelte'
 
-import type { LocalizedMessage } from '../core/FF_Validators.js'
+import type { BaseItemLight } from '../core/BaseEnum.js'
+import { resolveMessage, type LocalizedMessage } from '../core/FF_Validators.js'
 
-export { resolveMessage } from '../core/FF_Validators.js'
+export { resolveMessage }
 
 /**
  * `dialog` - firstly's headless async dialog layer (Svelte 5 runes).
@@ -47,7 +48,45 @@ export type DialogOptions = {
 	allowClose?: () => boolean | Promise<boolean>
 	/** Width preset, passed through to your shell snippet. */
 	width?: 'sm' | 'md' | 'lg'
+	/** Heading on the title line: a label, or an item (`caption`, `icon`, `href`). */
+	title?: LocalizedMessage | BaseItemLight
+	/** Classes for the body wrapper, e.g. `w-[90vw]`. */
+	class?: string
+	/** A delete key on the title line: removes what the dialog edits, `true` once it is gone (the dialog closes). */
+	remove?: () => Promise<boolean>
 }
+
+type DialogItemOptions = Required<Pick<DialogOptions, 'dismissible' | 'width'>> &
+	Pick<DialogOptions, 'allowClose' | 'title' | 'class' | 'remove'>
+
+const itemOptions = (o: DialogOptions): DialogItemOptions => ({
+	dismissible: o.dismissible ?? true,
+	width: o.width ?? 'md',
+	allowClose: o.allowClose,
+	title: o.title,
+	class: o.class,
+	remove: o.remove,
+})
+
+/** A title label (string or message fn) as an item, so a shell renders one shape. */
+export const dialogTitleItem = (
+	title: LocalizedMessage | BaseItemLight | undefined,
+): BaseItemLight | undefined =>
+	title === undefined
+		? undefined
+		: typeof title === 'object'
+			? title
+			: { caption: resolveMessage(title) }
+
+const TITLE_ACTIONS = Symbol('ff-dialog-title-actions')
+
+/** Internal (manager): where one dialog's body hands over its title-line actions. */
+export const provideDialogTitleActions = (set: (actions: Snippet) => void) =>
+	setContext(TITLE_ACTIONS, set)
+
+/** From a dialog body, during init: puts `actions` on the title line, outside what scrolls. */
+export const dialogTitleActions = (actions: Snippet) =>
+	getContext<((actions: Snippet) => void) | undefined>(TITLE_ACTIONS)?.(actions)
 
 /** How a `show`/`open` dialog body is rendered: an inline snippet, or a component + props. */
 export type DialogRender =
@@ -61,14 +100,17 @@ export type DialogDataOf<C extends Component<any>> =
 export type DialogItem = {
 	id: number
 	render: DialogRender
-	options: Required<Pick<DialogOptions, 'dismissible' | 'width'>> & Pick<DialogOptions, 'allowClose'>
+	options: DialogItemOptions
 	resolve: (r: DialogResult<unknown>) => void
 }
 
 /** Confirms are rendered by `FF_DialogManager` via your `confirm` snippet - no body to write, just a string. */
 export type ConfirmItem = {
 	id: number
-	message: LocalizedMessage
+	/** Omitted only by `confirmDelete`: `<FF_Config>`'s `messages.delete.message(topic)` (then the built-in). */
+	message?: LocalizedMessage
+	/** Set by `confirmDelete`: unset labels fall back to `messages.delete` before the generic ones. */
+	delete?: { topic?: string }
 	title?: LocalizedMessage
 	/** Omitted = fall back to `<FF_Config>`'s `messages.confirm` (then the built-in). */
 	confirmLabel?: LocalizedMessage
@@ -106,6 +148,14 @@ export type DialogShellArgs = {
 	dismissible: boolean
 	width: 'sm' | 'md' | 'lg'
 	isTop: boolean
+	/** Render it in `FF_DialogTitle`, so the dialog is named after it. */
+	title?: BaseItemLight
+	/** What the body handed over with `dialogTitleActions`, for the title line. */
+	actions?: Snippet
+	/** Runs the `remove` option, then closes once it reports success. */
+	remove?: () => Promise<void>
+	/** Classes for the body wrapper. */
+	class?: string
 }
 
 /** Args handed to your `confirm` snippet. Labels arrive already resolved to strings. */
@@ -119,6 +169,18 @@ export type DialogConfirmArgs = {
 	confirm: () => void
 	cancel: () => void
 	isTop: boolean
+}
+
+/** Args handed to your `actions` snippet (the cancel / save footer of `<FF_DialogActions>`). */
+export type DialogActionsArgs = {
+	cancel: () => void
+	cancelLabel: string
+	saveLabel: string
+	/** A save is running: disable submit. */
+	saving: boolean
+	/** Submit can't run yet (e.g. a required field is empty). */
+	disabled: boolean
+	class?: string
 }
 
 /** Args handed to your `prompt` snippet. Labels arrive already resolved to strings. */
@@ -139,8 +201,8 @@ let _confirms = $state<ConfirmItem[]>([])
 let _prompts = $state<PromptItem[]>([])
 let _nextId = 1
 
-async function tryClose(d: DialogItem, result: DialogResult<unknown>) {
-	if (!result.ok && d.options.allowClose) {
+async function tryClose(d: DialogItem, result: DialogResult<unknown>, force = false) {
+	if (!result.ok && !force && d.options.allowClose) {
 		const allowed = await d.options.allowClose()
 		if (!allowed) return false
 	}
@@ -155,6 +217,20 @@ function normaliseResult<T>(arg: unknown): DialogResult<T> {
 		return arg as DialogResult<T>
 	}
 	return { ok: true, data: arg as T }
+}
+
+type ConfirmOptions = {
+	title?: LocalizedMessage
+	confirmLabel?: LocalizedMessage
+	cancelLabel?: LocalizedMessage
+	danger?: boolean
+}
+
+// Labels left undefined fall back to `<FF_Config>` (then the built-in) at render.
+function pushConfirm(item: Omit<ConfirmItem, 'id' | 'resolve'>) {
+	return new Promise<DialogResult<void>>((resolve) => {
+		_confirms = [..._confirms, { ...item, id: _nextId++, resolve }]
+	})
 }
 
 export const dialog = {
@@ -179,11 +255,7 @@ export const dialog = {
 				{
 					id: _nextId++,
 					render: { kind: 'snippet', body: body as Snippet<[DialogClose]> },
-					options: {
-						dismissible: options.dismissible ?? true,
-						width: options.width ?? 'md',
-						allowClose: options.allowClose,
-					},
+					options: itemOptions(options),
 					resolve: resolve as (r: DialogResult<unknown>) => void,
 				},
 			]
@@ -210,11 +282,7 @@ export const dialog = {
 						component: component as Component<any>,
 						props: (options.props ?? {}) as Record<string, unknown>,
 					},
-					options: {
-						dismissible: options.dismissible ?? true,
-						width: options.width ?? 'md',
-						allowClose: options.allowClose,
-					},
+					options: itemOptions(options),
 					resolve: resolve as (r: DialogResult<unknown>) => void,
 				},
 			]
@@ -227,29 +295,22 @@ export const dialog = {
 	 * (no `data`). Same `{ ok }` shape as `show`/`prompt`, so `if ((await dialog.confirm(...)).ok)`.
 	 * Labels accept a `LocalizedMessage` (a string, or a paraglide/i18next message fn).
 	 */
-	confirm(
-		message: LocalizedMessage,
-		opts: {
-			title?: LocalizedMessage
-			confirmLabel?: LocalizedMessage
-			cancelLabel?: LocalizedMessage
-			danger?: boolean
-		} = {},
+	confirm(message: LocalizedMessage, opts: ConfirmOptions = {}): Promise<DialogResult<void>> {
+		return pushConfirm({ ...opts, message, danger: opts.danger ?? false })
+	},
+
+	/**
+	 * Destructive confirm for deleting `topic` (e.g. the row's caption). Message, title and confirm
+	 * label come from `<FF_Config>`'s `messages.delete` (then the built-in), unless given here.
+	 */
+	confirmDelete(
+		topic?: string | null,
+		opts: ConfirmOptions & { message?: LocalizedMessage } = {},
 	): Promise<DialogResult<void>> {
-		return new Promise<DialogResult<void>>((resolve) => {
-			_confirms = [
-				..._confirms,
-				{
-					id: _nextId++,
-					message,
-					title: opts.title,
-					// Labels left undefined fall back to `<FF_Config>` (then the built-in) at render.
-					confirmLabel: opts.confirmLabel,
-					cancelLabel: opts.cancelLabel,
-					danger: opts.danger ?? false,
-					resolve,
-				},
-			]
+		return pushConfirm({
+			...opts,
+			delete: { topic: topic ?? undefined },
+			danger: opts.danger ?? true,
 		})
 	},
 
@@ -312,6 +373,13 @@ export const dialog = {
 		await tryClose(d, normaliseResult(result))
 	},
 
+	/** Internal (manager): run the `remove` option; once it reports success, close without `allowClose` (nothing left to guard). */
+	async _remove(id: number) {
+		const d = _dialogs.find((x) => x.id === id)
+		if (!d?.options.remove) return
+		if (await d.options.remove()) await tryClose(d, { ok: false }, true)
+	},
+
 	/** Internal (manager): dismiss a specific dialog (Esc / backdrop / close button) - honours `dismissible` + `allowClose`. */
 	async requestClose(id: number) {
 		const d = _dialogs.find((x) => x.id === id)
@@ -351,59 +419,4 @@ export const dialog = {
 		_confirms = []
 		_prompts = []
 	},
-}
-
-/**
- * `use:ffAutofocus` - focus the first focusable element inside the node (after mount).
- * Put it on your dialog panel so keyboard users land inside it.
- */
-export function ffAutofocus(node: HTMLElement) {
-	queueMicrotask(() => {
-		node
-			.querySelector<HTMLElement>('input, textarea, select, button, [tabindex]:not([tabindex="-1"])')
-			?.focus()
-	})
-}
-
-const FOCUSABLE =
-	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-
-/**
- * `use:ffTrapFocus` - keep Tab / Shift+Tab cycling within `node` (a dialog panel) instead
- * of escaping into the background. Put it on your panel alongside `ffAutofocus`. SSR-safe
- * (the listener is only attached in the browser, where actions run).
- */
-export function ffTrapFocus(node: HTMLElement) {
-	function onKeydown(e: KeyboardEvent) {
-		if (e.key !== 'Tab') return
-		const focusable = Array.from(node.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-			(el) => el.offsetParent !== null || el === document.activeElement,
-		)
-		if (focusable.length === 0) {
-			// Nothing focusable inside: keep focus on the panel itself.
-			e.preventDefault()
-			node.focus()
-			return
-		}
-		const first = focusable[0]
-		const last = focusable[focusable.length - 1]
-		const active = document.activeElement
-		if (e.shiftKey) {
-			if (active === first || !node.contains(active)) {
-				e.preventDefault()
-				last.focus()
-			}
-		} else {
-			if (active === last || !node.contains(active)) {
-				e.preventDefault()
-				first.focus()
-			}
-		}
-	}
-	node.addEventListener('keydown', onKeydown)
-	return {
-		destroy() {
-			node.removeEventListener('keydown', onKeydown)
-		},
-	}
 }
