@@ -49,4 +49,19 @@ describe('sendMail log', () => {
 		expect(await sendAndRead()).toContain('secret-123')
 		expect(await sendAndRead(false)).not.toContain('secret-123')
 	})
+
+	it('uses toHtml set on the module, unless the send brings its own', async () => {
+		await mail({
+			saveHtml: true,
+			toHtml: ({ subject }) => `module: ${subject}`,
+			nodemailer: { transport: { jsonTransport: true } },
+		}).initApi?.(remult)
+		const sendAndRead = async (toHtml?: () => string) => {
+			await repo(Mail).deleteMany({ where: { topic: 'reset' } })
+			await sendMail('reset', { to: 'a@example.com', subject: 'Reset', toHtml, sections: [] })
+			return (await repo(Mail).findFirst({ topic: 'reset' }))?.html
+		}
+		expect(await sendAndRead()).toBe('module: Reset')
+		expect(await sendAndRead(() => 'send')).toBe('send')
+	})
 })
