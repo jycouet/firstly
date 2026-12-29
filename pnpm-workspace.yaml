@@ -27,7 +27,6 @@ catalogs:
     remult: 3.5.2
 
   tooling:
-    '@typescript/native-preview': 7.0.0-dev.20260707.2
     vite: 8.4.4
     '@tsconfig/svelte': 5.0.9
     tslib: 2.9.1
@@ -65,13 +64,14 @@ catalogs:
   svelte:
     'svelte': 5.63.0
     svelte-check: 4.8.1
+    '@sveltejs/ts-content-mapper': 0.2.2
     svelte-micro: 2.5.7
 
   sveltekit:
     '@sveltejs/adapter-node': 6.0.7
     '@sveltejs/kit': 3.5.3
     '@sveltejs/vite-plugin-svelte': 7.3.3
-    '@sveltejs/package': 3.0.3
+    '@sveltejs/package': 4.0.1
 
   devtools:
     '@sveltejs/vite-devtools-svelte': 0.11.1

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 // Plain js, shipped unbuilt next to the bin it serves.
-import { parseArgs } from '../../../../bin/args.js'
+import { parseArgs } from '../bin/args.js'
 
 describe('ff-sql parseArgs', () => {
 	it('takes the sql as positionals', () => {
