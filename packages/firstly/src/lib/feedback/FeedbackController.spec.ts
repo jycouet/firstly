@@ -10,6 +10,11 @@ const rateLimited = () =>
 		status: 403,
 	})
 
+const repoInfo = {
+	repository: { id: 'R1', labels: { nodes: [] } },
+	milestone: { title: 'Sprint', repository: { id: 'R1' } },
+}
+
 describe('feedback createIssue', () => {
 	beforeEach(() => {
 		// Not a proxy: backend methods run in-process instead of over HTTP.
@@ -25,7 +30,7 @@ describe('feedback createIssue', () => {
 	it('returns the created issue when the metadata comment fails', async () => {
 		const fetch = vi
 			.spyOn(globalThis, 'fetch')
-			.mockResolvedValueOnce(ok({ repository: { id: 'R1', labels: { nodes: [] } } }))
+			.mockResolvedValueOnce(ok(repoInfo))
 			.mockResolvedValueOnce(ok({ createIssue: { issue: { id: 'I1', number: 151 } } }))
 			.mockResolvedValueOnce(rateLimited())
 
@@ -60,7 +65,7 @@ describe('feedback attachments', () => {
 	it('appends attachments to the issue body', async () => {
 		const fetch = vi
 			.spyOn(globalThis, 'fetch')
-			.mockResolvedValueOnce(ok({ repository: { id: 'R1', labels: { nodes: [] } } }))
+			.mockResolvedValueOnce(ok(repoInfo))
 			.mockResolvedValueOnce(ok({ createIssue: { issue: { id: 'I1', number: 1 } } }))
 			.mockResolvedValue(rateLimited())
 
@@ -192,6 +197,21 @@ describe('feedback scope', () => {
 		const [comment] = mutations()
 		expect(comment.variables.inputIssue).toEqual({ id: 'I1', labelIds: ['L_FB'] })
 		expect(saved).toHaveBeenCalledWith(expect.objectContaining({ number: 1, title: 'mine' }))
+	})
+
+	it.each([
+		['outside title_filter', { title: 'Roadmap', repository: { id: 'R1' } }],
+		['of another repo', { title: '[FB] Sprint', repository: { id: 'R2' } }],
+		['that does not exist', null],
+	])('createIssue refuses a milestone %s', async (_, milestone) => {
+		const fetch = vi
+			.spyOn(globalThis, 'fetch')
+			.mockResolvedValueOnce(ok({ repository: { id: 'R1', labels: { nodes: [] } }, milestone }))
+			.mockResolvedValue(ok({ createIssue: { issue: { id: 'I1', number: 1 } } }))
+		await expect(FeedbackController.createIssue('M', 't', 'b', { page: '/' })).rejects.toThrow(
+			'not a feedback milestone',
+		)
+		expect(fetch).toHaveBeenCalledTimes(1)
 	})
 
 	it('getIssue refuses an issue outside a feedback milestone', async () => {

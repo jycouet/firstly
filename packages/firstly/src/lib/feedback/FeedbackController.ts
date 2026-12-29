@@ -409,6 +409,7 @@ export class FeedbackController {
 				`query RepoInfo(
 	        $repository: String!
 	        $owner: String!
+	        $milestoneId: ID!
 	      ) {
 	        repository(name: $repository, owner: $owner) {
 	          id
@@ -419,16 +420,24 @@ export class FeedbackController {
 	            }
 	          }
 	        }
+	        milestone: node(id: $milestoneId) {
+	          ... on Milestone { title repository { id } }
+	        }
 	      }`,
 				{
 					repository: remult.context.feedbackOptions.repo.name,
 					owner: remult.context.feedbackOptions.repo.owner,
+					milestoneId,
 				},
 			)
 
 			const repoInfoData = repoInfo.repository as {
 				id: string
 				labels: { nodes: { id: string; name: string }[] }
+			}
+			const milestone = repoInfo.milestone as { title: string; repository?: { id: string } } | null
+			if (milestone?.repository?.id !== repoInfoData.id || !inFeedbackMilestone(milestone)) {
+				throw new EntityError({ message: 'feedback: not a feedback milestone' })
 			}
 
 			const wanted = new Set([remult.context.feedbackOptions.create_label, ...labels])
