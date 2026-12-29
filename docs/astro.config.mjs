@@ -52,6 +52,10 @@ export default defineConfig({
 							label: 'Validators',
 							link: '/docs/common/validators',
 						},
+						{
+							label: 'Vite plugin',
+							link: '/docs/common/vite',
+						},
 					],
 				},
 				{
@@ -62,12 +66,20 @@ export default defineConfig({
 							link: '/docs/modules/auth-better',
 						},
 						{
+							label: 'Carbone',
+							link: '/docs/modules/carbone',
+						},
+						{
 							label: 'Change Log',
 							link: '/docs/modules/changelog',
 						},
 						{
 							label: 'Cron',
 							link: '/docs/modules/cron',
+						},
+						{
+							label: 'Feedback',
+							link: '/docs/modules/feedback',
 						},
 						{
 							label: 'Mail',
@@ -77,6 +89,10 @@ export default defineConfig({
 							label: 'SQL Admin',
 							link: '/docs/modules/sql-admin',
 						},
+						{
+							label: 'SQL Optimizer',
+							link: '/docs/modules/sql-optimizer',
+						},
 					],
 				},
 				{
@@ -85,6 +101,10 @@ export default defineConfig({
 						{
 							label: 'reading data',
 							link: '/docs/svelte/data',
+						},
+						{
+							label: 'queryRepo (experimental)',
+							link: '/docs/svelte/query',
 						},
 						{
 							label: 'ff (reactive layer)',
@@ -109,6 +129,10 @@ export default defineConfig({
 						{
 							label: 'date',
 							link: '/docs/svelte/date',
+						},
+						{
+							label: 'icon',
+							link: '/docs/svelte/icon',
 						},
 						{
 							label: 'skin',

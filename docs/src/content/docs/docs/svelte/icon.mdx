@@ -1,0 +1,37 @@
+---
+title: icon
+---
+
+`<Icon>` from `firstly/svelte` draws any icon `data`: a Lucide node (`import { Skull } from 'lucide'`,
+the vanilla package), mdi-style `d` path(s) (`@mdi/js`, or paths stored in the DB), or an `<svg>`
+string. firstly's own `LibIcon_*` are Lucide nodes.
+
+```svelte
+<script lang="ts">
+	import { mdiAccount } from '@mdi/js'
+	import { Skull } from 'lucide'
+
+	import { Icon, LibIcon_Search } from 'firstly/svelte'
+</script>
+
+<Icon data={Skull} size="1rem" />
+<Icon data={mdiAccount} caption="Account" />
+<Icon data={LibIcon_Search} class="text-primary" strokeWidth={1.5} />
+```
+
+| Prop            | Does                                                                      |
+| --------------- | ------------------------------------------------------------------------- |
+| `data`          | the icon                                                                  |
+| `size`          | width and height                                                          |
+| `caption`       | accessible name; without it the icon is `aria-hidden`                     |
+| `strokeWidth`   | Lucide icons only, default `2`                                            |
+| `ssr`           | server rendering, see below                                               |
+| `class`/`style` | an array styles each path of a `string[]` data (index 0 also the `<svg>`) |
+
+Server rendering defaults to `'sprite'`: each distinct icon once as a `<symbol>`, then a `<use>` per
+occurrence, so icons show before hydration. `false` sends an empty sized box, drawn in the browser;
+`true` inlines everything. The browser always draws inline after hydration. App-wide:
+
+```svelte
+<FF_Config icon={{ ssr: false, strokeWidth: 1.5 }}>...</FF_Config>
+```
