@@ -139,6 +139,7 @@ export const sendMail: (
 	const easyOptionsToUse = {
 		...easyOptions,
 		saveHtml: easyOptions.saveHtml ?? globalOptions?.saveHtml,
+		toHtml: easyOptions.toHtml ?? globalOptions?.toHtml,
 		service: easyOptions.service ?? globalOptions?.service,
 		primaryColor: easyOptions.primaryColor ?? globalOptions?.primaryColor,
 		secondaryColor: easyOptions.secondaryColor ?? globalOptions?.secondaryColor,
