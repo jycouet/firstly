@@ -41,7 +41,10 @@ pkg.scripts = {
 fs.rmSync(path.join(packageDirPath, tmpFolder), { recursive: true, force: true })
 fs.mkdirSync(path.join(packageDirPath, tmpFolder))
 fs.writeFileSync(path.join(packageDirPath, tmpFolder, 'package.json'), JSON.stringify(pkg, null, 2))
-copy(path.join(packageDirPath, 'dist'), path.join(packageDirPath, tmpFolder, 'esm'), {}, [])
+// svelte-package splits js and types, we publish them side by side
+for (const dir of ['src', 'types']) {
+	copy(path.join(packageDirPath, 'dist', dir), path.join(packageDirPath, tmpFolder, 'esm'), {}, [])
+}
 // bin/ is plain js on purpose (a shebang must survive), so it ships verbatim.
 if (pkg.bin) {
 	copy(path.join(packageDirPath, 'bin'), path.join(packageDirPath, tmpFolder, 'bin'), {}, [])

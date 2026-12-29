@@ -30,7 +30,7 @@ jobs:
    - name: 🧑‍💻 Setup env
      uses: jycouet/jycouet/shared-config/setup@main
      with:
-      nodeVersion: 22.18.0
+      nodeVersion: 24
       pnpmVersion: 10.13.1
       withCaching: false
 
